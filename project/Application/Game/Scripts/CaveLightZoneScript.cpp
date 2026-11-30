@@ -34,7 +34,8 @@
 ///   JSON (scriptDataList):
 ///     "fromZ" / "toZ" : 補間を始める／終える z（fromZ > toZ でもよい）
 ///     "a" / "b"       : { "cave", "intensity", "color"[4], "ambientColor"[3], "ambientIntensity", "waterEnvironment",
-///                          "waterShallow"[4], "waterDeep"[4] }（"cave": その側が洞窟内なら true。響きの切り替えに使う）（水面の色は a / b 両方にあるときだけ補間）
+///                          "waterShallow"[4], "waterDeep"[4], "waterGlow"[4] }（"cave": その側が洞窟内なら true。響きの切り替えに使う）
+///                         （水面の色・水の発光（WaterComponent::glowColor）は a / b 両方にあるときだけ補間）
 class CaveLightZoneScript : public CameraZoneScript {
 public:
   /// @brief 既定の補間範囲（z = 0 → 30）で作る
@@ -115,6 +116,10 @@ protected:
             water->shallowColor = lerp4(a_.waterShallow, b_.waterShallow);
             water->deepColor = lerp4(a_.waterDeep, b_.waterDeep);
           }
+          if (a_.hasWaterGlow && b_.hasWaterGlow) {
+            water->glowColor = {Lerp(a_.waterGlow.x, b_.waterGlow.x, t), Lerp(a_.waterGlow.y, b_.waterGlow.y, t),
+                                Lerp(a_.waterGlow.z, b_.waterGlow.z, t), Lerp(a_.waterGlow.w, b_.waterGlow.w, t)};
+          }
           break;
         }
       }
@@ -136,9 +141,12 @@ private:
     bool hasWaterColor = false;
     RC::Vector4 waterShallow = {0.10f, 0.50f, 0.60f, 0.85f}; ///< 水面の浅い所の色
     RC::Vector4 waterDeep = {0.02f, 0.10f, 0.25f, 0.95f};    ///< 水面の深い所の色
+    /// @brief 水の発光（rgb: 色、a: 強さ）。両方の Look で hasWaterGlow が true のときだけ補間する
+    bool hasWaterGlow = false;
+    RC::Vector4 waterGlow = {0.0f, 0.0f, 0.0f, 0.0f}; ///< 水の発光（WaterComponent::glowColor）
 
     /// @brief JSON に書き出す
-    /// @return 照明の値を持つ JSON オブジェクト（水面の色は hasWaterColor のときだけ含める）
+    /// @return 照明の値を持つ JSON オブジェクト（水面の色・発光は hasWaterColor / hasWaterGlow のときだけ含める）
     nlohmann::json ToJson() const {
       nlohmann::json j = {{"cave", cave},
               {"intensity", intensity},
@@ -149,6 +157,9 @@ private:
       if (hasWaterColor) {
         j["waterShallow"] = {waterShallow.x, waterShallow.y, waterShallow.z, waterShallow.w};
         j["waterDeep"] = {waterDeep.x, waterDeep.y, waterDeep.z, waterDeep.w};
+      }
+      if (hasWaterGlow) {
+        j["waterGlow"] = {waterGlow.x, waterGlow.y, waterGlow.z, waterGlow.w};
       }
       return j;
     }
@@ -178,6 +189,7 @@ private:
       const bool s = readV4("waterShallow", waterShallow);
       const bool d = readV4("waterDeep", waterDeep);
       hasWaterColor = s && d;
+      hasWaterGlow = readV4("waterGlow", waterGlow);
     }
   };
 

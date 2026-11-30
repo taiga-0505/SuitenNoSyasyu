@@ -8,8 +8,7 @@
   Stage4 水上 洞窟（地底湖） … 水没した通路（水中）から浮上して、天井の高い地底湖へ上がる
   Stage5 水上 外洋（黎明の海）… 洞窟の中から始まり、崖の口を抜けて外洋へ出る最終面
 屋外 ⇔ 洞窟を行き来する面（2・5）は CaveLightZoneScript で太陽光と環境光をカメラの位置に合わせて切り替える。
-洞窟の中は人工的な光源を置かず、入口・出口から差す外光と、カメラに追従するヘッドライト
-（CaveHeadlampScript のスポットライト）だけで照らす。
+洞窟の中は入口・出口から差す外光だけで照らす（カメラに追従するヘッドライト Stage.headlamp は使っていない）。
 
 Resources/Scenes/Game.json を雛形（カメラ・レール・ポーズ・ウェーブ管理・敵のパラメータ）として読み、
 地形・レール・ウェーブ・照明だけ差し替えて書き出す。エディタで調整したあとに再実行すると
@@ -468,7 +467,7 @@ OUTSIDE_LIGHT = dict({"intensity": 1.0, "color": [1.0, 1.0, 1.0, 1.0], "ambientC
                       "ambientIntensity": 0.0, "waterEnvironment": 0.6}, **SEA_WATER)
 DAWN_LIGHT = dict({"intensity": 1.0, "color": [1.0, 0.78, 0.55, 1.0], "ambientColor": [1.0, 0.8, 0.7],
                    "ambientIntensity": 0.08, "waterEnvironment": 0.6}, **DAWN_WATER)
-# 洞窟の中は外光がほぼ届かない。視界はヘッドライト（Stage.headlamp）で確保する
+# 洞窟の中は外光がほぼ届かない（ヘッドライトは置かない）
 CAVE_LIGHT = dict({"intensity": 0.05, "color": [0.55, 0.6, 0.7, 1.0], "ambientColor": [0.35, 0.4, 0.5],
                    "ambientIntensity": 0.06, "waterEnvironment": 0.12}, **CAVE_WATER)
 
@@ -612,7 +611,6 @@ def stage2():
     sun = st.sun(SUN_DIR, (1.0, 1.0, 1.0, 1.0), 1.0)
     st.light_zone(sun, from_z=CLIFF_A_Z - 8.0, to_z=CLIFF_A_Z + 25.0, a=OUTSIDE_LIGHT, b=CAVE_LIGHT)
     st.camera(wps, rise_depth=26.0, start_text="第2面　岩窟水道", far_z=240.0)
-    st.headlamp(from_z=CLIFF_A_Z - 8.0, to_z=CLIFF_A_Z + 25.0)  # 洞窟へ入るにつれて点ける
     small_ship = {"maxHp": 20, "patrolRadius": 7.0, "detectDistance": 40.0, "preferredDistance": 18.0}
     # 外のウェーブは崖の裏（洞窟の中）に湧かないよう、前方の距離を縮める
     st.spawner("shark", 1, (4, 0.5, 158), count=3, aheadDistance=20.0)
@@ -640,7 +638,6 @@ def stage3():
            ambient_color=tuple(CAVE_LIGHT["ambientColor"]), ambient=CAVE_LIGHT["ambientIntensity"])
     st.camera(wps, rise_depth=13.0, start_text="第3面　沈み洞", underwater_look=CAVE_WATER_LOOK,
               far_z=240.0)  # 前半は水上（フォグが無い）なので遠くまで描く。水中に入ればフォグで隠れる
-    st.headlamp(from_z=0.0, to_z=1.0)  # 面全体が洞窟の中なので常に点灯
     st.spawner("shark", 1, (3, 0.5, 368), count=3, aheadDistance=30.0)
     st.spawner("octopus", 1, (-6, -1.5, 372), count=1)
     st.spawner("shark", 2, (0, -11, 470), count=4, spawnInterval=1.6)
@@ -665,7 +662,6 @@ def stage4():
            ambient_color=tuple(CAVE_LIGHT["ambientColor"]), ambient=CAVE_LIGHT["ambientIntensity"])
     st.camera(wps, rise_depth=10.0, start_text="第4面　地底湖", underwater_look=CAVE_WATER_LOOK,
               far_z=240.0)
-    st.headlamp(from_z=0.0, to_z=1.0)  # 面全体が洞窟の中なので常に点灯
     small_ship = {"maxHp": 25, "patrolRadius": 9.0, "detectDistance": 45.0, "preferredDistance": 22.0}
     st.spawner("shark", 1, (3, -9, 580), count=3)
     st.spawner("octopus", 1, (-6, -10, 585), count=1)
@@ -694,7 +690,6 @@ def stage5():
     st.light_zone(sun, from_z=CLIFF_B_Z - 25.0, to_z=CLIFF_B_Z + 10.0, a=CAVE_LIGHT, b=DAWN_LIGHT)
     st.camera(wps, rise_depth=14.0, start_text="第5面　黎明の海", underwater_look=CAVE_WATER_LOOK,
               far_z=240.0)
-    st.headlamp(from_z=CLIFF_B_Z + 10.0, to_z=CLIFF_B_Z - 25.0)  # 洞窟を抜けるにつれて消す
     st.spawner("shark", 1, (5, 0.5, 850), count=4, spawnInterval=1.6)
     st.spawner("octopus", 1, (-8, -1.5, 855), count=2)
     st.spawner("ship", 2, (14, 0.5, 925), count=1)

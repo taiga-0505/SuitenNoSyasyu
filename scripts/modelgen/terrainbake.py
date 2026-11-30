@@ -288,7 +288,8 @@ def assemble(model: BakedModel):
 # ---------------------------------------------------------------------------
 # UV 空間のラスタライズ（G バッファ：ワールド位置・法線・材質クラス）
 # ---------------------------------------------------------------------------
-CLASSES = ["rock", "terrain", "rockcol", "cave", "seabed", "seabedrock", "plateau"]
+CLASSES = ["rock", "terrain", "rockcol", "cave", "seabed", "seabedrock", "plateau",
+           "cavewall", "cavepillar"]  # 後ろ 2 つは seacave.py（洞窟の中）
 
 
 def rasterize(raster, T):

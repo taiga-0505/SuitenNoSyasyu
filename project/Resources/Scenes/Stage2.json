@@ -462,7 +462,7 @@
           "data": {
             "position": [
               0,
-              17,
+              17.0,
               180.0
             ],
             "rotation": [
@@ -472,7 +472,7 @@
             ],
             "scale": [
               16,
-              12,
+              18.0,
               10
             ]
           }
@@ -514,7 +514,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -20.0,
+              -26.0,
               -6.0,
               200.0
             ],
@@ -528,34 +528,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -595,7 +567,7 @@
           "enabled": true,
           "data": {
             "position": [
-              20.0,
+              26.0,
               -6.0,
               200.0
             ],
@@ -609,34 +581,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -677,7 +621,7 @@
           "data": {
             "position": [
               0.0,
-              16.28765532316252,
+              13.5,
               200.0
             ],
             "rotation": [
@@ -686,38 +630,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -767,38 +683,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -838,7 +726,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -18.760418986934415,
+              -26.0,
               -6.0,
               230.0
             ],
@@ -852,34 +740,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -919,7 +779,7 @@
           "enabled": true,
           "data": {
             "position": [
-              21.239581013065585,
+              26.0,
               -6.0,
               230.0
             ],
@@ -933,34 +793,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1001,7 +833,7 @@
           "data": {
             "position": [
               0.0,
-              16.20099289009354,
+              13.5,
               230.0
             ],
             "rotation": [
@@ -1010,38 +842,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1091,38 +895,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1162,7 +938,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -20.31942637753354,
+              -26.0,
               -6.0,
               260.0
             ],
@@ -1176,34 +952,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1243,7 +991,7 @@
           "enabled": true,
           "data": {
             "position": [
-              19.68057362246646,
+              26.0,
               -6.0,
               260.0
             ],
@@ -1257,34 +1005,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1325,7 +1045,7 @@
           "data": {
             "position": [
               0.0,
-              15.444511190603361,
+              13.5,
               260.0
             ],
             "rotation": [
@@ -1334,38 +1054,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1415,38 +1107,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1486,7 +1150,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -21.157268352909664,
+              -26.0,
               -6.0,
               290.0
             ],
@@ -1500,34 +1164,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1567,7 +1203,7 @@
           "enabled": true,
           "data": {
             "position": [
-              18.842731647090336,
+              26.0,
               -6.0,
               290.0
             ],
@@ -1581,34 +1217,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1649,7 +1257,7 @@
           "data": {
             "position": [
               0.0,
-              16.539224857486975,
+              13.5,
               290.0
             ],
             "rotation": [
@@ -1658,38 +1266,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1739,38 +1319,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1810,7 +1362,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -19.38235831107674,
+              -26.0,
               -6.0,
               317.5
             ],
@@ -1824,34 +1376,6 @@
               52.0,
               25.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1891,7 +1415,7 @@
           "enabled": true,
           "data": {
             "position": [
-              20.61764168892326,
+              26.0,
               -6.0,
               317.5
             ],
@@ -1905,34 +1429,6 @@
               52.0,
               25.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -1973,7 +1469,7 @@
           "data": {
             "position": [
               0.0,
-              15.836943624153434,
+              13.5,
               317.5
             ],
             "rotation": [
@@ -1982,38 +1478,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               25.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -2063,38 +1531,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               25.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -2102,1226 +1542,6 @@
       "isFolder": false,
       "locked": false,
       "name": "ChannelFloor_4",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.82986263488364,
-              11.264575779291762,
-              208.9497596603133
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9983567844074974,
-              2.0708484414164765,
-              1.9983567844074974
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2294353496345897195,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_0",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -8.840897920320113,
-              10.322868139163122,
-              206.2799285340689
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.21477380507508,
-              3.954263721673758,
-              1.21477380507508
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1940850570973321122,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_1",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              10.907426314282482,
-              9.860772407244951,
-              221.28510114812025
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.1833422062644843,
-              4.878455185510099,
-              1.1833422062644843
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1121584666225503547,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_2",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              2.831984080491903,
-              10.272109447421935,
-              315.8318265864235
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9086190023721248,
-              4.055781105156132,
-              1.9086190023721248
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 4035997399206757442,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_3",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              5.827219461950552,
-              9.977948921680616,
-              196.53944509412713
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.5074669801947995,
-              4.644102156638769,
-              1.5074669801947995
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2706496120437119571,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_4",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -5.300926269572072,
-              10.025287283455196,
-              215.66792975643054
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.499388669706963,
-              4.549425433089608,
-              1.499388669706963
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 4901433217739510276,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_5",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.263689342206519,
-              9.858211926927046,
-              294.4835390725039
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.4795755004391542,
-              4.883576146145909,
-              1.4795755004391542
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1191299424720809115,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_6",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              5.554788627774606,
-              10.91238363551589,
-              272.66382374018264
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9480604296312765,
-              2.7752327289682204,
-              1.9480604296312765
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 5441383817415285583,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_7",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -5.250773569788796,
-              9.86804849256501,
-              295.4497950341253
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.5810512499388283,
-              4.863903014869983,
-              1.5810512499388283
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 376518991158112331,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_8",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -10.017745078901019,
-              10.29874885724611,
-              301.4055044318103
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0220340439549958,
-              4.0025022855077825,
-              1.0220340439549958
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 827087288901997430,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_9",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -12.624496984573376,
-              11.251603501073424,
-              261.7952371140223
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.910097076758009,
-              2.0967929978531537,
-              1.910097076758009
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 6688787707058195743,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_10",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.17583122819437236,
-              10.68583681660961,
-              259.837072298692
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.593199800769677,
-              3.2283263667807804,
-              1.593199800769677
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 152966228190801860,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_11",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              11.66097954791801,
-              10.739332290769962,
-              231.48635067821817
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.4991126390564724,
-              3.1213354184600757,
-              1.4991126390564724
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8401496898340862428,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_12",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -5.675081580021114,
-              10.485319227794541,
-              270.41065574270425
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.3201662101526228,
-              3.629361544410921,
-              1.3201662101526228
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1497415175876310810,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_13",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              4.85065610094253,
-              11.16783581498375,
-              261.3124963469149
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9957809785938498,
-              2.2643283700324996,
-              1.9957809785938498
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2459073801036729411,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_14",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -4.040408918559621,
-              10.695795258975862,
-              248.28751102436868
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9154050306187453,
-              3.208409482048279,
-              1.9154050306187453
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2635897607084323582,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_15",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.660389941293804,
-              10.699011406971987,
-              259.1191183941844
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9158790152577738,
-              3.2019771860560287,
-              0.9158790152577738
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8476802158607903681,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_16",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              11.07401121718004,
-              10.480060959872729,
-              213.1384462421434
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.2189665303724093,
-              3.6398780802545443,
-              1.2189665303724093
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 6665865485557052361,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_17",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -4.80793466066058,
-              11.013109499474039,
-              238.22310056528664
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8443702911986579,
-              2.5737810010519224,
-              0.8443702911986579
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 9049166448446306223,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_18",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.9926700276778959,
-              10.329383584048125,
-              297.4474837641692
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0418089716635148,
-              3.9412328319037493,
-              1.0418089716635148
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7359884568412951177,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_19",
       "parentGuid": 6069470711994467329,
       "tags": {},
       "visible": true
@@ -3369,34 +1589,6 @@
               4.231083360121448
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 8258062301269950514,
@@ -3405,7 +1597,8 @@
       "name": "ChannelRock_0",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 15
       },
       "visible": true
     },
@@ -3452,34 +1645,6 @@
               3.1114339346825326
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 4247157416709220294,
@@ -3488,7 +1653,8 @@
       "name": "ChannelRock_1",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 11
       },
       "visible": true
     },
@@ -3535,34 +1701,6 @@
               3.7750205006122752
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 4212007884845570547,
@@ -3571,7 +1709,8 @@
       "name": "ChannelRock_2",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 15
       },
       "visible": true
     },
@@ -3618,34 +1757,6 @@
               2.1438863241230464
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 5748104790950930868,
@@ -3654,7 +1765,8 @@
       "name": "ChannelRock_3",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 12
       },
       "visible": true
     },
@@ -3701,34 +1813,6 @@
               3.8994665306088274
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 2433549274540582687,
@@ -3737,7 +1821,8 @@
       "name": "ChannelRock_4",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 16
       },
       "visible": true
     },
@@ -3784,34 +1869,6 @@
               3.794785009381998
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 6883713940629571602,
@@ -3820,7 +1877,8 @@
       "name": "ChannelRock_5",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 14
       },
       "visible": true
     },
@@ -3867,34 +1925,6 @@
               2.446349876627078
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 3444296873039421521,
@@ -3903,7 +1933,8 @@
       "name": "ChannelRock_6",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 9
       },
       "visible": true
     },
@@ -3985,7 +2016,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -22.0,
+              -28.0,
               -5.0,
               345.0
             ],
@@ -3999,34 +2030,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4066,7 +2069,7 @@
           "enabled": true,
           "data": {
             "position": [
-              22.0,
+              28.0,
               -5.0,
               345.0
             ],
@@ -4080,34 +2083,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4148,7 +2123,7 @@
           "data": {
             "position": [
               0.0,
-              18.28765532316252,
+              15.0,
               345.0
             ],
             "rotation": [
@@ -4157,38 +2132,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4238,38 +2185,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4309,7 +2228,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -20.760418986934415,
+              -28.0,
               -5.0,
               375.0
             ],
@@ -4323,34 +2242,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4390,7 +2281,7 @@
           "enabled": true,
           "data": {
             "position": [
-              23.239581013065585,
+              28.0,
               -5.0,
               375.0
             ],
@@ -4404,34 +2295,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4472,7 +2335,7 @@
           "data": {
             "position": [
               0.0,
-              18.20099289009354,
+              15.0,
               375.0
             ],
             "rotation": [
@@ -4481,38 +2344,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4562,38 +2397,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4633,7 +2440,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -22.31942637753354,
+              -24.0,
               -5.0,
               405.0
             ],
@@ -4647,34 +2454,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4714,7 +2493,7 @@
           "enabled": true,
           "data": {
             "position": [
-              21.68057362246646,
+              24.0,
               -5.0,
               405.0
             ],
@@ -4728,34 +2507,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4796,7 +2547,7 @@
           "data": {
             "position": [
               0.0,
-              11.444511190603361,
+              11.0,
               405.0
             ],
             "rotation": [
@@ -4805,38 +2556,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              50.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4886,38 +2609,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              50.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -4957,7 +2652,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -23.157268352909664,
+              -20.0,
               -5.0,
               435.0
             ],
@@ -4971,34 +2666,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5038,7 +2705,7 @@
           "enabled": true,
           "data": {
             "position": [
-              20.842731647090336,
+              20.0,
               -5.0,
               435.0
             ],
@@ -5052,34 +2719,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5120,7 +2759,7 @@
           "data": {
             "position": [
               0.0,
-              7.039224857486976,
+              6.5,
               435.0
             ],
             "rotation": [
@@ -5129,38 +2768,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5210,38 +2821,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5281,7 +2864,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -21.38235831107674,
+              -20.0,
               -5.0,
               465.0
             ],
@@ -5295,34 +2878,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5362,7 +2917,7 @@
           "enabled": true,
           "data": {
             "position": [
-              22.61764168892326,
+              20.0,
               -5.0,
               465.0
             ],
@@ -5376,34 +2931,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5444,7 +2971,7 @@
           "data": {
             "position": [
               0.0,
-              6.3369436241534345,
+              6.5,
               465.0
             ],
             "rotation": [
@@ -5453,38 +2980,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5534,38 +3033,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5605,7 +3076,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -21.001891109220637,
+              -20.0,
               -5.0,
               495.0
             ],
@@ -5619,34 +3090,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5686,7 +3129,7 @@
           "enabled": true,
           "data": {
             "position": [
-              22.998108890779363,
+              20.0,
               -5.0,
               495.0
             ],
@@ -5700,34 +3143,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5768,7 +3183,7 @@
           "data": {
             "position": [
               0.0,
-              6.178056249199739,
+              6.5,
               495.0
             ],
             "rotation": [
@@ -5777,38 +3192,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5858,38 +3245,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -5929,7 +3288,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -22.874843359491926,
+              -20.0,
               -5.0,
               520.0
             ],
@@ -5943,34 +3302,6 @@
               54.0,
               20.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -6010,7 +3341,7 @@
           "enabled": true,
           "data": {
             "position": [
-              21.125156640508074,
+              20.0,
               -5.0,
               520.0
             ],
@@ -6024,34 +3355,6 @@
               54.0,
               20.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -6092,7 +3395,7 @@
           "data": {
             "position": [
               0.0,
-              7.092063178564768,
+              6.5,
               520.0
             ],
             "rotation": [
@@ -6101,38 +3404,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               8.0,
               20.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -6182,38 +3457,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              42.0,
               5.0,
               20.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -6221,1775 +3468,6 @@
       "isFolder": false,
       "locked": false,
       "name": "HallFloor_6",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -13.522502916694268,
-              12.554368993214986,
-              352.730193525594
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.8802564195197369,
-              3.4912620135700276,
-              1.8802564195197369
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 4384786423120852746,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_0",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -0.11992024795494416,
-              6.9195763380490485,
-              394.77996738403795
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.4107124685973622,
-              2.760847323901902,
-              1.4107124685973622
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 378387647499779397,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_1",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              10.978333725228897,
-              11.39953864077636,
-              378.39234279332373
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.8581601602027202,
-              5.800922718447284,
-              1.8581601602027202
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7603602911976699239,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_2",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -4.129258489319739,
-              11.740519064614455,
-              335.0619261117279
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9516910480677527,
-              5.118961870771091,
-              0.9516910480677527
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7163845209941853089,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_3",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -15.698853138573295,
-              6.55,
-              395.6467846196777
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.803893035243422,
-              3.5,
-              1.803893035243422
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 5827737822421651343,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_4",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              14.509949189445468,
-              12.953298625338501,
-              351.7386305558633
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9449000749155145,
-              2.6934027493229995,
-              0.9449000749155145
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8572644272426901304,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_5",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              15.287861710897555,
-              12.812823626473973,
-              344.2898080974602
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8241195091431304,
-              2.9743527470520568,
-              0.8241195091431304
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8510357725806148158,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_6",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -14.421367902324597,
-              12.464541712342083,
-              338.1761268385565
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9959219884992105,
-              3.670916575315834,
-              0.9959219884992105
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7756304600685174518,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_7",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -6.090409820454109,
-              6.798532024306394,
-              412.09124703607415
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.777227563970166,
-              3.002935951387212,
-              1.777227563970166
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 4884233537812501411,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_8",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              7.6274376629086404,
-              12.06374909171242,
-              382.1873299688506
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.7241732659918847,
-              4.472501816575162,
-              1.7241732659918847
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8490828178252442294,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_9",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              2.787004301598664,
-              12.506939231294192,
-              354.0315241734535
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0928158700133657,
-              3.586121537411618,
-              1.0928158700133657
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8899484543914297940,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_10",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -3.1794021507854175,
-              6.55,
-              416.94272417585375
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8835691642162883,
-              3.5,
-              0.8835691642162883
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 679326079264686775,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_11",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -0.7441339471061568,
-              6.55,
-              402.45307756179284
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.6427617757741686,
-              3.5,
-              1.6427617757741686
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2378665781771171583,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_12",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -13.091034206544538,
-              11.908858264477464,
-              340.1795456258979
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8579188306808299,
-              4.782283471045074,
-              0.8579188306808299
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1715375560107225949,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_13",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -6.335747207271432,
-              12.751675401173548,
-              366.9236922162943
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8436376764450182,
-              3.096649197652904,
-              0.8436376764450182
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8655544001158652898,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_14",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -15.78436982527603,
-              6.55,
-              413.98521951984253
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9421508433869124,
-              3.5,
-              1.9421508433869124
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1784143243216312384,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_15",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -0.2653962424618648,
-              6.55,
-              414.21639927991333
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.5416356860655176,
-              3.5,
-              1.5416356860655176
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7686643840211949865,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_16",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.8051334788989735,
-              12.694165811759872,
-              377.2195410680208
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.2514547906570415,
-              3.2116683764802594,
-              1.2514547906570415
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2479265390559099750,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_17",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              2.250509540379941,
-              1.9988179156630324,
-              489.01669753135053
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.1327490253356138,
-              1.6023641686739354,
-              1.1327490253356138
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7711737630704664667,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_0",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              4.85951897627449,
-              1.9492325974645113,
-              516.4259612892838
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0238150713971015,
-              1.7015348050709775,
-              1.0238150713971015
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 3146929907685129700,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_1",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              4.855267502117204,
-              2.168167327096034,
-              487.4144314528385
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9594375582369516,
-              1.2636653458079312,
-              1.9594375582369516
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 3342716704567872943,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_2",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.9045191957867331,
-              1.9304769754158273,
-              469.19693428213657
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.5627437925705834,
-              1.7390460491683455,
-              1.5627437925705834
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7748122941112889118,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_3",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -6.35857739120264,
-              2.1721056940750616,
-              454.7814983646096
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8631176508344813,
-              1.2557886118498767,
-              0.8631176508344813
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 5691164548038680714,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_4",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              3.4426142835239943,
-              2.20988342150875,
-              500.0005884899638
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.8159054423613739,
-              1.1802331569824993,
-              1.8159054423613739
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2584942168134946623,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_5",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              13.69550545679608,
-              2.0720695947659444,
-              480.8944451143194
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9407087731173884,
-              1.4558608104681106,
-              0.9407087731173884
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1716735596750770867,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_6",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -14.207374258205277,
-              2.286402341891726,
-              525.8823767460233
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0560352503404973,
-              1.0271953162165484,
-              1.0560352503404973
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 3435340561334925156,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_7",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.693162695462235,
-              2.3734812513523087,
-              501.48082882746957
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.1860053697487807,
-              0.853037497295382,
-              1.1860053697487807
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2755343382511603006,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_8",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.7898763796098436,
-              2.2271269144856713,
-              454.2603157969936
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.022523388452033,
-              1.145746171028657,
-              1.022523388452033
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1890696938125909882,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_10",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -12.477283506587256,
-              1.9687120649307885,
-              425.4889511812129
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.6968435825371921,
-              1.6625758701384228,
-              1.6968435825371921
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 3166383507187018955,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite33_11",
       "parentGuid": 6069470711994467329,
       "tags": {},
       "visible": true
@@ -8037,34 +3515,6 @@
               4.205466318671692
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 3610644449661035534,
@@ -8073,7 +3523,8 @@
       "name": "HallRock_0",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 15
       },
       "visible": true
     },
@@ -8120,34 +3571,6 @@
               2.3870583716126843
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 8399044257520521386,
@@ -8156,7 +3579,8 @@
       "name": "HallRock_1",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 10
       },
       "visible": true
     },
@@ -8203,34 +3627,6 @@
               2.2160079553952072
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 5296170195688266376,
@@ -8239,7 +3635,8 @@
       "name": "HallRock_2",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 8
       },
       "visible": true
     },
@@ -8286,34 +3683,6 @@
               3.4719807146775863
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 7901925353604184911,
@@ -8322,7 +3691,8 @@
       "name": "HallRock_3",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 14
       },
       "visible": true
     },
@@ -8369,34 +3739,6 @@
               3.3381958972514294
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 2639229037334101566,
@@ -8405,7 +3747,8 @@
       "name": "HallRock_4",
       "parentGuid": 6069470711994467329,
       "tags": {
-        "is_terrain": 1
+        "is_terrain": 1,
+        "water_obstacle_radius": 13
       },
       "visible": true
     },
@@ -8451,34 +3794,6 @@
               14.827862316822578,
               2.7147669872590425
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -8533,34 +3848,6 @@
               4.322998639195538
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 7761138626835253421,
@@ -8613,34 +3900,6 @@
               11.872736280077534,
               3.8042047600313516
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -8695,34 +3954,6 @@
               2.5866289693821933
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 5924400506410111443,
@@ -8775,34 +4006,6 @@
               10.415295969469858,
               4.115214473777051
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -8857,34 +4060,6 @@
               3.3646528074731323
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 8637517315467276191,
@@ -8938,34 +4113,6 @@
               3.67674583078755
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 2395310616719106251,
@@ -9004,7 +4151,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -24.0,
+              -20.0,
               -4.5,
               545.0
             ],
@@ -9018,34 +4165,6 @@
               55.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9085,7 +4204,7 @@
           "enabled": true,
           "data": {
             "position": [
-              24.0,
+              20.0,
               -4.5,
               545.0
             ],
@@ -9099,34 +4218,6 @@
               55.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9167,7 +4258,7 @@
           "data": {
             "position": [
               0.0,
-              6.787655323162522,
+              6.5,
               545.0
             ],
             "rotation": [
@@ -9176,38 +4267,10 @@
               0.0
             ],
             "scale": [
-              50.0,
+              42.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9257,38 +4320,10 @@
               0.0
             ],
             "scale": [
-              50.0,
+              42.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9328,7 +4363,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -22.760418986934415,
+              -20.0,
               -4.5,
               575.0
             ],
@@ -9342,34 +4377,6 @@
               55.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9409,7 +4416,7 @@
           "enabled": true,
           "data": {
             "position": [
-              25.239581013065585,
+              20.0,
               -4.5,
               575.0
             ],
@@ -9423,34 +4430,6 @@
               55.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9491,7 +4470,7 @@
           "data": {
             "position": [
               0.0,
-              6.700992890093543,
+              6.5,
               575.0
             ],
             "rotation": [
@@ -9500,38 +4479,10 @@
               0.0
             ],
             "scale": [
-              50.0,
+              42.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9581,38 +4532,10 @@
               0.0
             ],
             "scale": [
-              50.0,
+              42.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -9620,555 +4543,6 @@
       "isFolder": false,
       "locked": false,
       "name": "LakeFloor_1",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              5.019364744483816,
-              2.2914841680806752,
-              533.4006022924693
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0678528857785874,
-              1.017031663838649,
-              1.0678528857785874
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 1471764935361141187,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_0",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              8.512963709904447,
-              1.9582230334393835,
-              569.895171295683
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9043265991552994,
-              1.683553933121233,
-              0.9043265991552994
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 8182134104646514850,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_1",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -2.810814491330264,
-              2.321935493606054,
-              533.6686442885319
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.406426345724035,
-              0.9561290127878918,
-              1.406426345724035
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 2487742674648714491,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_2",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -17.04470509138091,
-              2.0890624035990575,
-              543.1349084384523
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.45392977672386,
-              1.4218751928018851,
-              1.45392977672386
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 7039362087091603940,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_3",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -10.064137606534919,
-              2.0029075533939733,
-              564.9988782970509
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8077985116136732,
-              1.594184893212053,
-              0.8077985116136732
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 765263331211405972,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_4",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              11.009493065981083,
-              2.256264721080284,
-              571.0958061193408
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9865753997741379,
-              1.0874705578394313,
-              0.9865753997741379
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 4309486585613451322,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_5",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              16.459670599444124,
-              2.38991724457472,
-              550.8492945263071
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9160596522001568,
-              0.8201655108505599,
-              0.9160596522001568
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 320151077458902924,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_6",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.509797188508553,
-              2.0041507324318344,
-              565.8086577565459
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.6756781440325814,
-              1.5916985351363309,
-              1.6756781440325814
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 279555068057869301,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_7",
-      "parentGuid": 6069470711994467329,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              11.858567913107816,
-              1.9746782738321802,
-              566.6371061323978
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.4928225743081145,
-              1.6506434523356397,
-              1.4928225743081145
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
-        }
-      ],
-      "guid": 4177468710448260264,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite42_9",
       "parentGuid": 6069470711994467329,
       "tags": {},
       "visible": true
@@ -10215,34 +4589,6 @@
               10.145486266340555,
               2.5628988014453666
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -10297,34 +4643,6 @@
               3.284283021256689
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 329352498894129063,
@@ -10378,34 +4696,6 @@
               3.1932024262120287
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
-          }
         }
       ],
       "guid": 2031211009353288210,
@@ -10458,34 +4748,6 @@
               13.36858410241349,
               2.123011843179256
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": true
           }
         }
       ],
@@ -10577,7 +4839,13 @@
             "waveHeight2": 0.15000000596046448,
             "waveSpeed": 2.0,
             "waveSpeed2": 2.0,
-            "waveSteepness": 0.3499999940395355
+            "waveSteepness": 0.3499999940395355,
+            "glowColor": [
+              0.04,
+              0.42,
+              0.85,
+              0.0
+            ]
           },
           "enabled": true,
           "type": "WaterComponent"
@@ -10723,6 +4991,12 @@
                     0.1,
                     0.25,
                     0.95
+                  ],
+                  "waterGlow": [
+                    0.04,
+                    0.42,
+                    0.85,
+                    0.0
                   ]
                 },
                 "b": {
@@ -10752,6 +5026,12 @@
                     0.04,
                     0.08,
                     0.97
+                  ],
+                  "waterGlow": [
+                    0.04,
+                    0.42,
+                    0.85,
+                    0.8
                   ]
                 }
               }
@@ -12490,89 +6770,6 @@
     },
     {
       "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.0,
-              2.0,
-              125.0
-            ],
-            "rotation": [
-              0.0,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0,
-              1.0,
-              1.0
-            ]
-          }
-        },
-        {
-          "type": "SpotLightComponent",
-          "enabled": true,
-          "data": {
-            "visible": true,
-            "color": [
-              1.0,
-              0.9,
-              0.75,
-              1.0
-            ],
-            "direction": [
-              0.0,
-              0.0,
-              1.0
-            ],
-            "offset": [
-              0.35,
-              0.25,
-              0.0
-            ],
-            "intensity": 0.0,
-            "distance": 55.0,
-            "decay": 1.1,
-            "cosAngle": 0.72,
-            "castShadow": true,
-            "shadowNear": 0.3,
-            "shadowExcludeSelf": true,
-            "shadowPriority": -1
-          }
-        },
-        {
-          "type": "NativeScriptComponent",
-          "enabled": true,
-          "data": {
-            "scriptDataList": [
-              {
-                "fromZ": 172.0,
-                "toZ": 205.0,
-                "intensity": 2.0,
-                "flicker": 0.03,
-                "followRate": 12.0
-              }
-            ],
-            "scriptTypeName": "CaveHeadlampScript",
-            "scriptTypeNames": [
-              "CaveHeadlampScript"
-            ]
-          }
-        }
-      ],
-      "guid": 5945676774218550341,
-      "isFolder": false,
-      "locked": false,
-      "name": "Headlamp",
-      "parentGuid": 0,
-      "tags": {},
-      "visible": true
-    },
-    {
-      "active": true,
       "guid": 5685779858498305079,
       "isFolder": true,
       "locked": false,
@@ -13028,6 +7225,1070 @@
             "roughnessMapPath": "Resources/model/seaworld/rough_none.png",
             "texturePath": "Resources/model/seaworld/island_stacks_far.jpg",
             "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 3476680860393419701,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_00",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_00.glb",
+            "normalMapPath": "Resources/model/seacave/cave_00_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_00_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 1654895276996501555,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_01",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_01.glb",
+            "normalMapPath": "Resources/model/seacave/cave_01_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_01_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 6517436868443056493,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_02",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_02.glb",
+            "normalMapPath": "Resources/model/seacave/cave_02_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_02_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 7769025317280280167,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_03",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_03.glb",
+            "normalMapPath": "Resources/model/seacave/cave_03_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_03_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 1213249051199602292,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_04",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_04.glb",
+            "normalMapPath": "Resources/model/seacave/cave_04_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_04_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 5475165057972090256,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_05",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_05.glb",
+            "normalMapPath": "Resources/model/seacave/cave_05_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_05_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 6826635080963201435,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_195",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              195.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 1079416801797358007,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_225",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              225.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 5761658976708315403,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_255",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              255.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 616525790934264807,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_285",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              285.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 8536289352858863557,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_315",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              315.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 2007020688010559937,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_345",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              345.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 8425294819481481179,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_375",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              375.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 892635280193683119,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_405",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              405.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 7384495973116057160,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_435",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              435.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 6954323158649758790,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_465",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              465.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 992690830514479341,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_495",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              495.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 6559659732901746834,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_525",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              525.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 6285127665003087741,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_555",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              555.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 5200326295236151382,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_585",
+      "parentGuid": 5685779858498305079,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              585.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
           }
         }
       ]

@@ -842,7 +842,7 @@
           "data": {
             "position": [
               0,
-              17,
+              17.0,
               180.0
             ],
             "rotation": [
@@ -852,7 +852,7 @@
             ],
             "scale": [
               16,
-              12,
+              18.0,
               10
             ]
           }
@@ -894,7 +894,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -20.0,
+              -26.0,
               -6.0,
               200.0
             ],
@@ -908,34 +908,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -944,9 +916,7 @@
       "locked": false,
       "name": "ChannelWall_L0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -977,7 +947,7 @@
           "enabled": true,
           "data": {
             "position": [
-              20.0,
+              26.0,
               -6.0,
               200.0
             ],
@@ -991,34 +961,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1027,9 +969,7 @@
       "locked": false,
       "name": "ChannelWall_R0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1061,7 +1001,7 @@
           "data": {
             "position": [
               0.0,
-              16.28765532316252,
+              13.5,
               200.0
             ],
             "rotation": [
@@ -1070,38 +1010,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1110,9 +1022,7 @@
       "locked": false,
       "name": "ChannelCeiling_0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1153,38 +1063,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1193,9 +1075,7 @@
       "locked": false,
       "name": "ChannelFloor_0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1226,7 +1106,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -18.760418986934415,
+              -26.0,
               -6.0,
               230.0
             ],
@@ -1240,34 +1120,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1276,9 +1128,7 @@
       "locked": false,
       "name": "ChannelWall_L1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1309,7 +1159,7 @@
           "enabled": true,
           "data": {
             "position": [
-              21.239581013065585,
+              26.0,
               -6.0,
               230.0
             ],
@@ -1323,34 +1173,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1359,9 +1181,7 @@
       "locked": false,
       "name": "ChannelWall_R1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1393,7 +1213,7 @@
           "data": {
             "position": [
               0.0,
-              16.20099289009354,
+              13.5,
               230.0
             ],
             "rotation": [
@@ -1402,38 +1222,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1442,9 +1234,7 @@
       "locked": false,
       "name": "ChannelCeiling_1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1485,38 +1275,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1525,9 +1287,7 @@
       "locked": false,
       "name": "ChannelFloor_1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1558,7 +1318,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -20.31942637753354,
+              -26.0,
               -6.0,
               260.0
             ],
@@ -1572,34 +1332,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1608,9 +1340,7 @@
       "locked": false,
       "name": "ChannelWall_L2",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1641,7 +1371,7 @@
           "enabled": true,
           "data": {
             "position": [
-              19.68057362246646,
+              26.0,
               -6.0,
               260.0
             ],
@@ -1655,34 +1385,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1691,9 +1393,7 @@
       "locked": false,
       "name": "ChannelWall_R2",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1725,7 +1425,7 @@
           "data": {
             "position": [
               0.0,
-              15.444511190603361,
+              13.5,
               260.0
             ],
             "rotation": [
@@ -1734,38 +1434,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1774,9 +1446,7 @@
       "locked": false,
       "name": "ChannelCeiling_2",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1817,38 +1487,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1857,9 +1499,7 @@
       "locked": false,
       "name": "ChannelFloor_2",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1890,7 +1530,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -21.157268352909664,
+              -26.0,
               -6.0,
               290.0
             ],
@@ -1904,34 +1544,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -1940,9 +1552,7 @@
       "locked": false,
       "name": "ChannelWall_L3",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -1973,7 +1583,7 @@
           "enabled": true,
           "data": {
             "position": [
-              18.842731647090336,
+              26.0,
               -6.0,
               290.0
             ],
@@ -1987,34 +1597,6 @@
               52.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -2023,9 +1605,7 @@
       "locked": false,
       "name": "ChannelWall_R3",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -2057,7 +1637,7 @@
           "data": {
             "position": [
               0.0,
-              16.539224857486975,
+              13.5,
               290.0
             ],
             "rotation": [
@@ -2066,38 +1646,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -2106,9 +1658,7 @@
       "locked": false,
       "name": "ChannelCeiling_3",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -2149,38 +1699,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -2189,9 +1711,7 @@
       "locked": false,
       "name": "ChannelFloor_3",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -2222,7 +1742,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -19.38235831107674,
+              -26.0,
               -6.0,
               317.5
             ],
@@ -2236,34 +1756,6 @@
               52.0,
               25.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -2272,9 +1764,7 @@
       "locked": false,
       "name": "ChannelWall_L4",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -2305,7 +1795,7 @@
           "enabled": true,
           "data": {
             "position": [
-              20.61764168892326,
+              26.0,
               -6.0,
               317.5
             ],
@@ -2320,34 +1810,6 @@
               25.5
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 3019350726085149387,
@@ -2355,9 +1817,7 @@
       "locked": false,
       "name": "ChannelWall_R4",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -2389,7 +1849,7 @@
           "data": {
             "position": [
               0.0,
-              15.836943624153434,
+              13.5,
               317.5
             ],
             "rotation": [
@@ -2398,38 +1858,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               8.0,
               25.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -2438,9 +1870,7 @@
       "locked": false,
       "name": "ChannelCeiling_4",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -2481,38 +1911,10 @@
               0.0
             ],
             "scale": [
-              42.0,
+              54.0,
               5.0,
               25.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -2521,1269 +1923,7 @@
       "locked": false,
       "name": "ChannelFloor_4",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.82986263488364,
-              11.264575779291762,
-              208.9497596603133
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9983567844074974,
-              2.0708484414164765,
-              1.9983567844074974
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 5509769119611386630,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_0",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -8.840897920320113,
-              10.322868139163122,
-              206.2799285340689
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.21477380507508,
-              3.954263721673758,
-              1.21477380507508
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 1299072444890228617,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_1",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              10.907426314282482,
-              9.860772407244951,
-              221.28510114812025
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.1833422062644843,
-              4.878455185510099,
-              1.1833422062644843
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 2085129503797929827,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_2",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              2.831984080491903,
-              10.272109447421935,
-              315.8318265864235
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9086190023721248,
-              4.055781105156132,
-              1.9086190023721248
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 512880304431464977,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_3",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              5.827219461950552,
-              9.977948921680616,
-              196.53944509412713
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.5074669801947995,
-              4.644102156638769,
-              1.5074669801947995
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 5741931287671998719,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_4",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -5.300926269572072,
-              10.025287283455196,
-              215.66792975643054
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.499388669706963,
-              4.549425433089608,
-              1.499388669706963
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 745773125769733874,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_5",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.263689342206519,
-              9.858211926927046,
-              294.4835390725039
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.4795755004391542,
-              4.883576146145909,
-              1.4795755004391542
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 5633147827233960880,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_6",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              5.554788627774606,
-              10.91238363551589,
-              272.66382374018264
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9480604296312765,
-              2.7752327289682204,
-              1.9480604296312765
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 4277656384124779632,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_7",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -5.250773569788796,
-              9.86804849256501,
-              295.4497950341253
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.5810512499388283,
-              4.863903014869983,
-              1.5810512499388283
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 4212932653782221018,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_8",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -10.017745078901019,
-              10.29874885724611,
-              301.4055044318103
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0220340439549958,
-              4.0025022855077825,
-              1.0220340439549958
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 7068186988497454883,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_9",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -12.624496984573376,
-              11.251603501073424,
-              261.7952371140223
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.910097076758009,
-              2.0967929978531537,
-              1.910097076758009
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 6093479501383756811,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_10",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.17583122819437236,
-              10.68583681660961,
-              259.837072298692
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.593199800769677,
-              3.2283263667807804,
-              1.593199800769677
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 760783575964337501,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_11",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              11.66097954791801,
-              10.739332290769962,
-              231.48635067821817
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.4991126390564724,
-              3.1213354184600757,
-              1.4991126390564724
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 8816831046569428072,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_12",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -5.675081580021114,
-              10.485319227794541,
-              270.41065574270425
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.3201662101526228,
-              3.629361544410921,
-              1.3201662101526228
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 4367823716096891183,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_13",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              4.85065610094253,
-              11.16783581498375,
-              261.3124963469149
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9957809785938498,
-              2.2643283700324996,
-              1.9957809785938498
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 5000416958282365752,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_14",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -4.040408918559621,
-              10.695795258975862,
-              248.28751102436868
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.9154050306187453,
-              3.208409482048279,
-              1.9154050306187453
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 1127764791432479858,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_15",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              12.660389941293804,
-              10.699011406971987,
-              259.1191183941844
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9158790152577738,
-              3.2019771860560287,
-              0.9158790152577738
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 4837314838432444567,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_16",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              11.07401121718004,
-              10.480060959872729,
-              213.1384462421434
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.2189665303724093,
-              3.6398780802545443,
-              1.2189665303724093
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 1953455597573079321,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_17",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -4.80793466066058,
-              11.013109499474039,
-              238.22310056528664
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8443702911986579,
-              2.5737810010519224,
-              0.8443702911986579
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 2279836176216575994,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_18",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.9926700276778959,
-              10.329383584048125,
-              297.4474837641692
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0418089716635148,
-              3.9412328319037493,
-              1.0418089716635148
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 5936571776612445440,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite22_19",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -3829,34 +1969,6 @@
               4.231083360121448
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 8632580966590515908,
@@ -3866,7 +1978,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 15
       },
       "visible": true
     },
@@ -3913,34 +2025,6 @@
               3.1114339346825326
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 7885146589064082816,
@@ -3950,7 +2034,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 11
       },
       "visible": true
     },
@@ -3997,34 +2081,6 @@
               3.7750205006122752
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 2085344039988868252,
@@ -4034,7 +2090,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 15
       },
       "visible": true
     },
@@ -4081,34 +2137,6 @@
               2.1438863241230464
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 1773999915123417980,
@@ -4118,7 +2146,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 12
       },
       "visible": true
     },
@@ -4165,34 +2193,6 @@
               3.8994665306088274
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 5467820110516241377,
@@ -4202,7 +2202,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 16
       },
       "visible": true
     },
@@ -4249,34 +2249,6 @@
               3.794785009381998
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 7259562902625767018,
@@ -4286,7 +2258,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 14
       },
       "visible": true
     },
@@ -4333,34 +2305,6 @@
               2.446349876627078
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 6625437644916888648,
@@ -4370,7 +2314,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 9
       },
       "visible": true
     },
@@ -4452,7 +2396,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -22.0,
+              -28.0,
               -5.0,
               345.0
             ],
@@ -4466,34 +2410,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -4502,9 +2418,7 @@
       "locked": false,
       "name": "HallWall_L0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -4535,7 +2449,7 @@
           "enabled": true,
           "data": {
             "position": [
-              22.0,
+              28.0,
               -5.0,
               345.0
             ],
@@ -4549,34 +2463,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -4585,9 +2471,7 @@
       "locked": false,
       "name": "HallWall_R0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -4619,7 +2503,7 @@
           "data": {
             "position": [
               0.0,
-              18.28765532316252,
+              15.0,
               345.0
             ],
             "rotation": [
@@ -4628,38 +2512,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -4668,9 +2524,7 @@
       "locked": false,
       "name": "HallCeiling_0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -4711,38 +2565,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -4751,9 +2577,7 @@
       "locked": false,
       "name": "HallFloor_0",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -4784,7 +2608,7 @@
           "enabled": true,
           "data": {
             "position": [
-              -20.760418986934415,
+              -28.0,
               -5.0,
               375.0
             ],
@@ -4798,34 +2622,6 @@
               54.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -4834,9 +2630,7 @@
       "locked": false,
       "name": "HallWall_L1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -4867,7 +2661,7 @@
           "enabled": true,
           "data": {
             "position": [
-              23.239581013065585,
+              28.0,
               -5.0,
               375.0
             ],
@@ -4882,34 +2676,6 @@
               30.5
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 5153422037686901850,
@@ -4917,9 +2683,7 @@
       "locked": false,
       "name": "HallWall_R1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -4951,7 +2715,7 @@
           "data": {
             "position": [
               0.0,
-              18.20099289009354,
+              15.0,
               375.0
             ],
             "rotation": [
@@ -4960,38 +2724,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               8.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -5000,9 +2736,7 @@
       "locked": false,
       "name": "HallCeiling_1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -5043,38 +2777,10 @@
               0.0
             ],
             "scale": [
-              46.0,
+              58.0,
               5.0,
               30.5
             ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.42,
-              0.38,
-              0.32,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
           }
         }
       ],
@@ -5083,702 +2789,7 @@
       "locked": false,
       "name": "HallFloor_1",
       "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -13.522502916694268,
-              12.554368993214986,
-              352.730193525594
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.8802564195197369,
-              3.4912620135700276,
-              1.8802564195197369
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 2251227540411869383,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_0",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              10.978333725228897,
-              11.39953864077636,
-              378.39234279332373
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.8581601602027202,
-              5.800922718447284,
-              1.8581601602027202
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 3848972696499918063,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_2",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -4.129258489319739,
-              11.740519064614455,
-              335.0619261117279
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9516910480677527,
-              5.118961870771091,
-              0.9516910480677527
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 1823022864342781152,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_3",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              14.509949189445468,
-              12.953298625338501,
-              351.7386305558633
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9449000749155145,
-              2.6934027493229995,
-              0.9449000749155145
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 8072364310085031999,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_5",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              15.287861710897555,
-              12.812823626473973,
-              344.2898080974602
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8241195091431304,
-              2.9743527470520568,
-              0.8241195091431304
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 4354236347730256520,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_6",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -14.421367902324597,
-              12.464541712342083,
-              338.1761268385565
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.9959219884992105,
-              3.670916575315834,
-              0.9959219884992105
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 3466212236605426573,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_7",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              7.6274376629086404,
-              12.06374909171242,
-              382.1873299688506
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.7241732659918847,
-              4.472501816575162,
-              1.7241732659918847
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 1314297538398925083,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_9",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              2.787004301598664,
-              12.506939231294192,
-              354.0315241734535
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.0928158700133657,
-              3.586121537411618,
-              1.0928158700133657
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 3424216107971741114,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_10",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -13.091034206544538,
-              11.908858264477464,
-              340.1795456258979
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8579188306808299,
-              4.782283471045074,
-              0.8579188306808299
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 5924083403814204817,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_13",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              -6.335747207271432,
-              12.751675401173548,
-              366.9236922162943
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              0.8436376764450182,
-              3.096649197652904,
-              0.8436376764450182
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.2,
-              0.18,
-              0.17,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 8006108511644392286,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_14",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
-      "visible": true
-    },
-    {
-      "active": true,
-      "components": [
-        {
-          "type": "TransformComponent",
-          "enabled": true,
-          "data": {
-            "position": [
-              0.8051334788989735,
-              12.694165811759872,
-              377.2195410680208
-            ],
-            "rotation": [
-              3.141592653589793,
-              0.0,
-              0.0
-            ],
-            "scale": [
-              1.2514547906570415,
-              3.2116683764802594,
-              1.2514547906570415
-            ]
-          }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 4,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
-        }
-      ],
-      "guid": 403797398712226830,
-      "isFolder": false,
-      "locked": false,
-      "name": "Stalactite32_17",
-      "parentGuid": 2988614496493638630,
-      "tags": {
-        "seaworld_cave_merged": 1
-      },
+      "tags": {},
       "visible": true
     },
     {
@@ -5824,34 +2835,6 @@
               2.3870583716126843
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.3,
-              0.27,
-              0.25,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 3667852131714195676,
@@ -5861,7 +2844,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 10
       },
       "visible": true
     },
@@ -5908,34 +2891,6 @@
               2.2160079553952072
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 3797177384055127536,
@@ -5945,7 +2900,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 8
       },
       "visible": true
     },
@@ -5992,34 +2947,6 @@
               3.3381958972514294
             ]
           }
-        },
-        {
-          "type": "PrimitiveMeshComponent",
-          "enabled": true,
-          "data": {
-            "color": [
-              0.55,
-              0.5,
-              0.45,
-              1.0
-            ],
-            "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "normalMapPath": "",
-            "roughnessMapPath": "",
-            "shininess": 32.0,
-            "texturePath": "",
-            "type": 1,
-            "uvOffset": [
-              0.0,
-              0.0
-            ],
-            "uvTiling": [
-              1.0,
-              1.0
-            ],
-            "visible": false
-          }
         }
       ],
       "guid": 4758428267033572343,
@@ -6029,7 +2956,7 @@
       "parentGuid": 2988614496493638630,
       "tags": {
         "is_terrain": 1,
-        "seaworld_cave_merged": 1
+        "water_obstacle_radius": 13
       },
       "visible": true
     },
@@ -6113,7 +3040,13 @@
             "waveHeight2": 0.15000000596046448,
             "waveSpeed": 2.0,
             "waveSpeed2": 2.0,
-            "waveSteepness": 0.3499999940395355
+            "waveSteepness": 0.3499999940395355,
+            "glowColor": [
+              0.04,
+              0.42,
+              0.85,
+              0.0
+            ]
           },
           "enabled": true,
           "type": "WaterComponent"
@@ -8726,8 +5659,8 @@
       "guid": 5007750993699270479,
       "isFolder": false,
       "locked": false,
-      "name": "Cave_Merged",
-      "parentGuid": 2988614496493638630,
+      "name": "SeaCave_00",
+      "parentGuid": 1199939843941423035,
       "tags": {
         "seaworld": 1,
         "cast_shadow": 0
@@ -8767,12 +5700,488 @@
               1.0
             ],
             "environmentCoeff": 0.0,
-            "lightingMode": 1,
-            "modelPath": "Resources/model/seaworld/cave_backdrop_Stage1.glb",
-            "normalMapPath": "",
-            "roughnessMapPath": "",
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_00.glb",
+            "normalMapPath": "Resources/model/seacave/cave_00_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_00_rough.png",
             "texturePath": "",
             "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 8853054365694264558,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_01",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_01.glb",
+            "normalMapPath": "Resources/model/seacave/cave_01_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_01_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 5462762598806388829,
+      "isFolder": false,
+      "locked": false,
+      "name": "SeaCave_02",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1,
+        "cast_shadow": 0
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "ModelRendererComponent",
+          "enabled": true,
+          "data": {
+            "blendMode": 0,
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "environmentCoeff": 0.0,
+            "lightingMode": 2,
+            "modelPath": "Resources/model/seacave/cave_02.glb",
+            "normalMapPath": "Resources/model/seacave/cave_02_normal.jpg",
+            "roughnessMapPath": "Resources/model/seacave/cave_02_rough.png",
+            "texturePath": "",
+            "visible": true
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 6825625548144362346,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_195",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              195.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 9048135314895554194,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_225",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              225.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 6251061684190409973,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_255",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              255.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 8374733733851440323,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_285",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              285.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 4025242266943609091,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_315",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              315.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 850830920773847719,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_345",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              345.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
+          }
+        }
+      ]
+    },
+    {
+      "active": true,
+      "guid": 1613876654704001870,
+      "isFolder": false,
+      "locked": false,
+      "name": "CaveGlow_375",
+      "parentGuid": 1199939843941423035,
+      "tags": {
+        "seaworld": 1
+      },
+      "visible": true,
+      "components": [
+        {
+          "type": "TransformComponent",
+          "enabled": true,
+          "data": {
+            "position": [
+              0.0,
+              0.6,
+              375.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "type": "PointLightComponent",
+          "enabled": true,
+          "data": {
+            "visible": true,
+            "color": [
+              0.25,
+              0.7,
+              1.0,
+              1.0
+            ],
+            "intensity": 1.1,
+            "radius": 30.0,
+            "decay": 1.6,
+            "castShadow": false
           }
         }
       ]
