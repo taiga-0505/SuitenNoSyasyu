@@ -85,6 +85,7 @@ cbuffer WaterParams : register(b6)
     float4 gFFTParams2;    ///< x: 波の高さのおおよその振幅（m）, y: 1 テクセルのワールド幅（m）
     float4 gWindParams;    ///< 風向きの回転（主波・詳細波の向きをまとめて回す）。x: cos, y: sin, z: 角度（rad）
     float4 gHazeParams;    ///< 水平線の霞み。x: 霞みの距離（m。0 で無効）, y: 最大の濃さ（0〜1）, z: 霞み始める距離（m）
+    float4 gGlowColor;     ///< 水の自己発光。rgb: 色, a: 強さ（0 で無効）
 };
 
 #include "OceanWaves.hlsli"
@@ -1078,6 +1079,12 @@ PixelShaderOutput main(VertexShaderOutput input)
     float3 reflectTerm = (refl.env * refl.weight + refl.specular) * foam.transmit;
     float3 foamTerm    = foam.color;
     float3 finalColor  = bodyTerm + reflectTerm + foamTerm;
+
+    // 水の自己発光（光源に関係なく足す。洞窟の水が下から光って見える用）。
+    // 映り込みが勝つ掠める角度では弱め、泡の下は透けない
+    if (gGlowColor.a > 0.0) {
+        finalColor += gGlowColor.rgb * gGlowColor.a * (1.0 - lit.fresnel) * foam.transmit;
+    }
 
     // 泡・墨は水面に浮いた不透明な膜なので、濃い所は透かさない（波打ち際の泡は従来どおり α に含めない）
     float alpha = lerp(body.alpha, 1.0, max(foam.alphaMask, body.inkT * 0.85));
