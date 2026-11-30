@@ -460,8 +460,10 @@ def shade(model: BakedModel, G_P, G_N, G_C):
                 r = r * (1 - s) + sr * s
             put(m, (a, h, r))
         elif cname == "cave":
-            ra, rh, rr = shade_rock(Pm, Nm, seed + 50, 0.42)
-            put(m, (ra, rh, rr))
+            # 崖の口のトンネルと裏面（洞窟の中から見える所）は、洞窟（seacave.py）と同じ黒い火山岩にそろえる
+            from seacave import shade_volcanic  # seacave が seaworld を import するので、ここで遅れて読む
+            va, vh, _ = shade_volcanic(Pm, Nm, seed + 50)
+            put(m, (va, vh, np.ones(m.sum())))
         elif cname in ("seabed", "seabedrock"):
             if cname == "seabed":
                 n1 = fbm3(Pm, 0.08, seed + 61, 3)
@@ -515,12 +517,15 @@ def height_to_normal(H, density):
     return n * 0.5 + 0.5
 
 
-def bake_and_write(model: BakedModel, out_dir: str) -> dict:
+def bake_and_write(model: BakedModel, out_dir: str, shade_fn=None, far: bool = True, rough: bool = False) -> dict:
+    """焼き込んで書き出す。shade_fn(model, G_P, G_N, G_C) で材質を差し替えられる（洞窟は seacave.py の shade_cave）。
+    far = False なら遠景用の *_far.jpg を出さない。
+    rough = True ならモデル専用のラフネス（<name>_rough.png、1/2 の解像度）も出す（濡れた岩のハイライトなど）"""
     t0 = time.time()
     P, N, UV, I, raster, density, sw_origin = assemble(model)
     T = model.tex
     G_P, G_N, G_C = rasterize(raster, T)
-    A, H, Rg, filled = shade(model, G_P, G_N, G_C)
+    A, H, Rg, filled = (shade_fn or shade)(model, G_P, G_N, G_C)
     if sw_origin:
         shade_swatches(A, H, Rg, sw_origin)
         for (ox, oy) in sw_origin.values():
@@ -542,11 +547,19 @@ def bake_and_write(model: BakedModel, out_dir: str) -> dict:
     save_rgb(Nm, os.path.join(out_dir, name + "_normal.jpg"), encode_srgb=True, quality=95)
     # ラフネスは全モデル共通の 4x4 の白（rough_none.png）。モデルごとに持つとロードの手間だけ増える
     save_rgb(np.ones((4, 4, 3)), os.path.join(out_dir, "rough_none.png"), encode_srgb=False)
+    if rough:
+        # ラフネスも sRGB として読まれるので sRGB でエンコードする（法線と同じ理由）。0 = つるつる、1 = ハイライト無し。
+        # PNG で保存する：シェーダは 0.99 を超えたときだけハイライトを消すので、JPEG で白（1.0）が 0.98 に落ちると
+        # 面全体にぼやけた広いハイライトが乗る（鋭さ = shininess × (1 - ラフネス) がほぼ 0 になるため）
+        r = Rg.reshape(T // 2, 2, T // 2, 2).mean(axis=(1, 3))
+        r = np.where(r > 0.97, 1.0, r)
+        save_rgb(np.repeat(r[..., None], 3, axis=-1), os.path.join(out_dir, name + "_rough.png"), encode_srgb=True)
     # 遠景：1/4 に縮小して空気の色へ寄せる
-    small = np.asarray(Image.fromarray((lin_to_srgb(A) * 255).astype(np.uint8)).resize((T // 4, T // 4),
-                                                                                    Image.LANCZOS)) / 255.0
-    lin = np.where(small <= 0.04045, small / 12.92, ((small + 0.055) / 1.055) ** 2.4)
-    save_rgb(lin * (1 - HAZE_AMOUNT) + HAZE * HAZE_AMOUNT, os.path.join(out_dir, name + "_far.jpg"))
+    if far:
+        small = np.asarray(Image.fromarray((lin_to_srgb(A) * 255).astype(np.uint8)).resize((T // 4, T // 4),
+                                                                                        Image.LANCZOS)) / 255.0
+        lin = np.where(small <= 0.04045, small / 12.92, ((small + 0.055) / 1.055) ** 2.4)
+        save_rgb(lin * (1 - HAZE_AMOUNT) + HAZE * HAZE_AMOUNT, os.path.join(out_dir, name + "_far.jpg"))
     info = write_glb(name, P, N, UV, I, os.path.join(out_dir, name + ".glb"), name + "_albedo.jpg")
     info["texture"] = T
     info["px_per_m"] = round(float(density), 2)
@@ -633,8 +646,11 @@ CLIFF_FRONT = -5.0
 CLIFF_BACK = 5.0
 CLIFF_HALF = 150.0
 CLIFF_BOTTOM = -30.0
-ARCH_HW, ARCH_SPRING, ARCH_TOP = 11.0, 6.0, 17.5     # 前面の口（外側を大きく、漏斗状に）
-BACK_HW, BACK_SPRING, BACK_TOP = 8.6, 4.0, 11.5      # 裏面の口（洞窟の断面に合わせる）
+# 口は穴澗（ツヅラ沢の青の洞窟。実物は高さ約 3.5m × 幅約 7.5m）に寄せて低く小さい。
+# カメラ（水面 +2m）と敵が通れるよう、実物のおよそ 2 倍にしている。当たり判定の Cliff*_Arch は
+# apply_seaworld_to_stages.py が ARCH_TOP に合わせて下げる
+ARCH_HW, ARCH_SPRING, ARCH_TOP = 8.5, 2.5, 9.0       # 前面の口（外側を少し大きく、漏斗状に）
+BACK_HW, BACK_SPRING, BACK_TOP = 7.0, 2.0, 7.5       # 裏面の口（ここから洞窟の広いドームへ抜ける）
 WIN_X, WIN_Y = 24.0, 24.0
 
 

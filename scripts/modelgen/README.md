@@ -47,7 +47,7 @@ python scripts/modelgen/preview.py project/Resources/model/bird/bird.glb out.png
 | --- | --- |
 | `seaworld.py` | 地形モデルの形と、焼き込みの材質（岩の節理・地層・濡れた水際・海藻・地衣類・草・砂）。`project/Resources/model/seaworld/` に書き出す |
 | `terrainbake.py` | なめらかな法線、モデル専用 UV のアトラス詰め、UV 空間へのラスタライズ（画素ごとのワールド位置・法線）、glb 書き出し |
-| `apply_seaworld_to_stages.py` | Stage1 / Stage2 / Stage5 の屋外区間へ当てる（何度実行しても同じ結果。`generate_stages.py` で作り直したら再実行） |
+| `apply_seaworld_to_stages.py` | Stage1〜Stage5 へ当てる（屋外の地形＋洞窟の区画。何度実行しても同じ結果。`generate_stages.py` で作り直したら再実行） |
 | `seaworld_preview.py` | モデル単体、またはステージ JSON を指定したカメラ位置から静止画にする（法線マップ込み。エンジンを起動せずに確かめる用） |
 
 ```
@@ -79,3 +79,44 @@ python scripts/modelgen/seaworld_preview.py scene Stage1 out.png 0,2,-50 0 -2   
 - 岩は当たり判定の箱を変えずに見た目だけ替えるので、水面の反射に使う半径は `water_obstacle_radius` タグ（10 倍の整数）で
   岩の水際の実寸を渡している。
 - 水面（1000m 四方）は面の範囲を覆うよう中心の z を動かしている（Stage1/2 = 150、Stage5 = 1000）。カメラの farZ は 520。
+  洞窟の中の Stage3 / Stage4 は水面・farZ を変えず、島も置かない（崖 B・海底・海の岩だけ当てる）。
+
+## seacave — 洞窟（岩窟水道 → 広間 → 水没した通路 → 地底湖 → 出口の水路）
+
+30m ごとの箱（壁・天井・床）＋円錐の鍾乳石＋箱の岩柱で組んでいた洞窟を、手続き生成のモデルにしたもの。
+見た目の手本は北海道福島町・岩部海岸の海食洞「ツヅラ沢の穴澗（青の洞窟）」（参考写真と出典は `Reference/`）。
+
+- 形：小さな口の奥が、天井の低い・横に広い平たいドーム（実物は口 高さ約 3.5m × 幅約 7.5m、中は奥行き約 80m・幅最大約 45m・高さ約 11m）。
+  両側は壁を立てずに天井がそのまま水面へ下りる。区間ごとの水面での半幅・天井の高さは `seacave.py` の
+  `half_width_raw` / `ceiling_raw`（水道 22m / 9.5m、広間 24m / 11m、水没した通路 16m / 2.5m、地底湖 24m / 11m、出口 18m / 9m）。
+- 岩肌：黒〜濃い灰の火山岩。角ばった岩塊とこぶ（ゆがめたセルノイズ）を形と法線マップの両方に入れ、
+  こぶの頂だけラフネスを下げて濡れた光の粒を出す。水際と入口・出口の近くには黄土色〜緑の付着物。鍾乳石は無い。
+- 青い水：水面の `glowColor`（エンジンの WaterComponent に足した自己発光）と、水面のすぐ上に 30m おきに置く
+  青い点光源（CaveGlow_z。水の光の照り返しの代わり）で出す。Stage3 / Stage4 は常に光らせ、
+  Stage2 / Stage5 は CaveLightZoneScript の `waterGlow` で洞窟側へ進むほど強める。
+- 口：`seaworld.py` の崖（cliff_cave）の口を低く小さくした（外側 半幅 8.5m・高さ 9m、裏側 半幅 7m・高さ 7.5m）。
+
+```
+python scripts/modelgen/seaworld.py cliff_cave      # 崖（口の大きさを変えたとき）
+python scripts/modelgen/seacave.py                  # 全 9 区画で 10 分ほど
+python scripts/modelgen/seacave.py cave_03          # 1 区画だけ
+python scripts/modelgen/apply_seaworld_to_stages.py
+```
+
+| モデル | 範囲 (z) | テクスチャ | 使う所 |
+| --- | --- | --- | --- |
+| `seacave/cave_00〜08` | 185〜790（崖 A の裏面〜崖 B の裏面） | albedo 2048（約 20px/m）/ 法線・ラフネス 1024 | SeaCave_NN（原点・回転なし・スケール 1。レールの始点 -40m〜終点 +260m にかかる区画だけ置く） |
+
+- 座標はワールドそのまま（m）。筒の端は崖のモデルの裏面（|x| ≦ 34・y ≦ 26）で塞がれる。
+- 当たり判定の箱は見た目だけ外して残す。壁（*Wall_L/R）は水面での岩肌の位置へ、天井（*Ceiling）は天井のいちばん高い所へ、
+  `apply_seaworld_to_stages.py` が動かす（`generate_stages.py` の値は上書きされる）。ドームの肩（天井が水面へ下りる所）は
+  箱より内側に岩肌があるので、そこだけ見た目と当たり判定がずれる。崖の口の上の箱（Cliff*_Arch）も口の高さに合わせて下げる。
+- 鍾乳石（Stalactite*、当たり判定なし）はエンティティごと消す。
+- 岩柱の位置・大きさはステージ JSON の箱から読む。水面から出る岩柱は水際の実寸を `seacave_meta.json` に出し、
+  `water_obstacle_radius` タグで渡す。
+- レールから岩肌まで 4m 以上あることを生成時に assert で確かめる。
+- **区画は `cast_shadow = 0`。** 筒の内側に自分の影を落とすと、ヘッドライトの影で壁に細かい縞（シャドウアクネ）が出たため。
+- ライティングは Half Lambert。Lambert だと明暗の境目が硬く、影の無い日光が入口の凹凸の壁をかすめる所で炎のような模様が出たため。
+- ラフネス（`cave_NN_rough.png`）は法線と同じく sRGB でエンコードしている（`RC::LoadTex` が sRGB として読むため）。0 = つるつる、1 = ハイライト無し。
+  **PNG で保存すること。** シェーダは 0.99 を超えたときだけハイライトを消すので、JPEG で白が 0.98 に落ちると面全体にぼやけたハイライトが乗る。
+  中間の値（0.5〜0.99）も同じくぼやけるので、光らせる所は 0.1 前後へ一気に落とす。
