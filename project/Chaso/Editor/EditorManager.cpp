@@ -3488,6 +3488,10 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                ImGui::DragFloat("Haze Max (最大の濃さ)##Water", &water->hazeMax, 0.01f, 0.0f, 1.0f);
                ImGui::DragFloat("Haze Start m (霞み始める距離)##Water", &water->hazeStartDistance, 1.0f, 0.0f, 5000.0f);
                ImGui::Separator();
+               ImGui::Text("Glow (水の自己発光)");
+               ImGui::ColorEdit3("Glow Color (発光の色)##Water", &water->glowColor.x);
+               ImGui::DragFloat("Glow Strength (発光の強さ, 0=無効)##Water", &water->glowColor.w, 0.01f, 0.0f, 4.0f);
+               ImGui::Separator();
                ImGui::Text("FFT Ocean (FFT オーシャン)");
                ImGui::Checkbox("Enabled (FFT を足す)##WaterFFT", &water->fftEnabled);
                ImGui::DragFloat("Wind Speed m/s (風速)##WaterFFT", &water->fftWindSpeed, 0.1f, 0.5f, 30.0f);

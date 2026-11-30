@@ -1249,6 +1249,11 @@ void SetWaterWindRotation(float rotationRad);
 /// @details 寄せる先の色は環境マップの、視線の方向の水平線あたりの色。霞んだ所は不透明になる。
 void SetWaterHaze(float distance, float maxAmount, float startDistance);
 
+/// @brief 水の自己発光を設定する
+/// @param glowColor rgb: 発光の色、a: 強さ（0 で無効）
+/// @details 光源に関係なく水の色に足す。正面から見るほど強く、フレネルで映り込みが勝つ角度では弱くなる。
+void SetWaterGlow(const Vector4 &glowColor);
+
 /// @brief 水面用のフレーム時間を設定する
 /// @param timeSec 累積時間（秒）
 void SetWaterTime(float timeSec);

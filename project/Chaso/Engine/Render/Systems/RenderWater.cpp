@@ -81,6 +81,8 @@ struct WaterParamsCB {
   Vector4 windParams = {1.0f, 0.0f, 0.0f, 0.0f};
   // 水平線の霞み。x: 霞みの距離（m。0 で無効）、y: 最大の濃さ（0〜1）、z: 霞み始める距離（m）、w: 未使用
   Vector4 hazeParams = {0.0f, 1.0f, 0.0f, 0.0f};
+  // 水の自己発光。rgb: 色、a: 強さ（0 で無効）
+  Vector4 glowColor = {0.0f, 0.0f, 0.0f, 0.0f};
 };
 static_assert(sizeof(WaterParamsCB) % 16 == 0, "WaterParamsCB は 16 バイト境界に揃えること（HLSL cbuffer と一致させる）");
 
@@ -475,6 +477,12 @@ void SetWaterHaze(float distance, float maxAmount, float startDistance) {
   if (!s_waterCBMapped) return;
   s_waterCBMapped->hazeParams = {(std::max)(distance, 0.0f), std::clamp(maxAmount, 0.0f, 1.0f),
                                  (std::max)(startDistance, 0.0f), 0.0f};
+}
+
+void SetWaterGlow(const Vector4 &glowColor) {
+  EnsureWaterCB();
+  if (!s_waterCBMapped) return;
+  s_waterCBMapped->glowColor = {glowColor.x, glowColor.y, glowColor.z, (std::max)(glowColor.w, 0.0f)};
 }
 
 void SetWaterTime(float timeSec) {

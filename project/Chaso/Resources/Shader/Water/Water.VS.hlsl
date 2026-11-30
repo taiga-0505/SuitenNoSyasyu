@@ -59,6 +59,7 @@ cbuffer WaterParams : register(b6)
     float4 gFFTParams2;    ///< x: 波の高さのおおよその振幅（m）, y: 1 テクセルのワールド幅（m）
     float4 gWindParams;    ///< 風向きの回転（主波・詳細波の向きをまとめて回す）。x: cos, y: sin, z: 角度（rad）
     float4 gHazeParams;    ///< 水平線の霞み。x: 霞みの距離（m。0 で無効）, y: 最大の濃さ（0〜1）, z: 霞み始める距離（m）
+    float4 gGlowColor;     ///< 水の自己発光。rgb: 色, a: 強さ（0 で無効）
 };
 
 #include "OceanWaves.hlsli"

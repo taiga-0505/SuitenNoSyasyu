@@ -61,6 +61,12 @@ public:
   float hazeMax           = 1.0f; ///< 霞みの最大の濃さ（0〜1）
   float hazeStartDistance = 0.0f; ///< 霞み始める距離 m
 
+  // --- 水の自己発光 ---
+  /// @brief 水そのものが光る色 (rgb) と強さ (a。0 で無効)
+  /// @details 光源に照らされなくても足される発光。洞窟の入口から水中へ差し込んだ光で
+  ///          水が下から光って見える「青の洞窟」のような見た目に使う。正面ほど強く、掠める角度（映り込み）では弱い
+  RC::Vector4 glowColor = {0.05f, 0.45f, 0.85f, 0.0f};
+
   // --- 屈折（スクリーンテクスチャ）---
   bool  refraction         = true;  ///< 水を描く前の画面を法線で歪めて透かす（false で従来の αブレンド）
   float refractionStrength = 0.04f; ///< 歪みの強さ（画面 UV）
@@ -170,6 +176,7 @@ public:
       {"hazeDistance", hazeDistance},
       {"hazeMax", hazeMax},
       {"hazeStartDistance", hazeStartDistance},
+      {"glowColor", {glowColor.x, glowColor.y, glowColor.z, glowColor.w}},
       {"fftEnabled", fftEnabled},
       {"fftTileSize", fftTileSize},
       {"fftWindSpeed", fftWindSpeed},
@@ -227,6 +234,10 @@ public:
     if (j.contains("hazeDistance")) hazeDistance = j["hazeDistance"].get<float>();
     if (j.contains("hazeMax")) hazeMax = j["hazeMax"].get<float>();
     if (j.contains("hazeStartDistance")) hazeStartDistance = j["hazeStartDistance"].get<float>();
+    if (j.contains("glowColor") && j["glowColor"].size() >= 4) {
+      auto& c = j["glowColor"];
+      glowColor = {c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>()};
+    }
     if (j.contains("fftEnabled")) fftEnabled = j["fftEnabled"].get<bool>();
     if (j.contains("fftTileSize")) fftTileSize = j["fftTileSize"].get<float>();
     if (j.contains("fftWindSpeed")) fftWindSpeed = j["fftWindSpeed"].get<float>();
