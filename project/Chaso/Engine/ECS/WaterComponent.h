@@ -75,7 +75,9 @@ public:
   // --- FFT オーシャン（RenderFFTOcean。主波・詳細波に足す）---
   // ※ CPU 側の水面（ToWaveParams / 浮力）にはまだ入らない。見た目だけ
   // ※ 風向きは主波・詳細波と共通の windDirection を使う
-  bool  fftEnabled     = false; ///< FFT オーシャンを足すか
+  // ※ 常設: 既定で有効。シーン JSON に fftEnabled が無い水面もすべて FFT を足す。
+  //   切りたい水面だけ fftEnabled = false（または fftHeightScale = 0）を保存する
+  bool  fftEnabled     = true;  ///< FFT オーシャンを足すか（既定で有効）
   float fftTileSize    = 128.0f; ///< タイル 1 枚のワールドサイズ m（これより長い波は表せない）
   float fftWindSpeed   = 8.0f;  ///< 風速 m/s（有義波高はおよそ 0.18 × 風速² / 9.8）
   float fftHeightScale = 1.0f;  ///< 高さの倍率
