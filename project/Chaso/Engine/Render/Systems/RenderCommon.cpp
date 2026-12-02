@@ -21,6 +21,7 @@
 #include "RenderInteractiveWater.h"
 #include "RenderInteractiveSand.h"
 #include "RenderFFTOcean.h"
+#include "RenderWaterSurface.h"
 #include "Skybox/ProceduralSky.h"
 
 #include "Dx12/Dx12Core.h"
@@ -47,11 +48,13 @@ void Init(SceneContext &ctx) {
   InitInteractiveWater();
   InitInteractiveSand();
   InitFFTOcean();
+  InitWaterSurface();
   InitProceduralSky();
 }
 
 void Term() {
   TermProceduralSky();
+  TermWaterSurface();
   TermFFTOcean();
   TermInteractiveSand();
   TermInteractiveWater();

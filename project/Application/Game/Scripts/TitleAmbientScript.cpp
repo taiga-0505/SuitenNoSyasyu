@@ -6,7 +6,6 @@
 #include "ECS/AnimationComponent.h"
 #include "ECS/PrimitiveMeshComponent.h"
 #include "ECS/WaterComponent.h"
-#include "Common/Water/WaterSurface.h"
 #include "Common/Log/Log.h"
 #include "Render/Systems/RenderInteractiveWater.h"
 #include "RenderCommon.h"
@@ -43,9 +42,9 @@
 //   - 出てくるもの（種類ごとに JSON で on/off・頻度・速さ・大きさを変えられる）:
 //       shark : shark.obj を水面すれすれで泳がせる。背中と背ビレだけが水面から出て、
 //               水中の胴は水面シェーダの岸辺フォーム（深度差）で白く泡立って見える。
-//       drift : 木箱・樽・流木。水面の波（WaterSurface）と波紋（RenderInteractiveWater の
+//       drift : 木箱・樽・流木。水面の波（RC::SampleWaterWaveHeight）と波紋（RenderInteractiveWater の
 //               読み戻し。タイトルでは TitleScreenScript が有効化）に合わせて浮き沈み・傾く。
-//               サメと船は自分の航跡を拾って暴れるので波紋には乗せない（Gerstner のみ）
+//               サメと船は自分の航跡を拾って暴れるので波紋には乗せない（波だけ）
 //       gull  : カモメ。bird.glb（敵の鳥と同じモデル）のクリップ Flap / Glide で羽ばたき・滑空する。群れで来ることがある
 //       ship  : 帆船。ship.glb（敵の船と同じモデル。旗と帆はクリップ Sail）。波で揺れ、船首から航跡の波紋を出す
 //               どちらも modelPath を空にすると以前のプリミティブの組み合わせに戻る
@@ -526,9 +525,8 @@ protected:
     time_ += deltaTime;
     if (!view_.valid) TryCacheView(scene, deltaTime);
 
-    // このフレームの水面の波パラメータ・時刻を取り、波源数の集計を戻す
-    hasWater_ = BuildWaterParams(scene, water_);
-    waterTime_ = RC::GetWaterTime();
+    // このフレームの静水面の高さを取り、波源数の集計を戻す
+    hasWater_ = FindWaterBaseY(scene, waterBaseY_);
     wakeSourcesThisFrame_ = 0;
     foamSourcesThisFrame_ = 0;
     crestSourcesThisFrame_ = 0;
@@ -1384,7 +1382,7 @@ private:
       const RC::Vector3 head = {pos.x + f.x * pivot, 0.0f, pos.z + f.z * pivot};
       const RC::Vector3 center = {head.x - fv.x * pivot, 0.0f, head.z - fv.z * pivot};
 
-      const float base = s.hasWater_ ? s.water_.baseHeight : s.view_.waterY;
+      const float base = s.hasWater_ ? s.waterBaseY_ : s.view_.waterY;
       const float h = s.WaterHeight(center.x, center.z);
       float y = base + (h - base) * s.sharkWaveFollow - s.sharkSink;
 
@@ -2730,23 +2728,22 @@ private:
                std::to_string(view_.halfH * 2.0f) + " m");
   }
 
-  /// @brief シーン内で最初に見つかった水面から波のパラメータを作る
+  /// @brief シーン内で最初に見つかった水面の静水面の高さを取る
   /// @param scene 対象のシーン
-  /// @param out 作った波のパラメータ
+  /// @param outY 静水面の高さ（水面エンティティのワールド Y）
   /// @return 水面があれば true
-  static bool BuildWaterParams(Scene *scene, RC::WaterWaveParams &out) {
+  static bool FindWaterBaseY(Scene *scene, float &outY) {
     for (const auto &e : scene->GetEntities()) {
       if (!e) continue;
-      auto *w = e->GetComponent<WaterComponent>();
-      if (!w) continue;
+      if (!e->GetComponent<WaterComponent>()) continue;
       auto *tr = e->GetComponent<TransformComponent>();
-      out = w->ToWaveParams(tr ? tr->position.y : 0.0f);
+      outY = tr ? tr->position.y : 0.0f;
       return true;
     }
     return false;
   }
 
-  /// @brief 水面の高さ（Gerstner。ripple=true なら波紋も足す）
+  /// @brief 水面の高さ（波。ripple=true なら波紋も足す）
   /// @param x ワールド X
   /// @param z ワールド Z
   /// @param ripple 波紋（マウス・航跡）にも乗せるか。航跡を出す本人（サメ・船）は false にすること：
@@ -2755,8 +2752,7 @@ private:
   /// @return 水面の高さ（水面が無ければ view_.waterY）
   float WaterHeight(float x, float z, bool ripple = false) const {
     if (!hasWater_) return view_.waterY;
-    // 見た目だけなので逆解きは 1 回で十分（部位ごとに何点も引くため軽くしておく）
-    float h = RC::WaterSurface::SampleHeight(water_, waterTime_, x, z, nullptr, 0, 1.0f, 3.0f, 1);
+    float h = waterBaseY_ + RC::SampleWaterWaveHeight(x, z); // 描画と同じ GPU の水面（読み戻し）
     // 波紋は TitleScreenScript が読み戻しを有効にしているときだけ乗る（無効なら 0）
     if (ripple) h += RC::SampleInteractiveWaterHeight(x, z);
     return h;
@@ -3479,9 +3475,8 @@ private:
   float time_ = 0.0f;
   std::mt19937 rng_{20260929u};
 
-  RC::WaterWaveParams water_;
+  float waterBaseY_ = 0.0f; ///< 静水面の高さ（水面エンティティのワールド Y）
   bool hasWater_ = false;
-  float waterTime_ = 0.0f;
   int wakeSourcesThisFrame_ = 0; ///< このフレームに入れた航跡の波源数（ImGui 表示用）
   int foamSourcesThisFrame_ = 0;  ///< このフレームに入れた引き波の泡の波源数（ImGui 表示用）
   int crestSourcesThisFrame_ = 0; ///< このフレームに入れた波頭の白波の波源数（ImGui 表示用）

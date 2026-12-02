@@ -4,7 +4,6 @@
 #include "ECS/RigidbodyComponent.h"
 #include "ECS/WaterComponent.h"
 #include "Common/Math/MathUtils.h"
-#include "Common/Water/WaterSurface.h"
 #include "Common/Log/Log.h"
 #include "Scene.h"
 #include "RenderCommon.h"
@@ -20,7 +19,7 @@
 // C-01 / C-02: 浮力シミュレーション
 // =====================================================================
 // C-01（交差判定）: 物体の底面が水面より下にあるか、どれだけ沈んでいるかを
-//                   RC::WaterSurface（Water.VS.hlsl と同じ Gerstner 波の式）で判定する。
+//                   RC::SampleWaterWaveHeight（GPU で計算した水面の高さマップ）で判定する。
 // C-02（浮力挙動）: 沈み込み率に比例した上向きの加速度を与え、
 //                   重力とつり合う深さで浮くようにする。
 //
@@ -45,12 +44,9 @@
 // ・浮き沈みの「周期」は物体のサイズと密度で決まる（T = 2π√(densityRatio × 全高 / g)）。
 //   跳ね返りが遅いと感じたら密度を下げるか物体を小さくする。ImGui に周期と
 //   減衰比を表示しているので、それを見ながら合わせるのが早い。
-// ・障害物（岩）は RC::GetWaterObstacles() でシェーダに渡っているものを
-//   そのまま貰う。障害物は反射波を作るだけでなく「内側の波を平らに潰す」
-//   マスクも持っているため、ここを省くと岩の近くで
-//   「描画は平らなのに当たり判定だけ波打つ」ことになる。
-//   （リストの中身は水面に載せた WaterObstacleScript がシーンから集めている＝D-01 解消済み。
-//     取得口は変わっていないので、こちら側の書き方は当時のまま。）
+// ・水面の高さは描画と同じ GPU の式（WaterWaves.hlsli）から作った高さマップを読む。
+//   障害物（岩）の反射波・内側を平らに潰すマスク・FFT オーシャンも描画と同じものが入っている。
+//   GPU の完了を待たないので、読める水面は数フレーム前のもの。
 
 namespace {
 
@@ -178,18 +174,12 @@ private:
     float waterHeight_ = 0.0f;               ///< 直近の水面高さ。デバッグ表示用
     float floodProgress_ = 0.0f;             ///< 浸水の進み具合(0..1)
     float effectiveDensity_ = 0.45f;         ///< 直近の実効密度比。デバッグ表示用
-    RC::WaterWaveParams waveParams_{};       ///< 水面エンティティから取り込んだ波パラメータ
+    float waterBaseY_ = 0.0f;                ///< 静水面の高さ（水面エンティティのワールド Y）
     bool  hasWater_ = false;
 
-    // 水面シェーダと共有する障害物情報（毎フレーム取り直す）
-    RC::WaterObstacle obstacles_[RC::WaterSurface::kMaxObstacles]{};
-    int   obstacleCount_ = 0;
-    float reflectStrength_ = 1.0f;
-    float reflectRange_ = 3.0f;
-
-    /// @brief シーン内の WaterComponent を探して波パラメータを取り込む
+    /// @brief シーン内の WaterComponent を探して静水面の高さを取り込む
     /// @details 水面は 1 枚しか無い前提で最初に見つかったものを使う。
-    ///          毎フレーム呼ぶのは、水面の波パラメータが ImGui で変わりうるため。
+    ///          毎フレーム呼ぶのは、水面エンティティが動かされうるため。
     ///          エンティティ数は多くないので線形探索で十分。
     void RefreshWaterParams() {
         hasWater_ = false;
@@ -202,37 +192,19 @@ private:
             if (!water) continue;
             auto* tr = e->GetComponent<TransformComponent>();
 
-            // 水面メッシュのワールド Y が静水面。シェーダも World を通した
-            // 座標で波を計算しているので、ここも Transform の Y を基準にする。
-            // 詳細波のパラメータも含めて WaterComponent から一括で取り込む（シェーダと同じ波形にするため）
-            waveParams_ = water->ToWaveParams(tr ? tr->position.y : 0.0f);
+            // 水面メッシュのワールド Y が静水面。波の高さはそこからの変位として GPU から読む
+            waterBaseY_ = tr ? tr->position.y : 0.0f;
             hasWater_ = true;
             break;
         }
-        if (!hasWater_) return;
-
-        // 障害物はシェーダへ渡っているものと同じ値を貰う
-        RC::Vector4 raw[RC::WaterSurface::kMaxObstacles]{};
-        obstacleCount_ = RC::GetWaterObstacles(raw, RC::WaterSurface::kMaxObstacles);
-        if (obstacleCount_ > RC::WaterSurface::kMaxObstacles) {
-            obstacleCount_ = RC::WaterSurface::kMaxObstacles;
-        }
-        for (int i = 0; i < obstacleCount_; ++i) {
-            obstacles_[i].pos = { raw[i].x, raw[i].y, raw[i].z };
-            obstacles_[i].radius = raw[i].w;
-        }
-        reflectStrength_ = RC::GetWaterReflectStrength();
-        reflectRange_ = RC::GetWaterReflectRange();
     }
 
-    /// @brief 指定 XZ の水面高さ（GPU と同じ時刻・同じ式・同じ障害物）
+    /// @brief 指定 XZ の水面高さ（描画と同じ GPU の水面）
     /// @param x 調べるワールド X 座標
     /// @param z 調べるワールド Z 座標
     /// @return その地点の水面の高さ（ワールド Y）
     float SampleWater(float x, float z) const {
-        return RC::WaterSurface::SampleHeight(
-            waveParams_, RC::GetWaterTime(), x, z,
-            obstacles_, obstacleCount_, reflectStrength_, reflectRange_);
+        return waterBaseY_ + RC::SampleWaterWaveHeight(x, z);
     }
 
 protected:

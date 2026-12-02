@@ -6,7 +6,6 @@
 #include "ECS/ModelRendererComponent.h"
 #include "ECS/AnimationComponent.h"
 #include "ECS/WaterComponent.h"
-#include "Common/Water/WaterSurface.h"
 #include "Common/Log/Log.h"
 #include "Render/Systems/RenderInteractiveWater.h"
 #include "RenderCommon.h"
@@ -327,8 +326,7 @@ protected:
 
     const float dt = (std::max)(deltaTime, 0.0f);
     time_ += dt;
-    hasWater_ = BuildWaterParams(scene, water_, waterY_);
-    waterTime_ = RC::GetWaterTime();
+    hasWater_ = FindWaterBaseY(scene, waterY_);
     UpdateInk(dt);
 
     const TitleBlackboard::State &bb = TitleBlackboard::Get();
@@ -428,31 +426,28 @@ private:
   }
   float Rand01() { return Rand(0.0f, 1.0f); }
 
-  /// @brief シーン内で最初に見つかった水面から波のパラメータを作る
+  /// @brief シーン内で最初に見つかった水面の静水面の高さを取る
   /// @param scene 対象のシーン
-  /// @param out 波のパラメータ
-  /// @param outY 水面の高さ
+  /// @param outY 静水面の高さ（水面エンティティのワールド Y）
   /// @return 水面があれば true
-  static bool BuildWaterParams(Scene *scene, RC::WaterWaveParams &out, float &outY) {
+  static bool FindWaterBaseY(Scene *scene, float &outY) {
     for (const auto &e : scene->GetEntities()) {
       if (!e) continue;
-      auto *w = e->GetComponent<WaterComponent>();
-      if (!w) continue;
+      if (!e->GetComponent<WaterComponent>()) continue;
       auto *tr = e->GetComponent<TransformComponent>();
       outY = tr ? tr->position.y : 0.0f;
-      out = w->ToWaveParams(outY);
       return true;
     }
     return false;
   }
 
-  /// @brief 水面の高さ（Gerstner ＋ 波紋）
+  /// @brief 水面の高さ（波 ＋ 波紋）
   /// @param x ワールド X
   /// @param z ワールド Z
   /// @return 高さ
   float WaterHeight(float x, float z) const {
     if (!hasWater_) return waterY_;
-    float h = RC::WaterSurface::SampleHeight(water_, waterTime_, x, z, nullptr, 0, 1.0f, 3.0f, 1);
+    float h = waterY_ + RC::SampleWaterWaveHeight(x, z); // 描画と同じ GPU の水面（読み戻し）
     h += RC::SampleInteractiveWaterHeight(x, z);
     return h;
   }
@@ -1788,10 +1783,8 @@ private:
   std::mt19937 rng_{20261014u};
 
   // 水面
-  RC::WaterWaveParams water_;
   bool hasWater_ = false;
   float waterY_ = 0.0f;
-  float waterTime_ = 0.0f;
 
   // 胴
   RC::Vector3 pos_{};      ///< 水面にいるときの位置（xz）

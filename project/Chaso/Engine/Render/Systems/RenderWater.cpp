@@ -5,10 +5,12 @@
 #include "function/function.h"
 #include "RenderInteractiveWater.h"
 #include "RenderFFTOcean.h"
+#include "RenderWaterSurface.h"
 #include "Common/SceneContext.h"
 #include "../Dx12/Dx12Core.h"
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 #include <utility>
 
 namespace RC {
@@ -44,8 +46,8 @@ struct WaterParamsCB {
   Vector4 foamParams      = {2.0f, 1.0f, 0.0f, 0.0f}; ///< x: FoamDepth、y: FoamScale、z: 波の高さによる色付けの強さ
   Vector4 foamColor       = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 泡の色
 
-  /// @brief 障害物の最大数。HLSL の gObstacles[4] と
-  ///        RC::WaterSurface::kMaxObstacles と必ず揃えること
+  /// @brief 障害物の最大数。HLSL の gObstacles[4]（WaterParams.hlsli）と
+  ///        WaterWaves.hlsli の kMaxObstacles と必ず揃えること
   static constexpr int kMaxObstacles = 4;
 
   Vector4 obstacles[kMaxObstacles] = {}; ///< 障害物（xyz: 位置、w: 半径）
@@ -76,7 +78,7 @@ struct WaterParamsCB {
   Vector4 fftParams = {0.0f, 1.0f / 128.0f, 1.0f, 128.0f};
   // x: 波の高さのおおよその振幅（m。山・谷の色付けの正規化用）、y: 1 テクセルのワールド幅（m）、zw: 未使用
   Vector4 fftParams2 = {0.0f, 0.5f, 0.0f, 0.0f};
-  // 風向きの回転（主波・詳細波の向きをまとめて回す。RC::WaterWaveParams::windRotation と同じ値）
+  // 風向きの回転（主波・詳細波の向きをまとめて回す。WaterComponent::WindRotation()）
   // x: cos, y: sin, z: 角度（rad）、w: 未使用
   Vector4 windParams = {1.0f, 0.0f, 0.0f, 0.0f};
   // 水平線の霞み。x: 霞みの距離（m。0 で無効）、y: 最大の濃さ（0〜1）、z: 霞み始める距離（m）、w: 未使用
@@ -200,6 +202,25 @@ static bool s_reflectOverride = false;         ///< 確認用の上書きが有�
 static float s_reflectOverrideStrength = 1.0f; ///< 上書き時の反射波の強さ
 static float s_reflectOverrideRange = 3.0f;    ///< 上書き時の反射波の到達範囲（半径倍率）
 
+/// @brief 水面メッシュの大きさ（GenerateWaterPlane に渡された幅・奥行き）。高さマップの範囲に使う
+static std::unordered_map<int, std::pair<float, float>> s_planeSizes;
+
+/// @brief 描く直前に決まる値（波紋の窓・FFT の設定）を CB へ写す
+/// @details 3D コマンドの実行中に呼ぶ。t4 / t8 に載せるテクスチャと同じフレームの値にするため、積んだ時点ではなくここで写す。
+static void ApplyFrameWaterParams() {
+  if (!s_waterCBMapped) return;
+  // 波紋ハイトマップの窓。t4 に載せたテクスチャ（GetInteractiveWaterHeightMap）と同じフレームの値
+  float wx = 0.0f, wz = 0.0f, wsize = kInteractiveWaterWorldSize;
+  GetInteractiveWaterWindow(wx, wz, wsize);
+  s_waterCBMapped->waveWindow = {wx, wz, wsize, 0.0f};
+
+  // FFT オーシャン。今フレーム計算していなければ高さスケール 0（シェーダーは t8 / t9 を読まない）
+  const FFTOceanSettings &fft = GetFFTOceanSettings();
+  const float tile = (std::max)(fft.tileSize, 1.0f);
+  s_waterCBMapped->fftParams = {IsFFTOceanActive() ? fft.heightScale : 0.0f, 1.0f / tile, fft.choppiness, tile};
+  s_waterCBMapped->fftParams2 = {GetFFTOceanAmplitude(), tile / static_cast<float>(kFFTOceanSize), 0.0f, 0.0f};
+}
+
 /// @brief 水面の定数バッファを（初回だけ）既定値で用意する
 /// @note RenderContext が未初期化なら何もしない（次の呼び出しで再試行する）。
 static void EnsureWaterCB() {
@@ -222,7 +243,9 @@ static void EnsureWaterCB() {
 int GenerateWaterPlane(float width, float height, uint32_t segments, int normalMapHandle) {
   auto &ctx = GetRenderContext();
   ModelData data = MeshGenerator::GeneratePlane(width, height, segments, segments);
-  return ctx.PrimitiveMeshes().Create(data, normalMapHandle, "WaterPlane");
+  const int handle = ctx.PrimitiveMeshes().Create(data, normalMapHandle, "WaterPlane");
+  if (handle >= 0) s_planeSizes[handle] = {width, height};
+  return handle;
 }
 
 void DrawWater(int meshHandle, int normalMapHandle) {
@@ -263,6 +286,22 @@ void DrawWater(int meshHandle, int normalMapHandle) {
           s_reflectOverride ? s_reflectOverrideStrength : s_reflectStrength;
       s_waterCBMapped->obstacleCount.z =
           s_reflectOverride ? s_reflectOverrideRange : s_reflectRange;
+  }
+
+  // 水面の高さマップ（浮力など CPU 側が読む）。この水面と同じ CB・同じ式で、メッシュ全体を覆う範囲を計算する。
+  // 平面はローカルの原点を中心に XZ へ広がる（MeshGenerator::GeneratePlane）。回転は VS と同じく無い前提
+  if (auto it = s_planeSizes.find(meshHandle); it != s_planeSizes.end() && s_waterCBMapped) {
+    const float sizeX = it->second.first * m->T().scale.x;
+    const float sizeZ = it->second.second * m->T().scale.z;
+    const float minX = m->T().translation.x - sizeX * 0.5f;
+    const float minZ = m->T().translation.z - sizeZ * 0.5f;
+    if (BeginWaterSurfaceUpdate(minX, minZ, sizeX, sizeZ)) {
+      // キー 0: FFT（PreDraw3D で積む）の後、水面の描画より前に実行される
+      ctx.PushCommand3D(0, [](ID3D12GraphicsCommandList *cl) {
+        ApplyFrameWaterParams();
+        RecordWaterSurface(cl, s_waterCB.Address());
+      }, "WaterSurface");
+    }
   }
 
   const uint64_t key = SortKey::Make(SortKey::kLayerTranslucent, SortKey::HashPSO("water"), 0);
@@ -340,16 +379,7 @@ void DrawWater(int meshHandle, int normalMapHandle) {
       // b6: WaterParams（Object3D と同じパラメータ 0〜10 の次、11 番）。
       // 値は CPU 側にあり、ここで今フレームの領域へ送る（屈折の有無を書いた後なので最新の値になる）
       if (s_waterCBMapped) {
-        // 波紋ハイトマップの窓。t4 に載せたテクスチャ（GetInteractiveWaterHeightMap）と同じフレームの値
-        float wx = 0.0f, wz = 0.0f, wsize = kInteractiveWaterWorldSize;
-        GetInteractiveWaterWindow(wx, wz, wsize);
-        s_waterCBMapped->waveWindow = {wx, wz, wsize, 0.0f};
-
-        // FFT オーシャン。今フレーム計算していなければ高さスケール 0（シェーダーは t8 / t9 を読まない）
-        const FFTOceanSettings &fft = GetFFTOceanSettings();
-        const float tile = (std::max)(fft.tileSize, 1.0f);
-        s_waterCBMapped->fftParams = {IsFFTOceanActive() ? fft.heightScale : 0.0f, 1.0f / tile, fft.choppiness, tile};
-        s_waterCBMapped->fftParams2 = {GetFFTOceanAmplitude(), tile / static_cast<float>(kFFTOceanSize), 0.0f, 0.0f};
+        ApplyFrameWaterParams();
         cl->SetGraphicsRootConstantBufferView(11, s_waterCB.Address());
       }
 
@@ -387,6 +417,7 @@ void DrawWater(int meshHandle, int normalMapHandle) {
 }
 
 void UnloadWater(int meshHandle) {
+  s_planeSizes.erase(meshHandle);
   GetRenderContext().PrimitiveMeshes().Unload(meshHandle);
 }
 
@@ -562,6 +593,7 @@ void TermWaterResources() {
   // 屈折用のシーン色コピー（終了時にだけ呼ばれるので即解放でよい）
   s_sceneCopy.Reset();
   s_sceneCopySrv = SRVManager::Handle{};
+  s_planeSizes.clear();
   // 障害物の控えも空にする。残したままだと、次に読み込んだシーンで
   // 前のシーンの岩の位置に波の平らな穴が空く。
   SetWaterObstacles(nullptr, 0);

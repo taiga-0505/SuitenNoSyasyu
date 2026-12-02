@@ -1215,8 +1215,6 @@ void SetWaterCrestTint(float crestTint);
 /// @param clarity            透明度（m。0 で無効）
 /// @param detailFadeDistance 遠景で細かい法線を弱める距離（m。0 で無効）
 /// @param normalTileSize     法線マップ 1 枚のワールドサイズ（m。0 で平面の UV に貼る従来方式）
-/// @details CPU 側の水面（RC::WaterSurface）と波形を一致させるため、detailStrength / choppiness /
-///          minWavelength は WaterComponent::ToWaveParams() と同じ値を渡すこと。
 void SetWaterOceanParams(float detailStrength, float choppiness, float minWavelength,
                          float whitecapStrength, float whitecapCoverage,
                          const Vector4 &sssColor, float clarity,
@@ -1238,8 +1236,7 @@ void SetWaterInkColor(const Vector4 &color);
 
 /// @brief 風向きの回転を設定する（主波・詳細波の向きをまとめて回す）
 /// @param rotationRad 回転角（rad）。0 で従来の向き。WaterComponent::WindRotation() を渡す
-/// @details CPU 側の水面（RC::WaterSurface）と波形を一致させるため、
-///          WaterWaveParams::windRotation と同じ値を渡すこと。FFT オーシャンの風向きは SetFFTOcean で渡す。
+/// @details FFT オーシャンの風向きは SetFFTOcean で渡す。
 void SetWaterWindRotation(float rotationRad);
 
 /// @brief 水平線の霞み（遠くの水面を空の色へ寄せる）を設定する
@@ -1260,18 +1257,35 @@ void SetWaterTime(float timeSec);
 
 /// @brief 水面用のフレーム時間を取得する
 /// @return 累積時間（秒）。まだ設定されていなければ 0
-/// @details C-01 の水面高さ計算（RC::WaterSurface）は GPU と同じ時刻で
-///          評価しないと、見た目の水面と当たり判定の水面がズレる。
-///          スクリプト側で時間を持ち直さず、必ずこの値を使うこと。
+/// @details 水面の時刻に合わせて動かしたいもの（波に合わせた演出など）はこの値を使うこと。
 float GetWaterTime();
+
+/// @brief 水面の波による高さ（静水面からの変位）を求める
+/// @param worldX ワールド X
+/// @param worldZ ワールド Z
+/// @return 静水面（水面エンティティの Y）からの高さ（m）。水面の外・まだ読み戻せていないときは 0
+/// @details 波の式は GPU（WaterWaves.hlsli）にしか無い。水面を描くたびに Compute Shader が
+///          水面メッシュ全体の高さマップを作り、CPU へ読み戻したものを双線形で読む（RenderWaterSurface）。
+///          主波・反射波・詳細波・FFT オーシャンを含み、インタラクティブ波紋は含まない（SampleInteractiveWaterHeight で足す）。
+/// @note GPU の完了を待たないので、値は数フレーム前の水面。高さマップの解像度は水面メッシュの頂点間隔と同程度。
+float SampleWaterWaveHeight(float worldX, float worldZ);
+
+/// @brief 水面の法線を求める（SampleWaterWaveHeight と同じ高さマップの傾きから）
+/// @param worldX ワールド X
+/// @param worldZ ワールド Z
+/// @return 上向きの単位法線。水面の外・まだ読み戻せていないときは (0, 1, 0)
+Vector3 SampleWaterWaveNormal(float worldX, float worldZ);
+
+/// @brief 水面の高さマップを読み戻せているか
+/// @return 直近のフレームのデータがあれば true（水面を描いていないシーンや、描き始めて数フレームは false）
+bool IsWaterSurfaceReady();
 
 /// @brief 水面シェーダへ渡している障害物リストを取得する
 /// @param out      書き込み先（xyz: 位置, w: 半径）。nullptr 可（数だけ知りたいとき）
 /// @param maxCount out に書き込める最大数
 /// @return 実際の障害物の数
 /// @details 障害物は反射波を作るだけでなく、内側の波を平らに潰す（insideMask）。
-///          CPU 側の水面高さ計算（RC::WaterSurface）でこれを渡さないと、
-///          岩の近くで「描画は平らなのに当たり判定だけ波打つ」状態になる。
+///          SampleWaterWaveHeight の高さマップにも入っている。
 /// @note リストの中身を決めるのはアプリ側（水面に載せた WaterObstacleScript）。
 ///       この取得口は SetWaterObstacles で入れられた値をそのまま返す。
 int GetWaterObstacles(Vector4* out, int maxCount);
@@ -1301,7 +1315,7 @@ float GetWaterReflectRange();
 /// @brief 反射波のチューニング値を差し替える
 /// @param strength 反射の強さ（1.0 で入射波と同じ振幅）
 /// @param range    反射の到達範囲（障害物半径に対する倍率）
-/// @warning **どちらも 0 を渡してはいけない。** シェーダ側も CPU 側の WaterSurface も
+/// @warning **どちらも 0 を渡してはいけない。** シェーダ側（WaterWaves.hlsli）は
 ///          `(値 > 0) ? 値 : 既定値` というフォールバックを持つため、0 は
 ///          「無効」ではなく既定値（1.0 / 3.0）として扱われる（技術的負債 D-14）。
 ///          反射を消したいときは障害物リストのほうを空にすること。
@@ -1330,7 +1344,7 @@ void SetWaterReflectOverride(bool enable, float strength, float range);
 bool GetWaterReflectOverride(float* outStrength, float* outRange);
 
 /// @brief 障害物リストが持てる最大数
-/// @details HLSL の `gObstacles[4]` と `RC::WaterSurface::kMaxObstacles` と揃っている。
+/// @details HLSL の `gObstacles[4]`（WaterParams.hlsli）と WaterWaves.hlsli の `kMaxObstacles` と揃っている。
 /// @return 障害物の最大数
 int GetMaxWaterObstacles();
 

@@ -3454,7 +3454,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                ImGui::DragFloat("Steepness", &water->waveSteepness, 0.01f, 0.0f, 1.0f);
                ImGui::DragFloat("Wind Dir deg (風向き・全ての波)##Water", &water->windDirection, 1.0f, -180.0f, 360.0f);
                ImGui::SameLine();
-               if (ImGui::SmallButton("Reset##WaterWind")) water->windDirection = RC::WaterSurface::kWindAngle * 57.29577951f;
+               if (ImGui::SmallButton("Reset##WaterWind")) water->windDirection = WaterComponent::kDefaultWindAngle * 57.29577951f;
                ImGui::Separator();
                ImGui::Text("Water Color (水の色)");
                ImGui::ColorEdit4("Shallow (浅瀬)##Water", &water->shallowColor.x);

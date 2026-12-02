@@ -410,7 +410,7 @@ public:
                     RC::SetWaterRefraction(water->refraction, water->refractionStrength,
                                            water->edgeFade);
                     RC::SetFFTOcean(water->ToFFTSettings()); // 毎フレーム渡す（渡さないフレームは FFT を計算しない）
-                    RC::SetWaterWindRotation(water->WindRotation()); // 主波・詳細波の向き（CPU の ToWaveParams と同じ値）
+                    RC::SetWaterWindRotation(water->WindRotation()); // 主波・詳細波の向き
                     RC::SetWaterHaze(water->hazeDistance, water->hazeMax, water->hazeStartDistance);
                     RC::SetWaterGlow(water->glowColor);
                     RC::SetWaterParams(

@@ -1797,6 +1797,9 @@ void PipelineManager::RegisterDefaultPipelines() {
   CreateCompute("fft_ocean_row", L"Resources/Shader/Water/FFTOceanRow.CS.hlsl", RootSignatureType::FFTOceanCS);
   CreateCompute("fft_ocean_column", L"Resources/Shader/Water/FFTOceanColumn.CS.hlsl", RootSignatureType::FFTOceanCS);
 
+  // 水面の高さマップ（RenderWaterSurface.cpp）。Water.VS と同じ波の式で高さを求め、CPU へ読み戻す
+  CreateCompute("water_surface", L"Resources/Shader/Water/WaterSurface.CS.hlsl", RootSignatureType::WaterSurfaceCS);
+
   // プロシージャル空（ProceduralSky.cpp）。キューブマップ 6 面へ空を描く
   CreateCompute("procedural_sky_cs", L"Resources/Shader/Skybox/ProceduralSky.CS.hlsl", RootSignatureType::ProceduralSkyCS);
 }
@@ -1956,6 +1959,38 @@ void PipelineManager::CreateCompute(const std::string &key,
     }
 
     paramCount = 5;
+  } else if (rootType == RootSignatureType::WaterSurfaceCS) {
+    // WaterSurfaceCS の構成: CBV b0（高さマップの範囲）, CBV b6（水面パラメータ。Water.VS と同じ CB）,
+    //                        SRV t8（FFT の変位。テーブル）, UAV u0（高さマップ。テーブル）
+    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    params[0].Descriptor.ShaderRegister = 0;
+
+    params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    params[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    params[1].Descriptor.ShaderRegister = 6;
+
+    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+    ranges[0].BaseShaderRegister = 8;
+    ranges[0].NumDescriptors = 1;
+    ranges[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    params[2].DescriptorTable.NumDescriptorRanges = 1;
+    params[2].DescriptorTable.pDescriptorRanges = &ranges[0];
+
+    ranges[1].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
+    ranges[1].BaseShaderRegister = 0;
+    ranges[1].NumDescriptors = 1;
+    ranges[1].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+    params[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    params[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    params[3].DescriptorTable.NumDescriptorRanges = 1;
+    params[3].DescriptorTable.pDescriptorRanges = &ranges[1];
+
+    paramCount = 4;
   } else if (rootType == RootSignatureType::ProceduralSkyCS) {
     // ProceduralSkyCS の構成: CBV b0（空のパラメータ）, UAV u0（キューブマップ 6 面。テーブル）
     params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;

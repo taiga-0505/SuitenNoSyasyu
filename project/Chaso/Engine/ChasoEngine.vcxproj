@@ -201,6 +201,7 @@
     <ClCompile Include="..\Engine\Render\Systems\RenderInteractiveWater.cpp" />
     <ClCompile Include="..\Engine\Render\Systems\RenderInteractiveSand.cpp" />
     <ClCompile Include="..\Engine\Render\Systems\RenderFFTOcean.cpp" />
+    <ClCompile Include="..\Engine\Render\Systems\RenderWaterSurface.cpp" />
     <ClCompile Include="..\Engine\Render\Systems\RenderSprite.cpp" />
     <ClCompile Include="..\Engine\Render\Systems\RenderFont.cpp" />
     <ClCompile Include="..\Engine\Render\Skydome\SkydomeManager.cpp" />
@@ -246,7 +247,6 @@
     <ClInclude Include="..\Engine\Common\Math\DynamicBVH.h" />
     <ClInclude Include="..\Engine\Common\RC.h" />
     <ClInclude Include="..\Engine\Common\struct.h" />
-    <ClInclude Include="..\Engine\Common\Water\WaterSurface.h" />
     <!-- Dx12 -->
     <ClInclude Include="..\Engine\Dx12\CommandContext\CommandContext.h" />
     <ClInclude Include="..\Engine\Dx12\DepthStencil\DepthStencil.h" />
@@ -308,6 +308,7 @@
     <ClInclude Include="..\Engine\Render\Systems\RenderInteractiveWater.h" />
     <ClInclude Include="..\Engine\Render\Systems\RenderInteractiveSand.h" />
     <ClInclude Include="..\Engine\Render\Systems\RenderFFTOcean.h" />
+    <ClInclude Include="..\Engine\Render\Systems\RenderWaterSurface.h" />
     <ClInclude Include="..\Engine\Render\RenderContext.h" />
     <ClInclude Include="..\Engine\Render\SortKey.h" />
     <ClInclude Include="..\Engine\Render\FrameResource.h" />
@@ -361,6 +362,9 @@
     <None Include="..\Resources\Shader\Skybox\ProceduralSky.CS.hlsl" />
     <None Include="..\Resources\Shader\Water\Water.hlsli" />
     <None Include="..\Resources\Shader\Water\OceanWaves.hlsli" />
+    <None Include="..\Resources\Shader\Water\WaterParams.hlsli" />
+    <None Include="..\Resources\Shader\Water\WaterWaves.hlsli" />
+    <None Include="..\Resources\Shader\Water\WaterSurface.CS.hlsl" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
