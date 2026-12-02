@@ -9,7 +9,6 @@
 #include "Particle/GPUParticle.h"
 #include "Graphics/PostProcess/PostProcess.h"
 #include "Common/Math/MathUtils.h"
-#include "Common/Water/WaterSurface.h"
 #include "Common/Log/Log.h"
 #include "Input/Input.h"
 #include "Render/Systems/RenderInteractiveWater.h"
@@ -261,12 +260,12 @@ protected:
 ///       このスクリプトは水面を「読む」だけで、生成はしない。
 ///     - タイトル文字は 1 文字ずつ、メニュー（スタート／ゲーム終了）は 1 項目ずつ、
 ///       TextMeshComponent を持つエンティティとして OnCreate で生成する。
-///       どれも毎フレーム RC::WaterSurface（Water.VS.hlsl と同じ Gerstner 式）で水面の
-///       高さと法線をサンプルし、浮き沈み・傾きを追従させる（Floater）。
+///       どれも毎フレーム RC::SampleWaterWaveHeight / SampleWaterWaveNormal（描画と同じ GPU の
+///       水面を読み戻したもの）で水面の高さと法線をサンプルし、浮き沈み・傾きを追従させる（Floater）。
 ///     - 波紋（マウス／船の航跡など、GPU の WaveSimulation）にも反応する。
 ///       rippleFloat が true のあいだ RenderInteractiveWater のハイトマップ読み戻しを有効にし
 ///       （256KB のコピーだけ。GPU 待ちはしない）、CPU 側で読んだ波紋の高さ・法線を
-///       Gerstner の結果に足す。Game ではこのスクリプトが無いので読み戻しは走らない。
+///       波の結果に足す。Game ではこのスクリプトが無いので波紋の読み戻しは走らない。
 ///     - メニューの選択は色・大きさ・浮き上がりで示す。
 ///       ↑↓ / W S / 十字キー / 左スティックで選択、Space / Enter / A ボタンで決定。
 ///       「スタート」→ 飛び込み演出のあと遷移表のきっかけ "start" の行き先へ、「ゲーム終了」→ PostQuitMessage(0)。
@@ -1609,18 +1608,17 @@ private:
   // 水面追従
   // ------------------------------------------------------------------
 
-  /// @brief シーン内の WaterComponent から波パラメータを組み立てる
-  /// @param out 組み立てた波パラメータの出力先
+  /// @brief シーン内の WaterComponent から静水面の高さを取る
+  /// @param outY 静水面の高さ（水面エンティティのワールド Y）の出力先
   /// @return WaterComponent が見つかれば true
-  bool BuildWaterParams(RC::WaterWaveParams &out) const {
+  bool FindWaterBaseY(float &outY) const {
     Scene *scene = GetScene();
     if (!scene) return false;
     for (const auto &e : scene->GetEntities()) {
       if (!e) continue;
-      auto *w = e->GetComponent<WaterComponent>();
-      if (!w) continue;
+      if (!e->GetComponent<WaterComponent>()) continue;
       auto *tr = e->GetComponent<TransformComponent>();
-      out = w->ToWaveParams(tr ? tr->position.y : 0.0f);
+      outY = tr ? tr->position.y : 0.0f;
       return true;
     }
     return false;
@@ -1629,12 +1627,11 @@ private:
   /// @brief タイトル文字とメニューを水面に追従させ、メニューは選択状態に応じた色・大きさ・浮き上がりにする
   /// @param deltaTime 前フレームからの経過時間（秒）
   void UpdateFloaters(float deltaTime) {
-    RC::WaterWaveParams params;
-    const bool hasWater = BuildWaterParams(params);
-    const float waterTime = RC::GetWaterTime();
+    float waterY = 0.0f;
+    const bool hasWater = FindWaterBaseY(waterY);
 
     ConsumeLetterPushes(deltaTime);
-    for (auto &f : letters_) UpdateFloater(f, params, hasWater, waterTime, deltaTime);
+    for (auto &f : letters_) UpdateFloater(f, waterY, hasWater, deltaTime);
     PublishLetters();
 
     // メニューは選択状態で色・大きさ・浮き上がりを変える
@@ -1655,7 +1652,7 @@ private:
                  menuSelectedColor.w};
       }
       ApplyMainColor(f, color);
-      UpdateFloater(f, params, hasWater, waterTime, deltaTime);
+      UpdateFloater(f, waterY, hasWater, deltaTime);
     }
   }
 
@@ -1731,9 +1728,8 @@ private:
     ringSpin_ += ring.spinSpeed * dt;
     ringPop_ += (1.0f - ringPop_) * (std::min)(1.0f, dt * 8.0f);
 
-    RC::WaterWaveParams params;
-    const bool hasWater = BuildWaterParams(params);
-    const float waterTime = RC::GetWaterTime();
+    float waterY = 0.0f;
+    const bool hasWater = FindWaterBaseY(waterY);
 
     // 左右のリングを水面の高さ（＋波紋）に乗せて配置する
     const float s = ring.size * ringAppear_ * ringPop_;
@@ -1747,7 +1743,7 @@ private:
       const float side = (i == 0) ? -1.0f : 1.0f;
       const float x = ringCx_ + side * (ringHalfW_ + ring.gap);
       const float z = ringCz_;
-      float y = hasWater ? RC::WaterSurface::SampleHeight(params, waterTime, x, z) : 0.0f;
+      float y = hasWater ? waterY + RC::SampleWaterWaveHeight(x, z) : 0.0f;
       if (rippleFloat && RC::IsInteractiveWaterReadbackEnabled()) y += RC::SampleInteractiveWaterHeight(x, z);
       y += ring.height + 0.05f * std::sin(time_ * 2.2f + side);
       tr->position = {x, y, z};
@@ -2136,12 +2132,10 @@ private:
 
   /// @brief 文字・メニュー項目 1 つを水面の高さと法線に追従させ、Transform を更新する
   /// @param f 更新する文字・メニュー項目
-  /// @param params 水面の波パラメータ
-  /// @param hasWater params が有効か（false なら高さ 0 の平らな水面として扱う）
-  /// @param waterTime 水面アニメーションの時刻
+  /// @param waterY 静水面の高さ（水面エンティティのワールド Y）
+  /// @param hasWater 水面があるか（false なら高さ 0 の平らな水面として扱う）
   /// @param deltaTime 前フレームからの経過時間（秒）。0 なら拡大率を目標値へ即座に合わせる
-  void UpdateFloater(Floater &f, const RC::WaterWaveParams &params, bool hasWater,
-                     float waterTime, float deltaTime) {
+  void UpdateFloater(Floater &f, float waterY, bool hasWater, float deltaTime) {
     auto e = f.entity.lock();
     if (!e) return;
     auto *tr = e->GetComponent<TransformComponent>();
@@ -2170,14 +2164,17 @@ private:
     // 中心 1 点だけで高さを決めると、波の山が文字の端にかかったときに
     // その部分が水に沈んで見える。文字の足元（幅方向に数点 × 上下端）をサンプルして
     // いちばん高い水面を基準にすれば、どの部分も水面より下には来ない。
-    RC::WaterSample sample;
-    sample.height = hasWater ? params.baseHeight : 0.0f;
+    struct {
+      float height;
+      RC::Vector3 normal;
+    } sample{hasWater ? waterY : 0.0f, {0.0f, 1.0f, 0.0f}};
     float topWater = sample.height;
     if (hasWater) {
       const float zc = (f.zMin + f.zMax) * 0.5f * f.scale; // 文字の見た目の中心（ベースラインからのずれ）
-      sample = RC::WaterSurface::Sample(params, waterTime, pos.x, pos.z + zc);
+      sample.height = waterY + RC::SampleWaterWaveHeight(pos.x, pos.z + zc);
+      sample.normal = RC::SampleWaterWaveNormal(pos.x, pos.z + zc);
 
-      // 波紋（マウス・航跡）：Water.VS.hlsl と同じく Gerstner の高さに足し、法線も同じ式で合成する。
+      // 波紋（マウス・航跡）：Water.VS.hlsl と同じく波の高さに足し、法線も合成する。
       // 読み戻しが無効なら高さ 0・法線 (0,1,0) が返るので、そのまま足しても変わらない。
       const bool useRipple = rippleFloat && RC::IsInteractiveWaterReadbackEnabled();
       if (useRipple) {
@@ -2203,7 +2200,7 @@ private:
           // 文字の向き（yaw）に合わせて回す
           const float wx = pos.x + lx * cy + lz * sy;
           const float wz = pos.z - lx * sy + lz * cy;
-          float h = RC::WaterSurface::SampleHeight(params, waterTime, wx, wz);
+          float h = waterY + RC::SampleWaterWaveHeight(wx, wz);
           if (useRipple) h += RC::SampleInteractiveWaterHeight(wx, wz);
           topWater = (std::max)(topWater, h);
         }

@@ -2,7 +2,6 @@
 
 #include "IComponent.h"
 #include "Math/MathTypes.h"
-#include "Common/Water/WaterSurface.h"
 #include "Render/Systems/RenderFFTOcean.h"
 #include <string>
 #include <nlohmann/json.hpp>
@@ -17,6 +16,10 @@ public:
   int normalMapHandle = -1; ///< 法線マップのテクスチャハンドル
   bool visible = true;     ///< 表示するか
 
+  /// @brief 風向きの回転 0 のときの向き（rad）。atan2(0.5, 0.7) = 主波 0 の向き
+  /// @details OceanWaves.hlsli の kWindAngle と同じ値。windDirection（度）をシェーダーへ渡す回転角に直すのに使う
+  static constexpr float kDefaultWindAngle = 0.620249486f;
+
   // --- 波のパラメータ ---
   float waveHeight  = 0.3f;  ///< 第 1 波の振幅
   float waveSpeed   = 1.5f;  ///< 第 1 波の速さ
@@ -27,11 +30,11 @@ public:
   float waveSteepness = 0.4f; ///< Gerstner 波の尖り（0〜1）
   /// @brief 風向き（度。+X から +Z へ回る向き）。主波・詳細波・FFT の波の向きをまとめて決める
   /// @details 既定値は従来の固定の向き（主波 0 の向き = atan2(0.5, 0.7) ≒ 35.5 度）。この値なら見た目は以前と同じ
-  float windDirection = RC::WaterSurface::kWindAngle * 57.29577951f;
+  float windDirection = kDefaultWindAngle * 57.29577951f;
 
   /// @brief 主波・詳細波を従来の向きから回す角度
-  /// @return windDirection と従来の風向き（kWindAngle）の差（rad）
-  float WindRotation() const { return windDirection * 0.01745329252f - RC::WaterSurface::kWindAngle; }
+  /// @return windDirection と従来の風向き（kDefaultWindAngle）の差（rad）
+  float WindRotation() const { return windDirection * 0.01745329252f - kDefaultWindAngle; }
 
   // --- 水の色 ---
   RC::Vector4 shallowColor = {0.1f, 0.5f, 0.6f, 0.85f}; ///< 浅瀬の色（RGBA）
@@ -73,7 +76,7 @@ public:
   float edgeFade           = 0.5f;  ///< 物体との交差部をぼかす幅 m
 
   // --- FFT オーシャン（RenderFFTOcean。主波・詳細波に足す）---
-  // ※ CPU 側の水面（ToWaveParams / 浮力）にはまだ入らない。見た目だけ
+  // ※ 浮力などの CPU 側にも入る（RC::SampleWaterWaveHeight は GPU で計算した水面を読む）
   // ※ 風向きは主波・詳細波と共通の windDirection を使う
   // ※ 常設: 既定で有効。シーン JSON に fftEnabled が無い水面もすべて FFT を足す。
   //   切りたい水面だけ fftEnabled = false（または fftHeightScale = 0）を保存する
@@ -106,26 +109,6 @@ public:
     const float size = (planeWidth > planeHeight) ? planeWidth : planeHeight;
     const float segs = (segments > 0) ? static_cast<float>(segments) : 1.0f;
     return 4.0f * size / segs;
-  }
-
-  /// @brief CPU 側の水面計算（RC::WaterSurface）用のパラメータを組み立てる
-  /// @param baseHeight 水面エンティティのワールド Y（静水面）
-  /// @return 波のパラメータを詰めた WaterWaveParams
-  RC::WaterWaveParams ToWaveParams(float baseHeight) const {
-    RC::WaterWaveParams p;
-    p.waveHeight    = waveHeight;
-    p.waveSpeed     = waveSpeed;
-    p.waveFreq      = waveFreq;
-    p.waveHeight2   = waveHeight2;
-    p.waveSpeed2    = waveSpeed2;
-    p.waveFreq2     = waveFreq2;
-    p.waveSteepness = waveSteepness;
-    p.baseHeight    = baseHeight;
-    p.detail        = detailStrength;
-    p.choppiness    = choppiness;
-    p.minWavelength = MinDisplacedWavelength();
-    p.windRotation  = WindRotation();
-    return p;
   }
 
   // --- メッシュ生成 ---

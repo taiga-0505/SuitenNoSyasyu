@@ -15,7 +15,7 @@ namespace RC {
 //   Derivatives （t9, PS）     : x = ∂h/∂x, y = ∂h/∂z, z = ∂Dx/∂x, w = ∂Dz/∂z
 //   値は「高さスケール 1・尖り 1」の生の値。スケールは WaterParams（gFFTParams）で掛ける。
 //
-// ※ CPU 側の水面（RC::WaterSurface・浮力）にはまだ反映されない（GPU だけの見た目）。
+// 浮力などの CPU 側も、RenderWaterSurface の高さマップ経由でこの変位を含んだ水面を読む。
 // シェーダー: Resources/Shader/Water/FFTOcean*.hlsl(i)
 
 /// @brief FFT のテクスチャの一辺（テクセル）。FFTOcean.hlsli の kFFTSize と揃える

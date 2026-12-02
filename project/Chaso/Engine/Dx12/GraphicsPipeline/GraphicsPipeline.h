@@ -36,6 +36,7 @@ enum class RootSignatureType {
   Water,              ///< 水面シェーダー用（Object3D + WaterParams b6）
   WaveSimulationCS,   ///< 波のシミュレーション CS 用
   FFTOceanCS,         ///< FFT オーシャン CS 用（CBV b0 + UAV u0〜u3）
+  WaterSurfaceCS,     ///< 水面の高さマップ CS 用（CBV b0 + CBV b6 + SRV t8 + UAV u0）
   ProceduralSkyCS,    ///< プロシージャル空 CS 用（CBV b0 + UAV u0）
 };
 
