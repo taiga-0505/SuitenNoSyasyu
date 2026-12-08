@@ -33,6 +33,9 @@ inline constexpr const char *kFire = "Fire";             ///< 射撃
 inline constexpr const char *kWeaponPrev = "WeaponPrev"; ///< 前の武器
 inline constexpr const char *kWeaponNext = "WeaponNext"; ///< 次の武器
 inline constexpr const char *kInkCloak = "InkCloak";     ///< 墨隠れ（墨を吐いて一瞬だけ無敵になる回避）
+inline constexpr const char *kLockOn = "LockOn";         ///< 八腕ロックオン（押している間に照準でなぞった敵をマークし、離すと追尾弾）
+inline constexpr const char *kInkBomb = "InkBomb";       ///< 大墨（墨ゲージを使い切って全体攻撃）
+inline constexpr const char *kDive = "Dive";             ///< 潜航（一瞬だけ水中へ潜って攻撃をやり過ごす）
 
 /// @brief キーコンフィグ画面に並べるアクション
 struct RebindableAction {
@@ -48,6 +51,9 @@ inline const std::vector<RebindableAction> &Rebindable() {
       {kWeaponPrev, "前の武器", true},
       {kWeaponNext, "次の武器", true},
       {kInkCloak, "墨隠れ", true},
+      {kLockOn, "八腕ロックオン", true},
+      {kInkBomb, "大墨", true},
+      {kDive, "潜航", true},
       {kPause, "ポーズ", false},
       {kConfirm, "決定", false},
       {kBack, "戻る", false},
@@ -72,6 +78,9 @@ inline void DefineDefaults() {
   in.Define(kWeaponPrev, {"Mouse:WheelUp", "Pad:LB"});
   in.Define(kWeaponNext, {"Mouse:WheelDown", "Pad:RB"});
   in.Define(kInkCloak, {"Mouse:Right", "Key:LSHIFT", "Pad:LT"});
+  in.Define(kLockOn, {"Key:E", "Mouse:Middle", "Pad:X"});
+  in.Define(kInkBomb, {"Key:Q", "Pad:Y"});
+  in.Define(kDive, {"Key:SPACE", "Pad:B"});
 }
 
 /// @brief アクションを読む窓口（Chaso::InputActions::Get() の短縮）

@@ -233,6 +233,8 @@ private:
   static constexpr float kMainRowGap = 8.0f;     ///< メインの行の間隔
   static constexpr float kSettingsRowH = 46.0f;  ///< 設定の行の高さ（行数が多いので詰める）
   static constexpr float kSettingsRowGap = 6.0f; ///< 設定の行の間隔
+  static constexpr float kListRowH = 40.0f;      ///< キー設定・操作説明の行の高さ（操作が多く、720 の画面に収めるためさらに詰める）
+  static constexpr float kListRowGap = 4.0f;     ///< キー設定・操作説明の行の間隔
   static constexpr float kPanelPadBottom = 34.0f;
   static constexpr float kHintGap = 26.0f;       ///< パネル下端から操作ヒントまで
   static constexpr float kSliderW = 260.0f;      ///< スライダーの幅
@@ -1344,8 +1346,8 @@ public:
 
   int RowCount() const override { return static_cast<int>(rows_.size()); }
   float PanelW() const override { return kSettingsPanelW; }
-  float RowH() const override { return kSettingsRowH; }
-  float RowGap() const override { return kSettingsRowGap; }
+  float RowH() const override { return kListRowH; }
+  float RowGap() const override { return kListRowGap; }
 
   /// @brief 入力待ちなら次の入力を拾い、それ以外は通常のメニュー操作をする
   void OnUpdate(PauseMenuScript &owner, StateMachine<PauseMenuScript> &machine, float deltaTime) override;
@@ -1379,8 +1381,8 @@ public:
 
   int RowCount() const override { return static_cast<int>(rows_.size()); }
   float PanelW() const override { return kSettingsPanelW; }
-  float RowH() const override { return kSettingsRowH; }
-  float RowGap() const override { return kSettingsRowGap; }
+  float RowH() const override { return kListRowH; }
+  float RowGap() const override { return kListRowGap; }
 
   /// @brief 戻るでメインへ、それ以外は選択中の行に処理させる（説明の行は何もしない）
   void HandlePageInput(PauseMenuScript &owner, StateMachine<PauseMenuScript> &machine,
@@ -1809,6 +1811,9 @@ PauseMenuScript::HowToPlayPageState::HowToPlayPageState() {
   rows_.push_back(std::make_unique<InfoRow>("射撃", GameInput::kFire));
   rows_.push_back(std::make_unique<InfoRow>("武器の切り替え", GameInput::kWeaponPrev, GameInput::kWeaponNext));
   rows_.push_back(std::make_unique<InfoRow>("墨隠れ（回避）", GameInput::kInkCloak));
+  rows_.push_back(std::make_unique<InfoRow>("八腕ロックオン（押して離す）", GameInput::kLockOn));
+  rows_.push_back(std::make_unique<InfoRow>("大墨（ゲージ満タン）", GameInput::kInkBomb));
+  rows_.push_back(std::make_unique<InfoRow>("潜航", GameInput::kDive));
   rows_.push_back(std::make_unique<InfoRow>("ポーズ", GameInput::kPause));
   rows_.push_back(std::make_unique<InfoRow>("決定", GameInput::kConfirm));
   rows_.push_back(std::make_unique<InfoRow>("戻る", GameInput::kBack));

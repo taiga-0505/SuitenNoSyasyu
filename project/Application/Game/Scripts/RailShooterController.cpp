@@ -34,6 +34,7 @@
 #include "Game/Framework/ExposureFlash.h"
 #include "Game/Framework/EntityPool.h"
 #include "Game/Framework/StateMachine.h"
+#include "Game/Framework/PlayerActions.h"
 #include <algorithm>
 #include <cstddef>
 #include <memory>
@@ -378,6 +379,86 @@ private:
     static constexpr float kJustFxDuration = 0.8f;  ///< 直前回避の輪・文字が消えるまで（実時間の秒）
     int justCount_ = 0;                ///< このステージで直前回避を決めた回数（Inspector 表示用）
 
+    // --- 墨ゲージ（大墨の溜め） ---
+    // 直前回避・弾き返し・潜航回避・八腕ロックオンで溜まり、満タンで大墨を撃てる。何もしなくてもゆっくり溜まる。
+    // 「避ける・弾く → ゲージ → 大墨」と、行動どうしをつなげるための共通の溜め。
+    static constexpr float kInkGaugeMax = 100.0f;
+    float inkGauge_ = 0.0f;            ///< 墨ゲージ（0〜kInkGaugeMax）
+    float gaugePassiveRate = 1.5f;     ///< 何もしなくても溜まる速さ（/秒）
+    float gaugeOnJust = 30.0f;         ///< 直前回避で溜まる量
+    float gaugeOnDeflect = 12.0f;      ///< 弾き返し 1 発で溜まる量
+    float gaugeOnDiveDodge = 20.0f;    ///< 潜航回避で溜まる量
+    float gaugePerLock = 4.0f;         ///< 八腕ロックオンで 1 体マークするごとに溜まる量
+
+    // --- 八腕ロックオン（ホーミング） ---
+    // 押している間に照準でなぞった敵を最大 8 体（タコの腕の数）マークし、離すと全員へ追尾する墨弾を撃つ。
+    // 弾はタコの腕のように照準のまわりへ放射状に出て、曲がりながら敵へ向かう。
+    static constexpr int kMaxLocks = 8;
+    /// @brief マークした敵 1 体
+    struct LockTarget {
+        uint64_t guid = 0;  ///< 敵の GUID
+        float age = 0.0f;   ///< マークしてからの秒数（マーカーの絞り込み演出用。実時間）
+    };
+    std::vector<LockTarget> locks_;    ///< マーク中の敵（マークした順）
+    bool lockHeld_ = false;            ///< ロックオンのボタンを押しているか
+    float lockRadiusPx = 90.0f;        ///< 照準からこの距離（1280x720 基準のピクセル）に入った敵をマーク
+    float lockShotSpeed = 26.0f;       ///< 追尾弾の初速（m/s）
+    float lockShotSpread = 0.75f;      ///< 追尾弾を照準のまわりへ広げる強さ（腕の開き）
+    int lockShotDamageBonus = 2;       ///< 追尾弾の追加ダメージ（通常弾 1 + これ）
+    int lockBonusPerPair = 20;         ///< 同時ロックのボーナス（N 体で N×(N-1)×これ）
+
+    // --- 弾き返し（カウンター） ---
+    // 羽根・墨玉・砲弾を撃ち落とすと、撃った敵へ追尾する墨弾を返す（PlayerActions の受け渡しで受け取る）。
+    int deflectDamageBonus = 2;        ///< 返す墨弾の追加ダメージ
+    float deflectShotSpeed = 34.0f;    ///< 返す墨弾の初速（m/s）
+    int deflectScore = 50;             ///< 弾き返し 1 発のスコア
+    float deflectSearchRadius = 150.0f; ///< 撃ち手がもういないときに代わりを探す範囲（m）
+    std::vector<PlayerActions::Deflect> deflectBuf_; ///< 今フレームに受け取った弾き返し
+    int deflectCount_ = 0;             ///< このステージで弾き返した数（Inspector 表示用）
+
+    // --- 大墨（ボム） ---
+    // 墨ゲージを使い切り、まわりの敵へダメージ・敵弾を消す・水面一帯を墨で染める。撃った直後は少し無敵。
+    int bombDamage = 12;               ///< 敵へのダメージ
+    float bombRadius = 90.0f;          ///< 届く範囲（m）
+    float bombInvincible = 1.0f;       ///< 撃った直後の無敵（ゲーム時間の秒）
+    int bombScorePerHit = 100;         ///< 当てた敵 1 体ごとのスコア
+    float bombInvincibleTimer_ = 0.0f; ///< 大墨の無敵の残り
+    float bombFxTimer_ = 0.0f;         ///< 大墨の墨が広がる演出の残り（実時間）
+    // 大墨の墨の大玉（口から吐いて照準の先へ飛ばし、着弾した所で大墨が弾ける）
+    float bombShellSpeed = 38.0f;      ///< 大玉の初速（m/s）
+    float bombShellLift = 4.0f;        ///< 大玉を吐くときの上向きの初速（山なりにする。m/s）
+    float bombShellGravity = -9.0f;    ///< 大玉の重力（m/s²）
+    float bombShellFuse = 0.6f;        ///< 何にも当たらなくてもこの秒数で弾ける
+    float bombShellScale = 1.1f;       ///< 大玉の大きさ（吐いた直後は小さく、すぐこの大きさへ）
+    bool bombShellFlying_ = false;     ///< 大玉が飛んでいるか
+    bool bombShellFromAir_ = true;     ///< 水上から吐いたか（水上なら水面に落ちた所で弾ける）
+    float bombShellAge_ = 0.0f;        ///< 吐いてからの秒数
+    float bombShellTrailTimer_ = 0.0f; ///< 墨の尾を出す間隔のタイマー
+    RC::Vector3 bombShellPos_ = { 0.0f, 0.0f, 0.0f }; ///< 大玉の位置
+    RC::Vector3 bombShellVel_ = { 0.0f, 0.0f, 0.0f }; ///< 大玉の速度
+    std::weak_ptr<Entity> bombShell_;  ///< 大玉のエンティティ（初回に作り、以降は表示を切り替えて使い回す）
+    static constexpr float kBombFxDuration = 0.8f; ///< 大墨の演出の長さ（実時間の秒）
+
+    // --- 潜航（回避） ---
+    // 一瞬だけ水面の下へ潜り、上を飛ぶ攻撃をやり過ごす（潜っている間は無敵）。水上にいるときだけ使える。
+    // カメラの上下のずらしは "dive_offset_mm" タグで RailMovementScript に渡す（レールの進み方は変えない）。
+    float diveDepth = 1.6f;            ///< 水面からどれだけ下まで潜るか（m）
+    float diveDownTime = 0.18f;        ///< 潜るまで（ゲーム時間の秒）
+    float diveHoldTime = 0.35f;        ///< 潜ったままの時間
+    float diveUpTime = 0.3f;           ///< 浮かび上がるまで
+    float diveCooldown = 1.8f;         ///< 潜り始めてから次に潜れるまで
+    int diveDodgeScore = 150;          ///< 潜航回避（潜っている間に攻撃をやり過ごした）のスコア
+    float diveTimer_ = -1.0f;          ///< 潜り始めてからの経過（負なら潜っていない）
+    float diveAmplitude_ = 0.0f;       ///< 今回どれだけ下げるか（m。潜り始めの高さから決める）
+    float diveCooldownTimer_ = 0.0f;   ///< 次に潜れるまでの残り
+    bool diveDodged_ = false;          ///< 今回の潜航で潜航回避をもう決めたか
+
+    // --- 行動の文字（見切り・弾き返し・N 連ロック・大墨・潜航回避） ---
+    std::string popupText_;            ///< 照準の上に出す文字
+    RC::Vector4 popupColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    float popupTimer_ = 0.0f;          ///< 文字の残り時間（実時間）
+    static constexpr float kPopupDuration = 0.9f;
+
     /// @brief 武器（Strategy）。ホイール / LB・RB で切り替える
     WeaponSelector weapons_;
 
@@ -661,6 +742,16 @@ private:
             const float p = 1.0f - RC::Clamp(barrierReleaseTimer_ / kBarrierReleaseDuration, 0.0f, 1.0f);
             strength = (1.0f - p) * (1.0f - p);
         }
+        // 大墨：墨の膜が中央から一気に画面の外まで広がり、薄れて消える（墨隠れより濃ければこちらを出す）
+        if (bombFxTimer_ > 0.0f) {
+            const float p = 1.0f - RC::Clamp(bombFxTimer_ / kBombFxDuration, 0.0f, 1.0f);
+            const float f = RC::Clamp(p * 3.0f, 0.0f, 1.0f); // 最初の 1/3 で広がりきる
+            const float bombStrength = 1.0f - p;
+            if (bombStrength > strength) {
+                strength = bombStrength;
+                front = (f < 1.0f) ? 1.35f * (1.0f - (1.0f - f) * (1.0f - f)) : 2.0f;
+            }
+        }
         const float just = (justFxTimer_ > 0.0f)
             ? RC::Clamp(justFxTimer_ / kJustFxDuration * 2.0f, 0.0f, 1.0f) : 0.0f;
 
@@ -686,14 +777,525 @@ private:
         justFxTimer_ = kJustFxDuration;
         // 決めたらすぐ次を出せるようにする（攻めの回避を続けられる）
         cloakCooldownTimer_ = 0.0f;
+        AddInkGauge(gaugeOnJust);
+        ShowPopup("墨隠れ　見切り！", { 1.0f, 0.88f, 0.4f, 1.0f });
         Chaso::Time::Get().SlowMotion(justSlowScale, justSlowSeconds, justSlowRecover);
         // 着水と同じスピードブラーを短く掛けて「すり抜けた」感じを出す
+        KickRadialBlur(1.0f);
+        Log::Print("[RailShooterController] just ink cloak");
+    }
+
+    /// @brief スピードブラーを短く掛ける（直前回避・大墨・八腕ロックオンで共通）
+    /// @param strength 幅の倍率（1 で着水と同じ）
+    void KickRadialBlur(float strength) {
         if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
             postProcess->AddEffect(PostEffectType::RadialBlur);
             radialBlurTimer = radialBlurDuration;
-            postProcess->SetRadialBlurWidth(radialBlurMaxWidth);
+            postProcess->SetRadialBlurWidth(radialBlurMaxWidth * strength);
         }
-        Log::Print("[RailShooterController] just ink cloak");
+    }
+
+    /// @brief 照準の上に行動の文字を出す
+    /// @param text  文字
+    /// @param color 色
+    void ShowPopup(const std::string& text, const RC::Vector4& color) {
+        popupText_ = text;
+        popupColor_ = color;
+        popupTimer_ = kPopupDuration;
+    }
+
+    /// @brief 行動で得たスコアを足す（直前回避のあとの反撃中は倍）
+    /// @param points 足すスコア
+    void AddActionScore(int points) {
+        score += (counterTimer_ > 0.0f) ? points * counterScoreMultiplier : points;
+    }
+
+    /// @brief 墨ゲージを溜める（満タンを超えない）
+    /// @param amount 溜める量
+    void AddInkGauge(float amount) {
+        const bool wasFull = (inkGauge_ >= kInkGaugeMax);
+        inkGauge_ = (std::min)(kInkGaugeMax, inkGauge_ + amount);
+        if (!wasFull && inkGauge_ >= kInkGaugeMax) {
+            Log::Print("[RailShooterController] ink gauge full (bomb ready)");
+        }
+    }
+
+    /// @brief カメラの位置と向き（右・上・前）を前フレームのビュー行列から取る（UpdateWaterWindow と同じ）
+    /// @param pos   [out] カメラの位置
+    /// @param right [out] 右
+    /// @param up    [out] 上
+    /// @param fwd   [out] 前
+    static void CameraBasis(RC::Vector3& pos, RC::Vector3& right, RC::Vector3& up, RC::Vector3& fwd) {
+        const RC::Matrix4x4 viewInv = Inverse(RC::GetRenderContext().View());
+        pos = { viewInv.m[3][0], viewInv.m[3][1], viewInv.m[3][2] };
+        right = { viewInv.m[0][0], viewInv.m[0][1], viewInv.m[0][2] };
+        up = { viewInv.m[1][0], viewInv.m[1][1], viewInv.m[1][2] };
+        fwd = { viewInv.m[2][0], viewInv.m[2][1], viewInv.m[2][2] };
+    }
+
+    /// @brief 敵の狙う点（コライダーの中心。無ければ Transform の位置）
+    /// @param e 敵
+    /// @param out [out] 狙う点
+    /// @return Transform があれば true
+    static bool EnemyAimPoint(Entity& e, RC::Vector3& out) {
+        auto* tr = e.GetComponent<TransformComponent>();
+        if (!tr) return false;
+        out = tr->position;
+        if (auto* col = e.GetComponent<ColliderComponent>()) {
+            out = { out.x + col->center.x * tr->scale.x, out.y + col->center.y * tr->scale.y,
+                    out.z + col->center.z * tr->scale.z };
+        }
+        return true;
+    }
+
+    /// @brief 生きている敵か（is_enemy が付いていて、破棄待ちでない）
+    /// @param e 調べるエンティティ（nullptr 可）
+    /// @return 生きている敵なら true
+    static bool IsLiveEnemy(const Entity* e) {
+        return e && e->IsActive() && !e->IsPendingDestroy() && e->GetTagInt("is_enemy", 0) == 1;
+    }
+
+    // ------------------------------------------------------------------------
+    // 八腕ロックオン
+    // ------------------------------------------------------------------------
+
+    /// @brief ロックオンのボタンを押している間は照準でなぞった敵をマークし、離したら追尾弾を撃つ（毎フレーム）
+    /// @param pressed ボタンを押しているか
+    /// @param screenW 画面の幅（ピクセル）
+    /// @param screenH 画面の高さ（ピクセル）
+    void UpdateLockOn(bool pressed, float screenW, float screenH) {
+        Scene* scene = GetScene();
+        if (!scene) return;
+        const float realDt = Chaso::Time::Get().UnscaledDeltaTime();
+
+        // 倒れた・消えた敵はマークから外す
+        locks_.erase(std::remove_if(locks_.begin(), locks_.end(), [&](const LockTarget& l) {
+            auto e = scene->FindEntityByGuid(l.guid);
+            return !IsLiveEnemy(e.get());
+        }), locks_.end());
+        for (auto& l : locks_) l.age += realDt;
+
+        if (pressed && !IsDead()) {
+            lockHeld_ = true;
+            if (static_cast<int>(locks_.size()) >= kMaxLocks) return;
+
+            auto& ctx = RC::GetRenderContext();
+            const RC::Matrix4x4 viewProj = Multiply(ctx.View(), ctx.Proj());
+            const float s = (std::min)(screenW / kDesignW, screenH / kDesignH);
+            const float r = lockRadiusPx * s;
+            RC::Vector3 camPos{}, right{}, up{}, fwd{};
+            CameraBasis(camPos, right, up, fwd);
+
+            for (auto& e : scene->GetEntities()) {
+                if (!IsLiveEnemy(e.get())) continue;
+                if (e->GetTagInt("current_hp", 1) <= 0) continue;
+                const uint64_t guid = e->Guid();
+                bool already = false;
+                for (const auto& l : locks_) {
+                    if (l.guid == guid) { already = true; break; }
+                }
+                if (already) continue;
+
+                RC::Vector3 p{};
+                if (!EnemyAimPoint(*e, p)) continue;
+                // カメラの後ろは除く（クリップ空間の w が小さい）
+                const float w = p.x * viewProj.m[0][3] + p.y * viewProj.m[1][3] + p.z * viewProj.m[2][3] + viewProj.m[3][3];
+                if (w < 0.1f) continue;
+                const RC::Vector3 sp = RC::CameraMath::WorldToScreenPoint(p, { screenW, screenH }, ctx.View(), ctx.Proj());
+                const float dx = sp.x - cursorPosition.x;
+                const float dy = sp.y - cursorPosition.y;
+                if (dx * dx + dy * dy > r * r) continue;
+                // 岩の陰の敵はマークしない
+                if (RaycastTerrain(scene, camPos, p)) continue;
+
+                locks_.push_back({ guid, 0.0f });
+                AddInkGauge(gaugePerLock);
+                if (static_cast<int>(locks_.size()) >= kMaxLocks) break;
+            }
+        } else if (lockHeld_) {
+            lockHeld_ = false;
+            if (!locks_.empty()) FireLockVolley();
+            locks_.clear();
+        }
+    }
+
+    /// @brief マークした敵へ追尾弾をまとめて撃つ（照準のまわりへ腕のように広げて出す）
+    void FireLockVolley() {
+        const int n = static_cast<int>(locks_.size());
+        if (n <= 0) return;
+        RC::Vector3 camPos{}, right{}, up{}, fwd{};
+        CameraBasis(camPos, right, up, fwd);
+        const int damageBonus = lockShotDamageBonus + ((counterTimer_ > 0.0f) ? counterDamageBonus : 0);
+        for (int i = 0; i < n; ++i) {
+            // 腕の向き：照準を中心に等間隔の放射状（1 本目は真上）
+            const float a = 1.5707963f + 6.2831853f * static_cast<float>(i) / static_cast<float>(n);
+            const float ca = std::cos(a) * lockShotSpread;
+            const float sa = std::sin(a) * lockShotSpread;
+            const RC::Vector3 dir = { fwd.x + right.x * ca + up.x * sa,
+                                      fwd.y + right.y * ca + up.y * sa,
+                                      fwd.z + right.z * ca + up.z * sa };
+            const RC::Vector3 origin = { camPos.x + fwd.x * 0.6f, camPos.y + fwd.y * 0.6f - 0.15f, camPos.z + fwd.z * 0.6f };
+            SpawnPlayerBullet(origin, dir, lockShotSpeed, 0.32f, 0, damageBonus, locks_[static_cast<size_t>(i)].guid,
+                              4.0f, kHomingBulletColor);
+        }
+
+        // 同時に多くマークするほど大きなボーナス
+        if (n >= 2) {
+            const int bonus = lockBonusPerPair * n * (n - 1);
+            AddActionScore(bonus);
+            char buf[48];
+            std::snprintf(buf, sizeof(buf), "%d 連ロック　+%d", n, bonus);
+            ShowPopup(buf, { 0.85f, 0.55f, 1.0f, 1.0f });
+        }
+        currentRecoil = recoilMax * 1.5f;
+        currentCameraShake = (std::max)(currentCameraShake, shakeMax * 1.2f);
+        if (n >= kMaxLocks) KickRadialBlur(0.6f); // 8 本の腕を全部使い切ったときだけ一押し
+    }
+
+    // ------------------------------------------------------------------------
+    // 弾き返し
+    // ------------------------------------------------------------------------
+
+    /// @brief 撃ち落とした敵弾（PlayerActions に積まれたもの）ごとに、撃った敵へ追尾する墨弾を返す（毎フレーム）
+    void ProcessDeflects() {
+        PlayerActions::TakeDeflects(deflectBuf_);
+        if (deflectBuf_.empty() || IsDead()) return;
+        Scene* scene = GetScene();
+        if (!scene) return;
+
+        bool any = false;
+        for (const auto& d : deflectBuf_) {
+            // 返し先：撃った敵がまだ生きていればそれ、いなければ撃ち落とした位置にいちばん近い敵
+            std::shared_ptr<Entity> target;
+            if (d.owner != 0) {
+                target = scene->FindEntityByGuid(d.owner);
+                if (!IsLiveEnemy(target.get())) target.reset();
+            }
+            if (!target) {
+                float best = deflectSearchRadius * deflectSearchRadius;
+                for (auto& e : scene->GetEntities()) {
+                    if (!IsLiveEnemy(e.get())) continue;
+                    RC::Vector3 p{};
+                    if (!EnemyAimPoint(*e, p)) continue;
+                    const float dx = p.x - d.position.x, dy = p.y - d.position.y, dz = p.z - d.position.z;
+                    const float d2 = dx * dx + dy * dy + dz * dz;
+                    if (d2 < best) { best = d2; target = e; }
+                }
+            }
+            if (!target) continue;
+
+            RC::Vector3 aim{};
+            if (!EnemyAimPoint(*target, aim)) continue;
+            const RC::Vector3 dir = { aim.x - d.position.x, aim.y - d.position.y, aim.z - d.position.z };
+            SpawnPlayerBullet(d.position, dir, deflectShotSpeed, 0.42f, 0,
+                              deflectDamageBonus + ((counterTimer_ > 0.0f) ? counterDamageBonus : 0),
+                              target->Guid(), 4.0f, kHomingBulletColor);
+            ++deflectCount_;
+            AddActionScore(deflectScore);
+            AddInkGauge(gaugeOnDeflect);
+            any = true;
+        }
+        if (any) {
+            ShowPopup("弾き返し！", { 0.6f, 0.9f, 1.0f, 1.0f });
+            // 弾き返した瞬間をほんの一瞬止めて、手応えを出す
+            Chaso::Time::Get().HitStop(0.05f, kHitStopScale);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // 大墨
+    // ------------------------------------------------------------------------
+
+    /// @brief 大墨を撃つ（墨ゲージを使い切り、墨の大玉を照準の先へ吐く）
+    /// @details 大玉は山なりに飛び、敵・岩・水面に当たるか bombShellFuse 秒で弾ける（DetonateInkBomb）。
+    ///          吐いた瞬間から弾けたあと bombInvincible 秒までは無敵。
+    void FireInkBomb() {
+        Scene* scene = GetScene();
+        if (!scene || bombShellFlying_) return;
+        inkGauge_ = 0.0f;
+        bombInvincibleTimer_ = bombShellFuse + bombInvincible;
+
+        RC::Vector3 camPos{}, right{}, up{}, fwd{};
+        CameraBasis(camPos, right, up, fwd);
+
+        // 口元（照準の少し下）から、照準の向きへ山なりに吐く
+        bombShellPos_ = { camPos.x + fwd.x * 1.2f - up.x * 0.45f,
+                          camPos.y + fwd.y * 1.2f - up.y * 0.45f,
+                          camPos.z + fwd.z * 1.2f - up.z * 0.45f };
+        bombShellVel_ = { fwd.x * bombShellSpeed + up.x * bombShellLift,
+                          fwd.y * bombShellSpeed + up.y * bombShellLift,
+                          fwd.z * bombShellSpeed + up.z * bombShellLift };
+        bombShellAge_ = 0.0f;
+        bombShellTrailTimer_ = 0.0f;
+        bombShellFromAir_ = (bombShellPos_.y > waterHeight);
+        bombShellFlying_ = true;
+
+        if (Entity* shell = EnsureBombShell(scene)) {
+            shell->SetActive(true);
+            PlaceBombShell(*shell, 0.25f);
+        }
+
+        // 吐いた反動：照準が大きく開き、カメラが揺れ、一瞬だけブラー
+        currentRecoil = recoilMax * 2.5f;
+        currentCameraShake = (std::max)(currentCameraShake, shakeMax * 1.8f);
+        KickRadialBlur(0.5f);
+
+        // 口元から墨のしぶきを前へ散らす（目の前を塞がないよう 3m 先から、小さく）
+        if (bombShellFromAir_) {
+            for (int i = 0; i < 10; ++i) {
+                RC::EffectParticleSpawn drop;
+                drop.kind = RC::EffectParticleKind::InkDrop;
+                drop.position = { camPos.x + fwd.x * 3.0f, camPos.y + fwd.y * 3.0f - 0.3f, camPos.z + fwd.z * 3.0f };
+                drop.scale = 0.05f * ((i % 3 == 0) ? 1.6f : 1.0f);
+                drop.color = kInkBulletColor;
+                drop.impactFactor = 0.5f;
+                RC::SpawnEffectParticle(drop);
+            }
+        }
+    }
+
+    /// @brief 大玉のエンティティを用意する（無ければ作る）
+    /// @param scene 作るシーン
+    /// @return 大玉のエンティティ（作れなければ nullptr）
+    Entity* EnsureBombShell(Scene* scene) {
+        std::shared_ptr<Entity> e = bombShell_.lock();
+        if (e && !e->IsPendingDestroy()) return e.get();
+        e = scene->CreateEntity("InkBombShell");
+        if (!e) return nullptr;
+        e->SetParentGuid(GetBulletsFolder(scene));
+        auto& tr = e->AddComponent<TransformComponent>();
+        tr.position = bombShellPos_;
+        tr.scale = { 0.25f, 0.25f, 0.25f };
+        auto& pm = e->AddComponent<PrimitiveMeshComponent>();
+        pm.type = PrimitiveType::Sphere;
+        pm.meshHandle = RC::GenerateSphere(1.0f);
+        pm.drawStyle = PrimitiveDrawStyle::Default;
+        pm.color = kHomingBulletColor; // 自機の追尾弾と同じ、紫を帯びた墨
+        scene->InitDynamicEntityRuntime(*e);
+        bombShell_ = e;
+        return e.get();
+    }
+
+    /// @brief 大玉の位置・大きさを Transform とメッシュへ書く
+    /// @param shell 大玉のエンティティ
+    /// @param scale 大きさ（ぷるぷる脈打たせる前の値）
+    void PlaceBombShell(Entity& shell, float scale) {
+        auto* tr = shell.GetComponent<TransformComponent>();
+        if (!tr) return;
+        // 墨の塊らしく、飛びながら縦横に脈打たせる
+        const float wob = std::sin(bombShellAge_ * 26.0f) * 0.12f;
+        tr->position = bombShellPos_;
+        tr->scale = { scale * (1.0f + wob), scale * (1.0f - wob), scale * (1.0f + wob) };
+        // 出した瞬間に前の位置で一瞬描かれないよう、メッシュの位置もすぐ合わせる
+        if (auto* pm = shell.GetComponent<PrimitiveMeshComponent>()) {
+            if (pm->meshHandle >= 0) {
+                if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) pmTr->translation = tr->position;
+            }
+        }
+    }
+
+    /// @brief 飛んでいる大玉を進め、尾を引かせ、当たったら弾けさせる（毎フレーム）
+    /// @param deltaTime ゲーム時間の経過秒数
+    void UpdateBombShell(float deltaTime) {
+        if (!bombShellFlying_) return;
+        Scene* scene = GetScene();
+        if (!scene) return;
+
+        const RC::Vector3 prev = bombShellPos_;
+        bombShellAge_ += deltaTime;
+        bombShellVel_.y += bombShellGravity * deltaTime;
+        bombShellPos_ = { prev.x + bombShellVel_.x * deltaTime,
+                          prev.y + bombShellVel_.y * deltaTime,
+                          prev.z + bombShellVel_.z * deltaTime };
+
+        // 大きさ：吐いた直後は小さく、0.12 秒で大きくなる（画面の真ん中を塞がない）
+        const float grow = RC::Clamp(bombShellAge_ / 0.12f, 0.0f, 1.0f);
+        const float scale = 0.25f + (bombShellScale - 0.25f) * grow;
+        std::shared_ptr<Entity> shell = bombShell_.lock();
+        if (shell) PlaceBombShell(*shell, scale);
+
+        // 墨の尾：煙を引き、ときどき墨の粒をこぼす（粒は水面に落ちると墨の点を残す）
+        bombShellTrailTimer_ += deltaTime;
+        if (bombShellTrailTimer_ >= 0.03f) {
+            bombShellTrailTimer_ = 0.0f;
+            RC::Vector3 camPos{}, right{}, up{}, fwd{};
+            CameraBasis(camPos, right, up, fwd);
+            const float cx = bombShellPos_.x - camPos.x, cy = bombShellPos_.y - camPos.y, cz = bombShellPos_.z - camPos.z;
+            if (cx * cx + cy * cy + cz * cz > 4.0f * 4.0f) {
+                RC::EffectParticleSpawn cloud;
+                cloud.kind = RC::EffectParticleKind::InkCloud;
+                cloud.position = prev;
+                cloud.scale = 0.35f * scale;
+                cloud.color = { 0.03f, 0.028f, 0.042f, 0.7f };
+                cloud.impactFactor = 0.8f;
+                RC::SpawnEffectParticle(cloud);
+                if (bombShellPos_.y > waterHeight) {
+                    RC::EffectParticleSpawn drop;
+                    drop.kind = RC::EffectParticleKind::InkDrop;
+                    drop.position = prev;
+                    drop.scale = 0.06f;
+                    drop.color = kInkBulletColor;
+                    drop.impactFactor = 0.25f;
+                    RC::SpawnEffectParticle(drop);
+                }
+            }
+        }
+
+        // 弾ける条件：時間切れ・水面に落ちた・岩に当たった・敵のそば
+        bool detonate = (bombShellAge_ >= bombShellFuse);
+        if (!detonate && bombShellFromAir_ && bombShellPos_.y <= waterHeight) {
+            bombShellPos_.y = waterHeight;
+            detonate = true;
+        }
+        if (!detonate && RaycastTerrain(scene, prev, bombShellPos_)) detonate = true;
+        if (!detonate) {
+            const float hitR = 2.5f + bombShellScale;
+            for (auto& e : scene->GetEntities()) {
+                if (!IsLiveEnemy(e.get())) continue;
+                RC::Vector3 p{};
+                if (!EnemyAimPoint(*e, p)) continue;
+                const float dx = p.x - bombShellPos_.x, dy = p.y - bombShellPos_.y, dz = p.z - bombShellPos_.z;
+                if (dx * dx + dy * dy + dz * dz <= hitR * hitR) { detonate = true; break; }
+            }
+        }
+        if (detonate) {
+            bombShellFlying_ = false;
+            if (shell) shell->SetActive(false);
+            DetonateInkBomb(bombShellPos_);
+        }
+    }
+
+    /// @brief 大玉が弾けた：大墨の本体（ダメージ・敵弾を消す・水面の墨・画面の墨の波）
+    /// @param at 弾けた位置（ワールド座標）
+    /// @details まわりの敵へダメージを積み、敵弾を消し（PlayerActions::BombSerial を進める）、
+    ///          前方の水面一帯を墨で染めて大きな波紋を立てる。画面は墨のバリアが一気に広がる演出。
+    void DetonateInkBomb(const RC::Vector3& at) {
+        Scene* scene = GetScene();
+        if (!scene) return;
+        ++PlayerActions::BombSerial(); // 敵弾はこれを見て消える
+        bombFxTimer_ = kBombFxDuration;
+        bombInvincibleTimer_ = (std::max)(bombInvincibleTimer_, bombInvincible);
+
+        RC::Vector3 camPos{}, right{}, up{}, fwd{};
+        CameraBasis(camPos, right, up, fwd);
+
+        // 弾けた所に、大玉そのものの墨をはじけさせる（煙と粒）
+        for (int i = 0; i < 6; ++i) {
+            const float a = 6.2831853f * static_cast<float>(i) / 6.0f;
+            RC::EffectParticleSpawn cloud;
+            cloud.kind = RC::EffectParticleKind::InkCloud;
+            cloud.position = { at.x + std::cos(a) * 1.2f, at.y + 0.3f * static_cast<float>(i % 2), at.z + std::sin(a) * 1.2f };
+            cloud.scale = 1.4f;
+            cloud.color = { 0.03f, 0.028f, 0.042f, 0.85f };
+            cloud.impactFactor = 1.8f;
+            RC::SpawnEffectParticle(cloud);
+        }
+        if (at.y >= waterHeight - 0.05f) {
+            for (int i = 0; i < 24; ++i) {
+                RC::EffectParticleSpawn drop;
+                drop.kind = RC::EffectParticleKind::InkDrop;
+                drop.position = { at.x, (std::max)(at.y, waterHeight + 0.05f), at.z };
+                drop.scale = 0.12f * ((i % 5 == 0) ? 1.8f : (1.0f + 0.25f * static_cast<float>(i % 3)));
+                drop.color = kInkBulletColor;
+                drop.impactFactor = 1.4f;
+                RC::SpawnEffectParticle(drop);
+            }
+        }
+
+        // まわりの敵へダメージ
+        int hits = 0;
+        for (auto& e : scene->GetEntities()) {
+            if (!IsLiveEnemy(e.get())) continue;
+            RC::Vector3 p{};
+            if (!EnemyAimPoint(*e, p)) continue;
+            const float dx = p.x - camPos.x, dy = p.y - camPos.y, dz = p.z - camPos.z;
+            if (dx * dx + dy * dy + dz * dz > bombRadius * bombRadius) continue;
+            e->SetTag("pending_damage", e->GetTagInt("pending_damage", 0) + bombDamage);
+            ++hits;
+        }
+        AddActionScore(bombScorePerHit * hits);
+
+        // 前方の水面一帯を墨で染め、波紋を立て、墨の煙を上げる（カメラから 12m 以上離して画面を塞がない）
+        float hx = fwd.x, hz = fwd.z;
+        const float hl = std::sqrt(hx * hx + hz * hz);
+        if (hl > 1e-4f) { hx /= hl; hz /= hl; } else { hx = 0.0f; hz = 1.0f; }
+        const float rx = hz, rz = -hx; // 水平の横
+        for (int i = 0; i < 12; ++i) {
+            const float f = 12.0f + 14.0f * static_cast<float>(i % 4);
+            const float side = (static_cast<float>(i / 4) - 1.0f) * 14.0f + ((i % 2) ? 3.0f : -3.0f);
+            const float x = camPos.x + hx * f + rx * side;
+            const float z = camPos.z + hz * f + rz * side;
+            RC::AddInkSourceAtWorld(x, z, 0.07f, 2.0f);
+            RC::AddWaveSourceAtWorld(x, z, 0.05f, -0.8f);
+            RC::EffectParticleSpawn cloud;
+            cloud.kind = RC::EffectParticleKind::InkCloud;
+            cloud.position = { x, waterHeight + 1.2f, z };
+            cloud.scale = 1.6f;
+            cloud.color = { 0.03f, 0.028f, 0.042f, 0.75f };
+            cloud.impactFactor = 1.5f;
+            RC::SpawnEffectParticle(cloud);
+        }
+
+        // 手応え：一瞬止めて、大きく揺らし、ブラーと暗転
+        Chaso::Time::Get().HitStop(0.12f, kHitStopScale);
+        currentCameraShake = shakeMax * 3.0f;
+        KickRadialBlur(1.4f);
+        waterFlash_.Trigger(RC::GetRenderContext().GetPostProcess(), -1.0f, 0.5f);
+        ShowPopup("大墨！", { 0.85f, 0.75f, 1.0f, 1.0f });
+        Log::Print("[RailShooterController] ink bomb hits=" + std::to_string(hits));
+    }
+
+    // ------------------------------------------------------------------------
+    // 潜航
+    // ------------------------------------------------------------------------
+
+    /// @brief 潜り始める（水上にいるときだけ呼ぶ）
+    void StartDive() {
+        auto* tr = GetComponent<TransformComponent>();
+        if (!tr) return;
+        diveTimer_ = 0.0f;
+        diveCooldownTimer_ = diveCooldown;
+        diveDodged_ = false;
+        // 今の高さから、水面の diveDepth 下まで下げる量を決める
+        diveAmplitude_ = (std::max)(0.5f, tr->position.y - waterHeight + diveDepth);
+    }
+
+    /// @brief 潜っている（無敵の）最中か
+    /// @return 潜航中なら true
+    bool IsDiving() const { return diveTimer_ >= 0.0f; }
+
+    /// @brief 潜航を進め、カメラの上下のずらしを RailMovementScript へ渡す（毎フレーム）
+    /// @param deltaTime ゲーム時間の経過秒数
+    void UpdateDive(float deltaTime) {
+        float offset = 0.0f;
+        if (diveTimer_ >= 0.0f) {
+            diveTimer_ += deltaTime;
+            const float t = diveTimer_;
+            const float total = diveDownTime + diveHoldTime + diveUpTime;
+            auto smooth = [](float x) {
+                x = RC::Clamp(x, 0.0f, 1.0f);
+                return x * x * (3.0f - 2.0f * x);
+            };
+            float k = 0.0f;
+            if (t < diveDownTime) k = smooth(t / (std::max)(diveDownTime, 0.01f));
+            else if (t < diveDownTime + diveHoldTime) k = 1.0f;
+            else k = 1.0f - smooth((t - diveDownTime - diveHoldTime) / (std::max)(diveUpTime, 0.01f));
+            offset = -diveAmplitude_ * k;
+            if (t >= total) {
+                diveTimer_ = -1.0f;
+                offset = 0.0f;
+            }
+        }
+        if (Entity* self = GetEntity()) self->SetTag("dive_offset_mm", static_cast<int>(offset * 1000.0f));
+    }
+
+    /// @brief 潜っている最中に攻撃（弾・墨）を受けた：潜航回避にする（1 回の潜航で 1 回まで）
+    void OnAttackWhileDiving() {
+        if (diveDodged_) return;
+        diveDodged_ = true;
+        AddActionScore(diveDodgeScore);
+        AddInkGauge(gaugeOnDiveDodge);
+        ShowPopup("潜航回避！", { 0.55f, 0.85f, 1.0f, 1.0f });
     }
 
     /// @brief 今の画面サイズから HUD の配置（1280x720 基準のレターボックス）を求める
@@ -767,7 +1369,10 @@ protected:
         // 敵弾などがタグで自機を識別できるようにする
         if (Entity* self = GetEntity()) {
             self->SetTag("is_player", 1);
+            self->SetTag("dive_offset_mm", 0);
         }
+        // 前のシーンで積まれたまま受け取られなかった弾き返しは捨てる
+        PlayerActions::DeflectQueue().clear();
         // 生死の状態は「プレイ中」から始める
         EnsureLifeState();
         // 感度・反転・音量の保存値（無ければ既定値）。最初の 1 フレームから反映させる
@@ -919,6 +1524,29 @@ protected:
             if (cloakPressed && !introPlaying && !clearChart && !IsDead() && cloakCooldownTimer_ <= 0.0f) {
                 StartInkCloak();
             }
+
+            // --- 大墨・潜航・墨ゲージ ---
+            if (popupTimer_ > 0.0f) popupTimer_ -= realDt;
+            if (bombFxTimer_ > 0.0f) bombFxTimer_ -= realDt;
+            if (bombInvincibleTimer_ > 0.0f) bombInvincibleTimer_ -= deltaTime;
+            if (diveCooldownTimer_ > 0.0f) diveCooldownTimer_ -= deltaTime;
+
+            const bool canAct = !introPlaying && !clearChart && !IsDead() && !railFinished_;
+            if (canAct) AddInkGauge(gaugePassiveRate * deltaTime); // 何もしなくてもゆっくり溜まる
+
+            // 大墨：ゲージが満タンのときだけ（大玉は決着後も飛び切って弾ける）
+            if (canAct && inkGauge_ >= kInkGaugeMax && GameInput::Triggered(GameInput::kInkBomb)) {
+                FireInkBomb();
+            }
+            UpdateBombShell(deltaTime);
+            // 潜航：水上にいて、潜っていないときだけ
+            if (canAct && !IsDiving() && !IsUnderwater() && diveCooldownTimer_ <= 0.0f &&
+                GameInput::Triggered(GameInput::kDive)) {
+                StartDive();
+            }
+            // 決着したら潜航を打ち切る（クリア・死亡の演出がカメラを動かすので、ずらしを残さない）
+            if (IsDiving() && !canAct && !introPlaying) diveTimer_ = -1.0f;
+            UpdateDive(deltaTime);
         }
 
         // === 水中判定とトランジション ===
@@ -1022,6 +1650,11 @@ protected:
                 if (cloakTimer_ > 0.0f) {
                     // 墨隠れ中は自分の墨に紛れて、相手の墨は貼り付かない
                     if (!IsDead()) OnAttackWhileCloaked();
+                } else if (IsDiving()) {
+                    // 潜っている間は墨も届かない
+                    if (!IsDead()) OnAttackWhileDiving();
+                } else if (bombInvincibleTimer_ > 0.0f) {
+                    // 大墨を撃った直後は墨も受けない
                 } else if (!IsDead()) {
                     while (inkHit > 0) {
                         const int one = (std::min)(inkHit, 100);
@@ -1033,6 +1666,9 @@ protected:
             }
         }
         ink.Update(RC::GetRenderContext().GetPostProcess(), deltaTime, IsUnderwater());
+
+        // 撃ち落とした敵弾を、撃った敵へ弾き返す
+        ProcessDeflects();
         UpdateInkBarrierFx(RC::GetRenderContext().GetPostProcess());
 
         // 水面の波紋・泡・墨を描ける範囲（一辺 100m）をカメラの前方へ寄せる
@@ -1169,6 +1805,15 @@ protected:
         }
         cursorPosition = { screenW * 0.5f, screenH * 0.5f };
 
+        // 5.5 八腕ロックオン（押している間に照準でなぞった敵をマークし、離すと追尾弾）
+        {
+            const bool clearChartNow = (GetEntity() && GetEntity()->GetTagInt("clear_chart_playing", 0) == 1);
+            // マウスの割り当て（中クリック）は、エディタでインスペクタを触っているときは無視する
+            const bool lockPressed = GameInput::Pressed(GameInput::kLockOn) &&
+                                     (mouseForGame || !GameInput::PressedByMouse(GameInput::kLockOn));
+            UpdateLockOn(lockPressed && !clearChartNow, screenW, screenH);
+        }
+
         // 6. 射撃とクールダウン処理
         //    クリアの海図が出ているあいだは撃たない（クリックは海図の早送りに使う）
         const bool clearChartPlaying = (GetEntity() && GetEntity()->GetTagInt("clear_chart_playing", 0) == 1);
@@ -1258,11 +1903,8 @@ protected:
     }
 
     /// @brief 現在の武器で弾を発射する（画面中央のレティクルからのレイ方向へ）
-    /// @details 弾は Object Pool（EntityPool）から 1 発ずつ取り出す（非アクティブな "PlayerBullet" を
-    ///          再利用し、無ければ新規作成）。取り出した弾はその場でアクティブになるので、
-    ///          拡散弾の 2 発目以降が同じ弾を二重に取ることはない。
-    ///          発射数・狙いの散らし・弾の大きさ・弾種は武器（IWeapon）が決める。
-    ///          速度・寿命・方向・弾種はタグで WaterBullet に渡す。発射時に反動・カメラシェイクも加える。
+    /// @details 発射数・狙いの散らし・弾の大きさ・弾種は武器（IWeapon）が決める。
+    ///          1 発ごとの生成は SpawnPlayerBullet に任せる。発射時に反動・カメラシェイクも加える。
     void FireBullet() {
         auto& ctx = RC::GetRenderContext();
         float screenW = 1280.0f;
@@ -1274,6 +1916,8 @@ protected:
 
         const IWeapon& weapon = weapons_.Current();
         const int numBullets = weapon.ShotCount();
+        // 直前回避のあとの反撃中はダメージを足す
+        const int damageBonus = (counterTimer_ > 0.0f) ? counterDamageBonus : 0;
 
         for (int i = 0; i < numBullets; ++i) {
             // 武器ごとの狙い（拡散弾は左右に散らす）
@@ -1286,80 +1930,105 @@ protected:
                 ctx.View(),
                 ctx.Proj()
             );
-
-            Scene* scene = GetScene();
-            if (!scene) continue;
-
-            // 弾エンティティをプールから取り出す（再利用なら reused タグ付き、無ければ新規作成）
-            EntityPool::Lease lease = bulletPool_.Acquire(*scene);
-            std::shared_ptr<Entity> bullet = lease.entity;
-            const bool isNew = lease.isNew;
-            if (!bullet) continue;
-
-            auto* tr = bullet->GetComponent<TransformComponent>();
-            if (!tr) tr = &bullet->AddComponent<TransformComponent>();
-            tr->position = ray.origin;
-            bullet->SetParentGuid(GetBulletsFolder(scene));
-            // 武器ごとの弾の大きさ
-            const float scale = weapon.BulletScale();
-            tr->scale = { scale, scale, scale };
-
-            // メッシュの追加（描画用）
-            auto* pm = bullet->GetComponent<PrimitiveMeshComponent>();
-            if (!pm) {
-                pm = &bullet->AddComponent<PrimitiveMeshComponent>();
-                pm->type = PrimitiveType::Sphere;
-                pm->meshHandle = RC::GenerateSphere(1.0f);
-            }
-            // 墨の弾（T-24）。通常の描画（不透明・ライティングあり）で墨色に塗る。敵のタコの墨玉と同じ描き方。
-            // 以前の水の質感（PrimitiveDrawStyle::Water）では、水球シェーダーが青い発光と空の映り込みを
-            // 足すため、暗い色を渡しても青いガラス玉に見えて墨にならなかった
-            pm->drawStyle = PrimitiveDrawStyle::Default;
-            // コンポーネント側の色も墨色にする（新しく作った弾は InitDynamicEntityRuntime が pm->color で
-            // マテリアルを上書きするため、マテリアルだけ塗っても白に戻る）
-            pm->color = { 0.03f, 0.028f, 0.042f, 1.0f }; // WaterBullet の InkColor と同じ色
-            if (pm->meshHandle >= 0) {
-                if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
-                    mat->color = pm->color;
-                }
-            }
-
-            // 弾のパラメータをタグで WaterBullet に渡す（タグは int のみなので方向は 1000 倍、速度・寿命は 10 倍）
-            bullet->SetTag("dir_x", static_cast<int>(ray.direction.x * 1000.0f));
-            bullet->SetTag("dir_y", static_cast<int>(ray.direction.y * 1000.0f));
-            bullet->SetTag("dir_z", static_cast<int>(ray.direction.z * 1000.0f));
-            bullet->SetTag("bullet_speed", static_cast<int>(bulletSpeed * 10.0f));
-            bullet->SetTag("bullet_lifetime", static_cast<int>(bulletLifetime * 10.0f));
-            // 弾種（ダメージ・重力などは WaterBullet が弾種から決める）
-            bullet->SetTag("bullet_type", weapon.BulletTypeTag());
-            // 直前回避のあとの反撃中はダメージを足す（プールの再利用で残らないよう、毎回 0 も書く）
-            bullet->SetTag("damage_bonus", (counterTimer_ > 0.0f) ? counterDamageBonus : 0);
-
-            // WaterBullet スクリプトを付け（未付与時のみ）、シーン情報を渡す
-            auto* nsc = bullet->GetComponent<NativeScriptComponent>();
-            if (!nsc) {
-                nsc = &bullet->AddComponent<NativeScriptComponent>();
-                nsc->AddScript("WaterBullet");
-            }
-            nsc->SetScene(scene);
-            if (GetSceneContext()) nsc->SetSceneContext(GetSceneContext());
-
-            // 新規作成した弾はランタイム初期化、再利用した弾はメッシュ位置だけ即時同期する
-            if (isNew) {
-                scene->InitDynamicEntityRuntime(*bullet);
-            } else {
-                // PrimitiveMeshのTransformを即座に同期（チラつき防止）
-                if (pm && pm->meshHandle >= 0) {
-                    if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
-                        pmTr->translation = tr->position;
-                    }
-                }
-            }
+            SpawnPlayerBullet(ray.origin, ray.direction, bulletSpeed, weapon.BulletScale(), weapon.BulletTypeTag(),
+                              damageBonus, 0, bulletLifetime, kInkBulletColor);
         }
 
         // 発射の演出（レティクルの反動とカメラシェイク）を最大値から始める
         currentRecoil = recoilMax;
         currentCameraShake = shakeMax;
+    }
+
+    /// @brief 墨の弾の色（WaterBullet の InkColor と同じ）
+    static constexpr RC::Vector4 kInkBulletColor = { 0.03f, 0.028f, 0.042f, 1.0f };
+    /// @brief 追尾弾（八腕ロックオン・弾き返し）の色。普通の弾と見分けられるよう紫を帯びさせる
+    static constexpr RC::Vector4 kHomingBulletColor = { 0.22f, 0.05f, 0.32f, 1.0f };
+
+    /// @brief 自機の弾を 1 発出す（通常の射撃・八腕ロックオン・弾き返しで共通）
+    /// @param origin      出す位置（ワールド座標）
+    /// @param dir         飛ぶ向き（正規化されていなくてよい）
+    /// @param speed       初速（m/s）
+    /// @param scale       見た目の大きさ（Transform の scale）
+    /// @param bulletType  弾種（0:通常 / 1:拡散 / 2:重い弾。ダメージ・重力は WaterBullet が決める）
+    /// @param damageBonus 追加ダメージ
+    /// @param homing      追尾する敵の GUID（0 なら追尾しない）
+    /// @param lifetime    寿命（秒）
+    /// @param color       弾の色
+    /// @details 弾は Object Pool（EntityPool）から取り出す（非アクティブな "PlayerBullet" を
+    ///          再利用し、無ければ新規作成）。取り出した弾はその場でアクティブになるので、
+    ///          同じフレームに何発出しても同じ弾を二重に取ることはない。
+    ///          速度・寿命・方向・弾種・追尾先はタグで WaterBullet に渡す（再利用で前の値が残らないよう毎回すべて書く）。
+    void SpawnPlayerBullet(const RC::Vector3& origin, const RC::Vector3& dir, float speed, float scale,
+                           int bulletType, int damageBonus, uint64_t homing, float lifetime,
+                           const RC::Vector4& color) {
+        Scene* scene = GetScene();
+        if (!scene) return;
+
+        // 弾エンティティをプールから取り出す（再利用なら reused タグ付き、無ければ新規作成）
+        EntityPool::Lease lease = bulletPool_.Acquire(*scene);
+        std::shared_ptr<Entity> bullet = lease.entity;
+        const bool isNew = lease.isNew;
+        if (!bullet) return;
+
+        auto* tr = bullet->GetComponent<TransformComponent>();
+        if (!tr) tr = &bullet->AddComponent<TransformComponent>();
+        tr->position = origin;
+        bullet->SetParentGuid(GetBulletsFolder(scene));
+        tr->scale = { scale, scale, scale };
+
+        // メッシュの追加（描画用）
+        auto* pm = bullet->GetComponent<PrimitiveMeshComponent>();
+        if (!pm) {
+            pm = &bullet->AddComponent<PrimitiveMeshComponent>();
+            pm->type = PrimitiveType::Sphere;
+            pm->meshHandle = RC::GenerateSphere(1.0f);
+        }
+        // 墨の弾（T-24）。通常の描画（不透明・ライティングあり）で墨色に塗る。敵のタコの墨玉と同じ描き方。
+        // 以前の水の質感（PrimitiveDrawStyle::Water）では、水球シェーダーが青い発光と空の映り込みを
+        // 足すため、暗い色を渡しても青いガラス玉に見えて墨にならなかった
+        pm->drawStyle = PrimitiveDrawStyle::Default;
+        // コンポーネント側の色も塗る（新しく作った弾は InitDynamicEntityRuntime が pm->color で
+        // マテリアルを上書きするため、マテリアルだけ塗っても白に戻る）
+        pm->color = color;
+        if (pm->meshHandle >= 0) {
+            if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+                mat->color = pm->color;
+            }
+        }
+
+        // 弾のパラメータをタグで WaterBullet に渡す（タグは int のみなので方向は 1000 倍、速度・寿命は 10 倍）
+        const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+        const RC::Vector3 d = (len > 1e-4f) ? RC::Vector3{ dir.x / len, dir.y / len, dir.z / len }
+                                            : RC::Vector3{ 0.0f, 0.0f, 1.0f };
+        bullet->SetTag("dir_x", static_cast<int>(d.x * 1000.0f));
+        bullet->SetTag("dir_y", static_cast<int>(d.y * 1000.0f));
+        bullet->SetTag("dir_z", static_cast<int>(d.z * 1000.0f));
+        bullet->SetTag("bullet_speed", static_cast<int>(speed * 10.0f));
+        bullet->SetTag("bullet_lifetime", static_cast<int>(lifetime * 10.0f));
+        bullet->SetTag("bullet_type", bulletType);
+        bullet->SetTag("damage_bonus", damageBonus);
+        PlayerActions::SetHomingTarget(*bullet, homing);
+
+        // WaterBullet スクリプトを付け（未付与時のみ）、シーン情報を渡す
+        auto* nsc = bullet->GetComponent<NativeScriptComponent>();
+        if (!nsc) {
+            nsc = &bullet->AddComponent<NativeScriptComponent>();
+            nsc->AddScript("WaterBullet");
+        }
+        nsc->SetScene(scene);
+        if (GetSceneContext()) nsc->SetSceneContext(GetSceneContext());
+
+        // 新規作成した弾はランタイム初期化、再利用した弾はメッシュ位置だけ即時同期する
+        if (isNew) {
+            scene->InitDynamicEntityRuntime(*bullet);
+        } else {
+            // PrimitiveMeshのTransformを即座に同期（チラつき防止）
+            if (pm && pm->meshHandle >= 0) {
+                if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
+                    pmTr->translation = tr->position;
+                }
+            }
+        }
     }
 
     /// @brief カーソルロック・墨・露出オフセットを元に戻し、HUD フォントを解放する
@@ -1447,6 +2116,11 @@ protected:
                 const float c = RC::Clamp(counterTimer_ / counterDuration, 0.0f, 1.0f);
                 RC::DrawBox({ gX, gY - 5.0f }, { gX + gW * c, gY - 2.0f }, counterColor);
             }
+            // 潜航の再使用（墨隠れのゲージの下に細い水色の帯）
+            const float diveReady = (diveCooldown > 0.0f)
+                ? RC::Clamp(1.0f - diveCooldownTimer_ / diveCooldown, 0.0f, 1.0f) : 1.0f;
+            RC::DrawBox({ gX, gY + gH + 3.0f }, { gX + gW * diveReady, gY + gH + 6.0f },
+                        (diveReady >= 1.0f) ? RC::Vector4{ 0.45f, 0.85f, 1.0f, 0.9f } : RC::Vector4{ 0.2f, 0.4f, 0.55f, 0.7f });
         }
 
         // === プレイヤーの HP ゲージ ===
@@ -1475,6 +2149,43 @@ protected:
 
             // 枠線
             RC::DrawBox({ barX, barY }, { barX + barW, barY + barH }, { 1.0f, 1.0f, 1.0f, 0.6f }, kWire);
+        }
+
+        // === 墨ゲージ（HP ゲージの右）。満タンになると金色に脈打つ ===
+        {
+            const float gX = barX + barW + 16.0f;
+            const float gW = 180.0f;
+            const float ratio = RC::Clamp(inkGauge_ / kInkGaugeMax, 0.0f, 1.0f);
+            const bool full = (ratio >= 1.0f);
+            const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(Chaso::Time::Get().GameTime()) * 8.0f);
+            const RC::Vector4 fill = full ? RC::Vector4{ 1.0f, 0.75f + 0.2f * pulse, 0.3f, 0.95f }
+                                          : RC::Vector4{ 0.45f, 0.3f, 0.75f, 0.9f };
+            RC::DrawBox({ gX, barY }, { gX + gW, barY + barH }, { 0.05f, 0.03f, 0.08f, 0.75f });
+            RC::DrawBox({ gX, barY }, { gX + gW * ratio, barY + barH }, fill);
+            RC::DrawBox({ gX, barY }, { gX + gW, barY + barH }, { 1.0f, 1.0f, 1.0f, full ? 0.9f : 0.5f }, kWire);
+        }
+
+        // === 八腕ロックオン：押している間は照準のまわりに範囲の輪、マークした敵に絞り込むマーカー ===
+        if (lockHeld_ || !locks_.empty()) {
+            const float s = (std::min)(screenW / kDesignW, screenH / kDesignH);
+            const RC::Vector4 lockColor = { 0.85f, 0.45f, 1.0f, 0.9f };
+            if (lockHeld_) {
+                RC::DrawCircle(cursorPosition, lockRadiusPx * s, { lockColor.x, lockColor.y, lockColor.z, 0.45f }, kWire, 1.0f);
+            }
+            if (Scene* scene = GetScene()) {
+                for (const auto& l : locks_) {
+                    auto e = scene->FindEntityByGuid(l.guid);
+                    if (!IsLiveEnemy(e.get())) continue;
+                    RC::Vector3 p{};
+                    if (!EnemyAimPoint(*e, p)) continue;
+                    const RC::Vector3 sp = RC::CameraMath::WorldToScreenPoint(p, { screenW, screenH }, ctx.View(), ctx.Proj());
+                    // マークした瞬間は大きな輪で、0.15 秒で絞り込む
+                    const float k = RC::Clamp(l.age / 0.15f, 0.0f, 1.0f);
+                    const float r = (16.0f + 30.0f * (1.0f - k)) * s;
+                    RC::DrawRing({ sp.x, sp.y }, r, 3.0f * s, lockColor, 1.5f);
+                    RC::DrawCircle({ sp.x, sp.y }, 3.0f * s, lockColor, kFill, 1.0f);
+                }
+            }
         }
 
         // === 敵ごとの個別HPバーを頭上に描画 ===
@@ -1555,10 +2266,29 @@ protected:
     /// @brief 直前回避の文字（照準の上に「見切り」）と、反撃中の倍率表示（スコアの下）を描く
     /// @param layout HUD の配置
     void DrawInkCloakText(const HudLayout& layout) const {
-        if (justFxTimer_ > 0.0f) {
-            const float p = 1.0f - RC::Clamp(justFxTimer_ / kJustFxDuration, 0.0f, 1.0f);
-            layout.DrawShadowedText(scoreFont_, "墨隠れ　見切り！", kDesignW * 0.5f, kDesignH * 0.5f - 90.0f - p * 20.0f,
-                                    { 1.0f, 0.88f, 0.4f, 1.0f - p * p }, TextAlign::Center);
+        // 行動の文字（見切り・弾き返し・N 連ロック・大墨・潜航回避）。照準の上に出て、浮かびながら消える
+        if (popupTimer_ > 0.0f && !popupText_.empty()) {
+            const float p = 1.0f - RC::Clamp(popupTimer_ / kPopupDuration, 0.0f, 1.0f);
+            RC::Vector4 c = popupColor_;
+            c.w *= 1.0f - p * p;
+            layout.DrawShadowedText(scoreFont_, popupText_, kDesignW * 0.5f, kDesignH * 0.5f - 90.0f - p * 20.0f,
+                                    c, TextAlign::Center);
+        }
+        // ロックオン中は照準の下にマーク数
+        if (lockHeld_) {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "LOCK %d / %d", static_cast<int>(locks_.size()), kMaxLocks);
+            layout.DrawShadowedText(scoreFont_, buf, kDesignW * 0.5f, kDesignH * 0.5f + 70.0f,
+                                    { 0.85f, 0.55f, 1.0f, 1.0f }, TextAlign::Center);
+        }
+        // 墨ゲージが満タンなら大墨のボタンを出す（墨ゲージの上）
+        // ゲージは OnRender が画面のピクセルで描いている（左 336px・下から 50px）ので、基準座標へ直して合わせる
+        if (inkGauge_ >= kInkGaugeMax && layout.s > 0.0f) {
+            const float screenH = kDesignH * layout.s + layout.oy * 2.0f;
+            const float x = (336.0f - layout.ox) / layout.s;
+            const float y = (screenH - 50.0f - layout.oy) / layout.s - 34.0f;
+            const std::string key = GameInput::BindingsText(GameInput::kInkBomb, true);
+            layout.DrawShadowedText(scoreFont_, "大墨  " + key, x, y, { 1.0f, 0.85f, 0.4f, 1.0f }, TextAlign::Left);
         }
         if (counterTimer_ > 0.0f) {
             char buf[32];
@@ -1651,6 +2381,46 @@ public:
             StartInkCloak();
             OnAttackWhileCloaked();
         }
+
+        ImGui::Separator();
+        ImGui::Text("Ink Gauge (墨ゲージ)  %.0f / %.0f", inkGauge_, kInkGaugeMax);
+        ImGui::DragFloat("Gauge Passive (/s)", &gaugePassiveRate, 0.1f, 0.0f, 20.0f);
+        ImGui::DragFloat("Gauge On Just", &gaugeOnJust, 1.0f, 0.0f, 100.0f);
+        ImGui::DragFloat("Gauge On Deflect", &gaugeOnDeflect, 1.0f, 0.0f, 100.0f);
+        ImGui::DragFloat("Gauge On Dive Dodge", &gaugeOnDiveDodge, 1.0f, 0.0f, 100.0f);
+        ImGui::DragFloat("Gauge Per Lock", &gaugePerLock, 0.5f, 0.0f, 50.0f);
+        if (ImGui::Button("Fill Gauge (墨ゲージを満タンに)")) inkGauge_ = kInkGaugeMax;
+
+        ImGui::Separator();
+        ImGui::Text("Lock-On (八腕ロックオン)  locks %d / %d", static_cast<int>(locks_.size()), kMaxLocks);
+        ImGui::DragFloat("Lock Radius (px @720p)", &lockRadiusPx, 1.0f, 10.0f, 400.0f);
+        ImGui::DragFloat("Lock Shot Speed", &lockShotSpeed, 0.5f, 5.0f, 80.0f);
+        ImGui::DragFloat("Lock Shot Spread", &lockShotSpread, 0.01f, 0.0f, 2.0f);
+        ImGui::DragInt("Lock Shot Damage Bonus", &lockShotDamageBonus, 1, 0, 20);
+        ImGui::DragInt("Lock Bonus Per Pair", &lockBonusPerPair, 1, 0, 500);
+
+        ImGui::Separator();
+        ImGui::Text("Deflect (弾き返し)  count %d", deflectCount_);
+        ImGui::DragInt("Deflect Damage Bonus", &deflectDamageBonus, 1, 0, 20);
+        ImGui::DragFloat("Deflect Shot Speed", &deflectShotSpeed, 0.5f, 5.0f, 80.0f);
+        ImGui::DragInt("Deflect Score", &deflectScore, 5, 0, 1000);
+
+        ImGui::Separator();
+        ImGui::Text("Ink Bomb (大墨)");
+        ImGui::DragInt("Bomb Damage", &bombDamage, 1, 0, 100);
+        ImGui::DragFloat("Bomb Radius (m)", &bombRadius, 1.0f, 5.0f, 300.0f);
+        ImGui::DragFloat("Bomb Invincible (s)", &bombInvincible, 0.05f, 0.0f, 5.0f);
+        ImGui::DragInt("Bomb Score / Hit", &bombScorePerHit, 10, 0, 2000);
+        if (ImGui::Button("Test Bomb (大墨を撃つ)")) FireInkBomb();
+
+        ImGui::Separator();
+        ImGui::Text("Dive (潜航)  %s  cooldown %.2f", IsDiving() ? "diving" : "-", diveCooldownTimer_);
+        ImGui::DragFloat("Dive Depth (m)", &diveDepth, 0.05f, 0.2f, 6.0f);
+        ImGui::DragFloat("Dive Down (s)", &diveDownTime, 0.01f, 0.02f, 1.0f);
+        ImGui::DragFloat("Dive Hold (s)", &diveHoldTime, 0.01f, 0.0f, 2.0f);
+        ImGui::DragFloat("Dive Up (s)", &diveUpTime, 0.01f, 0.02f, 1.0f);
+        ImGui::DragFloat("Dive Cooldown (s)", &diveCooldown, 0.05f, 0.0f, 10.0f);
+        if (ImGui::Button("Test Dive (潜航する)") && !IsDiving() && !IsUnderwater()) StartDive();
 
         ImGui::Separator();
         ImGui::Text("Underwater Settings");
@@ -1940,6 +2710,13 @@ void RailShooterController::AliveState::TakeDamage(RailShooterController& owner,
         owner.OnAttackWhileCloaked();
         return;
     }
+    // 潜っている間は当たらない（潜航回避）
+    if (owner.IsDiving()) {
+        owner.OnAttackWhileDiving();
+        return;
+    }
+    // 大墨を撃った直後は当たらない
+    if (owner.bombInvincibleTimer_ > 0.0f) return;
     if (owner.invincibleTimer > 0.0f) return;
     // 見せ用デモ（ClearRunDemo）の間は被弾しない
     if (owner.GetEntity() && owner.GetEntity()->GetTagInt("demo_invincible", 0) == 1) return;
