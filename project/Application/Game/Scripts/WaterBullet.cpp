@@ -9,6 +9,7 @@
 #include "Render/Systems/RenderInteractiveWater.h"
 #include "Scene.h"
 #include "Common/EngineConfig.h"
+#include "Game/Framework/PlayerActions.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -538,6 +539,8 @@ protected:
             gravity_ = kDefaultGravity;
             lifetime_ = kDefaultLifetime;
             kind_ = &NormalKind();
+            homingTarget_ = 0;
+            homingCache_.reset();
             self->ClearTag("reused");
         }
 
@@ -564,6 +567,15 @@ protected:
 
         const BulletFaction& faction = FactionOf(self);
 
+        // 敵弾は自機の大墨に飲まれたら消える（撃ち落とされたときと同じ消え方）
+        if (self && self->GetName() == "EnemyBullet" && PlayerActions::BombSerial() != bombSerial_) {
+            Die(DeathCause::ShotDown);
+            return;
+        }
+
+        // 自機の追尾弾（八腕ロックオン・弾き返し）は狙った敵へ向きを曲げる
+        if (homingTarget_ != 0) SteerTowardTarget(scene, deltaTime);
+
         // 墨の弾は発射直後だけ小さく出し、kInkGrowTime かけて元の大きさへ広げる。
         // 弾はカメラの位置から出るので、最初から元の大きさだと画面の真ん中を黒い玉が塞ぐ
         if (faction.IsInk()) {
@@ -573,7 +585,7 @@ protected:
 
         // === 物理（重力を加えて移動。水中では抵抗で減速し、重力も弱まる） ===
         RC::Vector3 oldPos = tr->position;
-        if (inWater_) {
+        if (inWater_ && homingTarget_ == 0) { // 追尾弾は水中でも減速させない（潜った敵まで届かせる）
             const float k = std::exp(-s_underwater.drag * deltaTime);
             velocity_.x *= k;
             velocity_.y *= k;
@@ -847,6 +859,63 @@ private:
     float trailTimer_ = 0.0f;   ///< 墨の弾が水中で墨の尾を出すためのタイマー
     RC::Vector3 baseScale_ = {1.0f, 1.0f, 1.0f}; ///< 撃ち手が決めた見た目の大きさ（墨の弾の広がり先）
     std::weak_ptr<Entity> cachedCamera_;
+    uint64_t homingTarget_ = 0;           ///< 追尾する敵の GUID（0 なら追尾しない）
+    std::weak_ptr<Entity> homingCache_;   ///< 追尾する敵（GUID から引いたものを覚えておく）
+    uint32_t bombSerial_ = 0;             ///< 生まれたときの大墨の通し番号（敵弾が大墨で消えるかの判定）
+
+    /// @brief 追尾弾の向きを狙った敵へ曲げる（曲がる速さは撃ってからの時間とともに上がる）
+    /// @param scene 敵を探すシーン
+    /// @param deltaTime 経過秒数
+    /// @details 敵が倒れた・消えたら追尾をやめ、そのまま真っすぐ飛ぶ。
+    ///          最初はゆるく曲げて扇状に広がる軌跡を見せ、だんだん鋭く曲げて確実に当てる。
+    void SteerTowardTarget(Scene* scene, float deltaTime) {
+        std::shared_ptr<Entity> target = homingCache_.lock();
+        if (!target) {
+            target = scene->FindEntityByGuid(homingTarget_);
+            homingCache_ = target;
+        }
+        if (!target || !target->IsActive() || target->IsPendingDestroy() || target->GetTagInt("is_enemy", 0) != 1) {
+            homingTarget_ = 0;
+            return;
+        }
+        auto* tr = GetComponent<TransformComponent>();
+        auto* ttr = target->GetComponent<TransformComponent>();
+        if (!tr || !ttr) return;
+
+        // 狙う点はコライダーの中心（モデルの足もとではなく体の真ん中）
+        RC::Vector3 aim = ttr->position;
+        if (auto* col = target->GetComponent<ColliderComponent>()) {
+            aim = {aim.x + col->center.x * ttr->scale.x, aim.y + col->center.y * ttr->scale.y,
+                   aim.z + col->center.z * ttr->scale.z};
+        }
+        RC::Vector3 to = {aim.x - tr->position.x, aim.y - tr->position.y, aim.z - tr->position.z};
+        const float dist = std::sqrt(to.x * to.x + to.y * to.y + to.z * to.z);
+        if (dist < 1e-3f) return;
+        to = {to.x / dist, to.y / dist, to.z / dist};
+
+        float speed = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
+        if (speed < 1.0f) speed = 30.0f;
+        RC::Vector3 dir = {velocity_.x / speed, velocity_.y / speed, velocity_.z / speed};
+
+        // 角度差を求め、今フレームで曲げられる分だけ寄せる
+        const float turnRate = kHomingTurnBase + kHomingTurnGrowth * elapsed_; // rad/s
+        const float d = std::clamp(dir.x * to.x + dir.y * to.y + dir.z * to.z, -1.0f, 1.0f);
+        const float angle = std::acos(d);
+        if (angle > 1e-4f) {
+            const float k = (std::min)(1.0f, turnRate * deltaTime / angle);
+            RC::Vector3 nd = {dir.x + (to.x - dir.x) * k, dir.y + (to.y - dir.y) * k, dir.z + (to.z - dir.z) * k};
+            const float l = std::sqrt(nd.x * nd.x + nd.y * nd.y + nd.z * nd.z);
+            if (l > 1e-4f) dir = {nd.x / l, nd.y / l, nd.z / l};
+        }
+        // 少しずつ加速して、逃げる敵にも追いつく
+        speed = (std::min)(speed + kHomingAccel * deltaTime, kHomingMaxSpeed);
+        velocity_ = {dir.x * speed, dir.y * speed, dir.z * speed};
+    }
+
+    static constexpr float kHomingTurnBase = 2.0f;    ///< 追尾の曲がる速さ（撃った直後。rad/s）
+    static constexpr float kHomingTurnGrowth = 22.0f; ///< 1 秒ごとに増える曲がる速さ（rad/s）
+    static constexpr float kHomingAccel = 25.0f;      ///< 追尾中の加速（m/s²）
+    static constexpr float kHomingMaxSpeed = 60.0f;   ///< 追尾中の最高速（m/s）
 
     /// @brief エンティティ名とタグから弾種・速度・寿命・飛行方向を決める（初回更新時）
     /// @param self 弾のエンティティ
@@ -870,6 +939,12 @@ private:
 
         int lifeTag = self.GetTagInt("bullet_lifetime", 0);
         if (lifeTag > 0) lifetime_ = static_cast<float>(lifeTag) / 10.0f;
+
+        // 追尾先（自機の追尾弾だけ。毎発 RailShooterController が書く）。追尾弾は重力を受けない
+        homingTarget_ = (name == "PlayerBullet") ? PlayerActions::GetHomingTarget(self) : 0;
+        if (homingTarget_ != 0) gravity_ = 0.0f;
+        // 生まれたときの大墨の通し番号（敵弾が大墨で消えるかの判定に使う）
+        bombSerial_ = PlayerActions::BombSerial();
 
         // 飛行方向は弾種ごとの規則で dir_x/y/z タグから決める。
         // 決まらなかった自機弾（方向未指定）は最寄りの "Enemy" を狙う
@@ -916,6 +991,10 @@ private:
 
             // 自機の弾はプールへ戻す（再利用時に reused タグで初期化される）
             e->SetActive(false);
+
+            // 弾き返し：撃った船へ自機が墨弾を返す（RailShooterController が受け取る）
+            PlayerActions::PushDeflect({from.x + seg.x * t, from.y + seg.y * t, from.z + seg.z * t},
+                                       PlayerActions::GetOwner(*self));
 
             // スコア加算（墨玉の撃ち落としと同じく +1）
             std::shared_ptr<Entity> cam = cachedCamera_.lock();

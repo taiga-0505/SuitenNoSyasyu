@@ -19,6 +19,7 @@
 
 #include "EnemyBaseScript.h"
 #include "Game/Framework/EntityPool.h"
+#include "Game/Framework/PlayerActions.h"
 
 /// @brief 水面の汎用敵 AI。初期位置の左右を往復しながらカメラを向き、水弾を撃つ
 /// @details 空中にいる間は落下し、着水時に水しぶきを出す。撃破後は沈んでいく。
@@ -319,6 +320,8 @@ private:
         bullet->SetTag("bullet_speed", static_cast<int>(bulletSpeed_ * 10.0f));
         // プールは船と共有。船の砲弾で立てた「撃ち落とせる」印を持ち越さない
         bullet->ClearTag("shootable");
+        // 撃ち手も書き直す（船の砲弾として使われたときの撃ち手を持ち越さない）
+        if (Entity* me = GetEntity()) PlayerActions::SetOwner(*bullet, me->Guid());
 
         if (isNew) {
             scene->InitDynamicEntityRuntime(*bullet);

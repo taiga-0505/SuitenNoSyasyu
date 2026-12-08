@@ -771,9 +771,26 @@ protected:
         reachedCount_ = 0;
     }
 
+    /// @brief レールの移動を行い、自機の潜航（上下のずらし）をその上に重ねる
+    /// @param deltaTime 前フレームからの経過時間（秒）
+    /// @details 潜航回避（RailShooterController）は "dive_offset_mm" タグ（mm の整数、負で下）で
+    ///          カメラを上下にずらす。ずらした高さのままレールを進めると、次の地点へ向かう向きが
+    ///          傾いたり、地点に着いた瞬間に元の高さへ跳んだりするので、
+    ///          レールはずらす前の高さで進め、進めたあとでずらしを足し直す。
+    void OnUpdate(float deltaTime) override {
+        auto* tr = GetComponent<TransformComponent>();
+        if (tr) tr->position.y -= appliedDiveOffset_; // 前フレームに足したずらしを外す
+        UpdateRail(deltaTime);
+        appliedDiveOffset_ = 0.0f;
+        if (Entity* self = GetEntity()) {
+            appliedDiveOffset_ = static_cast<float>(self->GetTagInt("dive_offset_mm", 0)) / 1000.0f;
+        }
+        if (tr) tr->position.y += appliedDiveOffset_;
+    }
+
     /// @brief 状態タグ・達成率を公開し、演出中／ゲームオーバー／ウェーブ待機／待ち時間を考慮してウェイポイントへ移動する
     /// @param deltaTime 前フレームからの経過時間（秒）
-    void OnUpdate(float deltaTime) override {
+    void UpdateRail(float deltaTime) {
         // いま向かっているウェイポイント番号を外へ公開する（動作確認用）。
         // 早期 return の前に置いてあるのは、待機中や終点でも最後の番号が
         // 残っていてほしいため。
@@ -1115,6 +1132,7 @@ private:
 
     // --- インスペクタ / JSON から設定する項目 ---
     float speed_ = 5.0f;                ///< 移動速度（m/秒）
+    float appliedDiveOffset_ = 0.0f;    ///< いまカメラに足している潜航のずらし（m。負で下。OnUpdate が足し外しする）
     std::vector<Waypoint> waypoints_;   ///< レールのウェイポイント列（分岐を含む）
     int currentWaypointIndex_ = 0;      ///< 現在向かっているウェイポイント index
     bool isMoving_ = true;              ///< 進行中か（Pause / Resume・インスペクタで切り替わる）

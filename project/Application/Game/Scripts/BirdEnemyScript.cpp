@@ -9,6 +9,7 @@
 #include "Common/Log/Log.h"
 #include "Scene.h"
 #include "Game/Framework/PlayerMotionTracker.h"
+#include "Game/Framework/PlayerActions.h"
 #include "Game/Framework/StateMachine.h"
 #include <algorithm>
 #include <array>
@@ -360,6 +361,7 @@ protected:
   void OnCreate() override {
     direction_ = BirdDetail::Normalize(direction_);
     elapsed_ = 0.0f;
+    bombSerial_ = PlayerActions::BombSerial(); // これより後に大墨を撃たれたら消える
     if (auto *tr = GetComponent<TransformComponent>()) {
       baseScale_ = tr->scale;
       ApplyOrientation(*tr);
@@ -376,6 +378,14 @@ protected:
 
     elapsed_ += dt;
     if (elapsed_ >= lifetime_) { Finish(); return; }
+
+    // 自機の大墨に飲まれた：羽根を散らして消える
+    if (PlayerActions::BombSerial() != bombSerial_) {
+      BirdDetail::SpawnFeatherPuff(scene, GetSceneContext(), tr->position, 4,
+                                   (std::max)(baseScale_.x, 0.05f) * 0.8f, {0.2f, 0.2f, 0.22f, 0.9f});
+      Finish();
+      return;
+    }
 
     // 自機（カメラ）を取得する。キャッシュが無効になったときだけ探し直す
     std::shared_ptr<Entity> cam = target_.lock();
@@ -416,6 +426,8 @@ protected:
       if (SegmentPointDistSq(from, to, btr->position) > shootRadius_ * shootRadius_) continue;
       e->SetActive(false); // 自機の弾はプール運用（再利用時に reused で初期化される）
       if (cam) cam->SetTag("score_add", cam->GetTagInt("score_add", 0) + 1);
+      // 弾き返し：撃った鳥へ自機が墨弾を返す（RailShooterController が受け取る）
+      if (Entity *self = GetEntity()) PlayerActions::PushDeflect(tr->position, PlayerActions::GetOwner(*self));
       BirdDetail::SpawnFeatherPuff(scene, GetSceneContext(), tr->position, 4,
                                    (std::max)(baseScale_.x, 0.05f) * 0.8f, {0.95f, 0.95f, 0.92f, 0.9f});
       Finish();
@@ -467,6 +479,7 @@ private:
   float spinSpeed_ = 14.0f;   ///< 軸まわりの回転 (rad/s)
   float waterY_ = 0.0f;       ///< これより下へ行ったら消える（水面）
   RC::Vector3 direction_ = {0.0f, 0.0f, 1.0f}; ///< 進行方向（OnCreate で正規化する）
+  uint32_t bombSerial_ = 0;   ///< 生まれたときの大墨の通し番号（変わったら消える）
 
   std::weak_ptr<Entity> target_;
   RC::Vector3 baseScale_ = {0.1f, 0.03f, 0.45f};
@@ -1221,6 +1234,7 @@ private:
       // 羽根エンティティを生成し、FeatherScript へ速度・ダメージ・水面高さ・向きを pendingData で渡す
       auto f = scene->CreateEntity("Feather");
       if (!f) continue;
+      if (Entity *me = GetEntity()) PlayerActions::SetOwner(*f, me->Guid()); // 弾き返しの返し先
       auto &ftr = f->AddComponent<TransformComponent>();
       ftr.position = spawn;
       ftr.scale = {0.11f * fs, 0.03f * fs, 0.5f * fs};

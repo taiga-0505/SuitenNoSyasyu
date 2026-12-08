@@ -10,6 +10,7 @@
 #include "Scene.h"
 #include "RenderCommon.h"
 #include "Game/Framework/EntityPool.h"
+#include "Game/Framework/PlayerActions.h"
 #include "Game/Framework/StateMachine.h"
 
 #include <algorithm>
@@ -574,6 +575,8 @@ private:
         shell->SetTag("bullet_type", SanitizeBulletType(bulletType_));
         // 砲弾は自機の弾で撃ち落とせる（判定は WaterBullet 側）。半径は 100 倍の整数
         shell->SetTag("shootable", 1);
+        // 弾き返しの返し先（撃ち落とされたら自機がこの船へ墨弾を返す）
+        if (Entity* me = GetEntity()) PlayerActions::SetOwner(*shell, me->Guid());
         shell->SetTag("shoot_radius", static_cast<int>(shellShootRadius_ * 100.0f));
 
         if (isNew) {

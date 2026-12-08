@@ -9,6 +9,7 @@
 #include "Common/Log/Log.h"
 #include "Scene.h"
 #include "Game/Framework/PlayerMotionTracker.h"
+#include "Game/Framework/PlayerActions.h"
 #include "Game/Framework/StateMachine.h"
 #include <algorithm>
 #include <cmath>
@@ -434,6 +435,7 @@ protected:
     else direction_ = {0.0f, 0.0f, 1.0f};
     elapsed_ = 0.0f;
     if (auto *tr = GetComponent<TransformComponent>()) baseScale_ = tr->scale;
+    bombSerial_ = PlayerActions::BombSerial(); // これより後に大墨を撃たれたら消える
   }
 
   /// @brief 自機へゆるく追尾しながら進み、命中と自機の弾による撃ち落としを判定する
@@ -446,6 +448,14 @@ protected:
 
     elapsed_ += dt;
     if (elapsed_ >= lifetime_) { Finish(); return; }
+
+    // 自機の大墨に飲まれた：墨を散らして消える
+    if (PlayerActions::BombSerial() != bombSerial_) {
+      OctopusDetail::SpawnInkBurst(scene, GetSceneContext(), tr->position, direction_,
+                                   (std::max)(baseScale_.x, 0.2f));
+      Finish();
+      return;
+    }
 
     // 自機（カメラ）を取得する。キャッシュが無効になったときだけ探し直す
     std::shared_ptr<Entity> cam = target_.lock();
@@ -514,6 +524,8 @@ protected:
         e->SetActive(false);
         if (cam) cam->SetTag("score_add", cam->GetTagInt("score_add", 0) + 1);
         Log::Print("[InkBlobScript] Shot down.");
+        // 弾き返し：撃ったタコへ自機が墨弾を返す（RailShooterController が受け取る）
+        if (Entity *self = GetEntity()) PlayerActions::PushDeflect(tr->position, PlayerActions::GetOwner(*self));
         OctopusDetail::SpawnInkBurst(scene, GetSceneContext(), tr->position, direction_,
                                      (std::max)(baseScale_.x, 0.2f));
         Finish();
@@ -542,6 +554,7 @@ private:
   RC::Vector3 baseScale_ = {1.0f, 1.0f, 1.0f};
   float elapsed_ = 0.0f;
   bool done_ = false;
+  uint32_t bombSerial_ = 0; ///< 生まれたときの大墨の通し番号（変わったら消える）
 };
 
 REGISTER_SCRIPT(InkBlobScript)
@@ -851,6 +864,7 @@ private:
     // 墨玉エンティティを生成し、InkBlobScript へ速度・追尾・墨の強さ・ダメージ・向きを pendingData で渡す
     auto blob = scene->CreateEntity("InkBlob");
     if (!blob) return;
+    if (Entity *me = GetEntity()) PlayerActions::SetOwner(*blob, me->Guid()); // 弾き返しの返し先
     auto &btr = blob->AddComponent<TransformComponent>();
     btr.position = {tr->position.x + dir.x * mouth, tr->position.y + dir.y * mouth, tr->position.z + dir.z * mouth};
     btr.scale = {inkBlobScale_, inkBlobScale_, inkBlobScale_};
