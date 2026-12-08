@@ -35,6 +35,7 @@
 #include "Game/Framework/EntityPool.h"
 #include "Game/Framework/StateMachine.h"
 #include "Game/Framework/PlayerActions.h"
+#include "Game/Framework/PlayerHud.h"
 #include <algorithm>
 #include <cstddef>
 #include <memory>
@@ -504,6 +505,7 @@ private:
     static constexpr float kDesignW = 1280.0f;
     static constexpr float kDesignH = 720.0f;
     static constexpr float kScorePx = 30.0f;     ///< スコアの文字サイズ（1280x720 基準）
+    static constexpr float kBombLabelScale = 0.55f; ///< 墨ゲージの上の「大墨 Q」の大きさ（スコアの文字に対する倍率）
     static constexpr float kGameOverPx = 72.0f;  ///< GAME OVER の文字サイズ（1280x720 基準）
     std::string hudFontPath = "Resources/fonts/Kiwi_Maru/KiwiMaru-Medium.ttf";
     int scoreFont_ = -1;
@@ -708,6 +710,7 @@ private:
 
     /// @brief 墨隠れを出す（無敵を始め、黒いバリアを張り、足もとの水面に墨を落とす）
     void StartInkCloak() {
+        BumpStat("stat_cloak");
         cloakTimer_ = cloakDuration;
         cloakElapsed_ = 0.0f;
         cloakCooldownTimer_ = cloakCooldown;
@@ -772,6 +775,7 @@ private:
         if (justThisCloak_ || cloakElapsed_ > cloakJustWindow) return;
         justThisCloak_ = true;
         ++justCount_;
+        BumpStat("stat_just");
         score += justScoreBonus;
         counterTimer_ = counterDuration;
         justFxTimer_ = kJustFxDuration;
@@ -783,6 +787,13 @@ private:
         // 着水と同じスピードブラーを短く掛けて「すり抜けた」感じを出す
         KickRadialBlur(1.0f);
         Log::Print("[RailShooterController] just ink cloak");
+    }
+
+    /// @brief 行動の回数を自分のタグに 1 足す（チュートリアル（TutorialScript）が見て、できたかを判定する）
+    /// @param key タグ名（stat_shots / stat_weapon_switch / stat_cloak / stat_just / stat_dive /
+    ///            stat_lock_volley / stat_deflect / stat_bomb）
+    void BumpStat(const char* key) {
+        if (Entity* self = GetEntity()) self->SetTag(key, self->GetTagInt(key, 0) + 1);
     }
 
     /// @brief スピードブラーを短く掛ける（直前回避・大墨・八腕ロックオンで共通）
@@ -950,6 +961,7 @@ private:
         currentRecoil = recoilMax * 1.5f;
         currentCameraShake = (std::max)(currentCameraShake, shakeMax * 1.2f);
         if (n >= kMaxLocks) KickRadialBlur(0.6f); // 8 本の腕を全部使い切ったときだけ一押し
+        BumpStat("stat_lock_volley");
     }
 
     // ------------------------------------------------------------------------
@@ -991,6 +1003,7 @@ private:
                               deflectDamageBonus + ((counterTimer_ > 0.0f) ? counterDamageBonus : 0),
                               target->Guid(), 4.0f, kHomingBulletColor);
             ++deflectCount_;
+            BumpStat("stat_deflect");
             AddActionScore(deflectScore);
             AddInkGauge(gaugeOnDeflect);
             any = true;
@@ -1014,6 +1027,7 @@ private:
         if (!scene || bombShellFlying_) return;
         inkGauge_ = 0.0f;
         bombInvincibleTimer_ = bombShellFuse + bombInvincible;
+        BumpStat("stat_bomb");
 
         RC::Vector3 camPos{}, right{}, up{}, fwd{};
         CameraBasis(camPos, right, up, fwd);
@@ -1255,6 +1269,7 @@ private:
         if (!tr) return;
         diveTimer_ = 0.0f;
         diveCooldownTimer_ = diveCooldown;
+        BumpStat("stat_dive");
         diveDodged_ = false;
         // 今の高さから、水面の diveDepth 下まで下げる量を決める
         diveAmplitude_ = (std::max)(0.5f, tr->position.y - waterHeight + diveDepth);
@@ -1533,6 +1548,11 @@ protected:
 
             const bool canAct = !introPlaying && !clearChart && !IsDead() && !railFinished_;
             if (canAct) AddInkGauge(gaugePassiveRate * deltaTime); // 何もしなくてもゆっくり溜まる
+            // チュートリアルが大墨を教えるときにゲージを満タンにする（読んだらタグは消す）
+            if (Entity* self = GetEntity(); self && self->GetTagInt("tutorial_fill_gauge", 0) == 1) {
+                self->ClearTag("tutorial_fill_gauge");
+                inkGauge_ = kInkGaugeMax;
+            }
 
             // 大墨：ゲージが満タンのときだけ（大玉は決着後も飛び切って弾ける）
             if (canAct && inkGauge_ >= kInkGaugeMax && GameInput::Triggered(GameInput::kInkBomb)) {
@@ -1714,14 +1734,20 @@ protected:
         // 既定はホイール奥 / LB と ホイール手前 / RB。キー設定で変えられる
         if (GameInput::Triggered(GameInput::kWeaponPrev)) {
             weapons_.SelectPrevious();
+            BumpStat("stat_weapon_switch");
         }
         if (GameInput::Triggered(GameInput::kWeaponNext)) {
             weapons_.SelectNext();
+            BumpStat("stat_weapon_switch");
         }
         // 見せ用デモ（EffectsShowcaseDemo）が武器を指定しているときはそれを持つ（1:通常 / 2:拡散 / 3:重い弾）
         if (GetEntity()) {
             const int demoWeapon = GetEntity()->GetTagInt("demo_weapon", 0);
             if (demoWeapon >= 1) weapons_.Select(static_cast<std::size_t>(demoWeapon - 1));
+            // いま持っている武器の番号を公開する（チュートリアルが HUD のその印を光らせる）
+            for (std::size_t i = 0; i < weapons_.Count(); ++i) {
+                if (weapons_.IsSelected(i)) GetEntity()->SetTag("hud_weapon_index", static_cast<int>(i));
+            }
         }
 
         // === 視点操作（画面中央固定エイム） ===
@@ -1847,6 +1873,7 @@ protected:
                 currentCooldown = weapons_.Current().Cooldown(fireCooldown);
                 if (counterTimer_ > 0.0f) currentCooldown *= counterFireRateScale; // 反撃中は速く撃てる
                 FireBullet();
+                BumpStat("stat_shots");
             }
         }
 
@@ -2091,19 +2118,20 @@ protected:
         }
 
         // 武器表示（左下に Normal / Spread / Heavy の 3 マス。選択中だけ濃く表示。色は武器が持つ）
-        float wX = 20.0f; float wY = screenH - 80.0f;
+        // 置き場所は PlayerHud（チュートリアルも同じ場所を指し示す）
         for (std::size_t i = 0; i < weapons_.Count(); ++i) {
-            const float x0 = wX + 25.0f * static_cast<float>(i);
+            const PlayerHud::Rect r = PlayerHud::WeaponSlot(static_cast<int>(i), screenH);
             const float alpha = weapons_.IsSelected(i) ? 0.9f : 0.3f;
-            RC::DrawBox({x0, wY}, {x0 + 20.0f, wY + 20.0f}, weapons_.At(i).HudColor(alpha));
+            RC::DrawBox({r.x0, r.y0}, {r.x1, r.y1}, weapons_.At(i).HudColor(alpha));
         }
 
         // 墨隠れのゲージ（武器表示の右。溜まると明るい紫になり、使えることが分かる）
         {
-            const float gX = wX + 25.0f * static_cast<float>(weapons_.Count()) + 10.0f;
-            const float gW = 90.0f;
-            const float gY = wY + 6.0f;
-            const float gH = 8.0f;
+            const PlayerHud::Rect cg = PlayerHud::CloakGauge(static_cast<int>(weapons_.Count()), screenH);
+            const float gX = cg.x0;
+            const float gW = cg.x1 - cg.x0;
+            const float gY = cg.y0;
+            const float gH = cg.y1 - cg.y0;
             const float ready = (cloakCooldown > 0.0f)
                 ? RC::Clamp(1.0f - cloakCooldownTimer_ / cloakCooldown, 0.0f, 1.0f) : 1.0f;
             const RC::Vector4 fill = (ready >= 1.0f) ? RC::Vector4{ 0.72f, 0.45f, 1.0f, 0.95f }
@@ -2125,10 +2153,11 @@ protected:
 
         // === プレイヤーの HP ゲージ ===
         // 武器表示の下。元のゲージより長く・太くして読みやすくする
-        const float barX = 20.0f;
-        const float barW = 300.0f;
-        const float barH = 16.0f;
-        const float barY = screenH - 20.0f - barH - 14.0f; // 下端から 34px（武器表示と 10px 空ける）
+        const PlayerHud::Rect hpRect = PlayerHud::HpBar(screenH);
+        const float barX = hpRect.x0;
+        const float barW = hpRect.x1 - hpRect.x0;
+        const float barH = hpRect.y1 - hpRect.y0;
+        const float barY = hpRect.y0;
 
         // 無敵中は 0.1 秒ごとに表示／非表示を切り替えて点滅させる
         bool drawPlayerUI = true;
@@ -2153,8 +2182,9 @@ protected:
 
         // === 墨ゲージ（HP ゲージの右）。満タンになると金色に脈打つ ===
         {
-            const float gX = barX + barW + 16.0f;
-            const float gW = 180.0f;
+            const PlayerHud::Rect ig = PlayerHud::InkGauge(screenH);
+            const float gX = ig.x0;
+            const float gW = ig.x1 - ig.x0;
             const float ratio = RC::Clamp(inkGauge_ / kInkGaugeMax, 0.0f, 1.0f);
             const bool full = (ratio >= 1.0f);
             const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(Chaso::Time::Get().GameTime()) * 8.0f);
@@ -2281,14 +2311,18 @@ protected:
             layout.DrawShadowedText(scoreFont_, buf, kDesignW * 0.5f, kDesignH * 0.5f + 70.0f,
                                     { 0.85f, 0.55f, 1.0f, 1.0f }, TextAlign::Center);
         }
-        // 墨ゲージが満タンなら大墨のボタンを出す（墨ゲージの上）
-        // ゲージは OnRender が画面のピクセルで描いている（左 336px・下から 50px）ので、基準座標へ直して合わせる
-        if (inkGauge_ >= kInkGaugeMax && layout.s > 0.0f) {
+        // 墨ゲージが満タンなら大墨のボタンを小さく出す（墨ゲージのすぐ上。ゲージに重ねない）
+        // ゲージは OnRender が画面のピクセルで描いている（PlayerHud::InkGauge）ので、ここもピクセルで合わせる
+        if (inkGauge_ >= kInkGaugeMax && scoreFont_ >= 0) {
             const float screenH = kDesignH * layout.s + layout.oy * 2.0f;
-            const float x = (336.0f - layout.ox) / layout.s;
-            const float y = (screenH - 50.0f - layout.oy) / layout.s - 34.0f;
-            const std::string key = GameInput::BindingsText(GameInput::kInkBomb, true);
-            layout.DrawShadowedText(scoreFont_, "大墨  " + key, x, y, { 1.0f, 0.85f, 0.4f, 1.0f }, TextAlign::Left);
+            const PlayerHud::Rect ig = PlayerHud::InkGauge(screenH);
+            const float scale = layout.fs * kBombLabelScale;
+            const float lineH = RC::GetFontLineHeight(scoreFont_, scale);
+            const float x = ig.x0;
+            const float y = ig.y0 - lineH - 6.0f;
+            const std::string text = "大墨  " + GameInput::BindingsText(GameInput::kInkBomb, true);
+            RC::DrawString(scoreFont_, text, { x + 1.5f, y + 1.5f }, { 0.0f, 0.02f, 0.05f, 0.6f }, scale, TextAlign::Left);
+            RC::DrawString(scoreFont_, text, { x, y }, { 1.0f, 0.85f, 0.4f, 1.0f }, scale, TextAlign::Left);
         }
         if (counterTimer_ > 0.0f) {
             char buf[32];

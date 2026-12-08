@@ -227,6 +227,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="..\Application\Game\Scripts\TreasureChestScript.cpp" />
     <ClCompile Include="..\Application\Game\Scripts\WaveManagerScript.cpp" />
     <ClCompile Include="..\Application\Game\Scripts\WaveSpawnerScript.cpp" />
+    <ClCompile Include="..\Application\Game\Scripts\TutorialScript.cpp" />
     <ClCompile Include="..\Chaso\Game\Scene\Fade\Fade.cpp" />
     <ClCompile Include="..\Chaso\Game\Scene\Scene.cpp" />
     <ClCompile Include="..\Chaso\Game\Scene\SceneManager.cpp" />
@@ -264,6 +265,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="..\Application\Game\Framework\GameInput.h" />
     <ClInclude Include="..\Application\Game\Framework\InkScreenFx.h" />
     <ClInclude Include="..\Application\Game\Framework\PlayerActions.h" />
+    <ClInclude Include="..\Application\Game\Framework\PlayerHud.h" />
     <ClInclude Include="..\Application\Game\Framework\DeathScreenFx.h" />
     <ClInclude Include="..\Application\Game\Framework\ClearChartFx.h" />
     <ClInclude Include="..\Application\Game\Framework\ClearRunDemo.h" />

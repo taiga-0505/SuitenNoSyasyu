@@ -4971,6 +4971,55 @@
     },
     {
       "active": true,
+      "components": [
+        {
+          "data": {
+            "scriptDataList": [
+              {
+                "enabled": true,
+                "fontPath": "Resources/fonts/Kiwi_Maru/KiwiMaru-Medium.ttf"
+              }
+            ],
+            "scriptTypeName": "TutorialScript",
+            "scriptTypeNames": [
+              "TutorialScript"
+            ]
+          },
+          "enabled": true,
+          "type": "NativeScriptComponent"
+        },
+        {
+          "data": {
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "enabled": true,
+          "type": "TransformComponent"
+        }
+      ],
+      "guid": 1641765782534556063,
+      "isFolder": false,
+      "locked": false,
+      "name": "Tutorial",
+      "parentGuid": 0,
+      "tags": {},
+      "visible": true
+    },
+    {
+      "active": true,
       "guid": 1199939843941423035,
       "isFolder": true,
       "locked": false,
