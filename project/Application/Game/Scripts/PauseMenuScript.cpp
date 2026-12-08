@@ -1808,6 +1808,7 @@ PauseMenuScript::HowToPlayPageState::HowToPlayPageState() {
   rows_.push_back(std::make_unique<InfoRow>("照準", "マウス", "右スティック", true));
   rows_.push_back(std::make_unique<InfoRow>("射撃", GameInput::kFire));
   rows_.push_back(std::make_unique<InfoRow>("武器の切り替え", GameInput::kWeaponPrev, GameInput::kWeaponNext));
+  rows_.push_back(std::make_unique<InfoRow>("墨隠れ（回避）", GameInput::kInkCloak));
   rows_.push_back(std::make_unique<InfoRow>("ポーズ", GameInput::kPause));
   rows_.push_back(std::make_unique<InfoRow>("決定", GameInput::kConfirm));
   rows_.push_back(std::make_unique<InfoRow>("戻る", GameInput::kBack));

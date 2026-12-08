@@ -347,6 +347,37 @@ private:
     static constexpr float kHitStopScale = 0.02f;
     int score = 0;
 
+    // --- 墨隠れ（回避） ---
+    // 一人称なのでカメラは動かさず、墨を吐いてその場に隠れる。出している間は被弾も墨も受けない。
+    // 出した直後（cloakJustWindow 以内）に攻撃が来ていたら「直前回避」：スローになり、
+    // しばらく反撃ボーナス（弾のダメージ増し・連射速度アップ・スコア 2 倍）が付き、再使用待ちも戻る。
+    float cloakDuration = 0.45f;       ///< 隠れている（無敵の）長さ（ゲーム時間の秒）
+    float cloakJustWindow = 0.15f;     ///< 出してからこの秒数以内に攻撃を受けたら直前回避
+    float cloakCooldown = 1.2f;        ///< 出してから次に出せるまで（ゲーム時間の秒）
+    float justSlowScale = 0.25f;       ///< 直前回避のスローの倍率
+    float justSlowSeconds = 0.9f;      ///< 直前回避のスローの長さ（実時間の秒）
+    float justSlowRecover = 0.35f;     ///< スローの終わりの何秒で等速へ戻すか（実時間の秒）
+    float counterDuration = 2.5f;      ///< 直前回避のあと反撃ボーナスが続く長さ（実時間の秒）
+    int counterDamageBonus = 1;        ///< 反撃中の弾 1 発あたりの追加ダメージ
+    float counterFireRateScale = 0.5f; ///< 反撃中の連射間隔の倍率（0.5 で 2 倍速）
+    int counterScoreMultiplier = 2;    ///< 反撃中に入るスコアの倍率
+    int justScoreBonus = 300;          ///< 直前回避そのもののスコア
+    // 墨隠れの見た目（黒いバリア：画面全体に黒紫の膜と六角形の網目。ポストエフェクト InkBarrier）
+    float barrierStrength = 0.9f;      ///< バリアの濃さ（ポストエフェクト InkBarrier に渡す倍率）
+    bool barrierActive_ = false;       ///< InkBarrier を自分で積んでいるか（外すとき用）
+
+    float cloakTimer_ = 0.0f;          ///< 隠れている残り時間（> 0 の間は無敵）
+    float cloakElapsed_ = 0.0f;        ///< 出してからの経過時間（直前回避の判定用）
+    float cloakCooldownTimer_ = 0.0f;  ///< 次に出せるまでの残り時間
+    bool justThisCloak_ = false;       ///< この墨隠れで直前回避をもう決めたか（1 回の墨隠れで 1 回まで）
+    float counterTimer_ = 0.0f;        ///< 反撃ボーナスの残り時間（実時間）
+    float barrierReleaseTimer_ = 0.0f; ///< バリアが解けて外へ広がり消えるまでの残り時間（実時間）
+    float justFxTimer_ = 0.0f;         ///< 直前回避の演出（輪・文字）の残り時間（実時間）
+    static constexpr float kBarrierFormTime = 0.15f;       ///< バリアの網目が中央から画面の外まで広がる時間（ゲーム時間の秒）
+    static constexpr float kBarrierReleaseDuration = 0.25f; ///< バリアが解けて消えるまで（実時間の秒）
+    static constexpr float kJustFxDuration = 0.8f;  ///< 直前回避の輪・文字が消えるまで（実時間の秒）
+    int justCount_ = 0;                ///< このステージで直前回避を決めた回数（Inspector 表示用）
+
     /// @brief 武器（Strategy）。ホイール / LB・RB で切り替える
     WeaponSelector weapons_;
 
@@ -594,6 +625,77 @@ private:
         }
     }
 
+    /// @brief 墨隠れを出す（無敵を始め、黒いバリアを張り、足もとの水面に墨を落とす）
+    void StartInkCloak() {
+        cloakTimer_ = cloakDuration;
+        cloakElapsed_ = 0.0f;
+        cloakCooldownTimer_ = cloakCooldown;
+        justThisCloak_ = false;
+        barrierReleaseTimer_ = 0.0f;
+        // 吐いた反動で軽く揺らす（射撃と同じくらい）
+        currentCameraShake = (std::max)(currentCameraShake, shakeMax);
+
+        // 水上にいるときは足もとの水面に墨を広げ、吐いた勢いで波紋も立てる（一人称でも下を見れば分かる）
+        if (!IsUnderwater()) {
+            if (auto* tr = GetComponent<TransformComponent>()) {
+                RC::AddInkSourceAtWorld(tr->position.x, tr->position.z, 0.05f, 1.6f);
+                RC::AddWaveSourceAtWorld(tr->position.x, tr->position.z, 0.03f, -0.3f);
+            }
+        }
+    }
+
+    /// @brief 墨のバリア（ポストエフェクト InkBarrier）を今の墨隠れの状態に合わせて積む・外す（毎フレーム）
+    /// @param pp 反映先の PostProcess（nullptr なら何もしない）
+    /// @details 張る瞬間は網目が中央から画面の外へ広がり（kBarrierFormTime）、
+    ///          隠れ終わったら kBarrierReleaseDuration かけて薄れて消える。直前回避の間は網目が金色になる。
+    void UpdateInkBarrierFx(PostProcess* pp) {
+        if (!pp) return;
+        float strength = 0.0f;
+        float front = 2.0f; // 2 = 画面全体に広がりきっている
+        if (cloakTimer_ > 0.0f) {
+            const float f = RC::Clamp(cloakElapsed_ / kBarrierFormTime, 0.0f, 1.0f);
+            const float ease = 1.0f - (1.0f - f) * (1.0f - f);
+            strength = 0.6f + 0.4f * ease;
+            front = (f < 1.0f) ? 1.35f * ease : 2.0f;
+        } else if (barrierReleaseTimer_ > 0.0f) {
+            const float p = 1.0f - RC::Clamp(barrierReleaseTimer_ / kBarrierReleaseDuration, 0.0f, 1.0f);
+            strength = (1.0f - p) * (1.0f - p);
+        }
+        const float just = (justFxTimer_ > 0.0f)
+            ? RC::Clamp(justFxTimer_ / kJustFxDuration * 2.0f, 0.0f, 1.0f) : 0.0f;
+
+        if (strength > 0.0f) {
+            if (!pp->HasEffect(PostEffectType::InkBarrier)) pp->AddEffect(PostEffectType::InkBarrier);
+            pp->SetInkBarrier(strength * barrierStrength, front, just);
+            barrierActive_ = true;
+        } else if (barrierActive_) {
+            pp->SetInkBarrier(0.0f, 2.0f, 0.0f);
+            pp->RemoveEffect(PostEffectType::InkBarrier);
+            barrierActive_ = false;
+        }
+    }
+
+    /// @brief 墨隠れ中に攻撃（弾・墨）を受けた。出した直後なら直前回避にする
+    /// @details AliveState::TakeDamage と墨の受け取り（pending_ink）から呼ぶ。どちらも無効にしたうえで呼ぶ。
+    void OnAttackWhileCloaked() {
+        if (justThisCloak_ || cloakElapsed_ > cloakJustWindow) return;
+        justThisCloak_ = true;
+        ++justCount_;
+        score += justScoreBonus;
+        counterTimer_ = counterDuration;
+        justFxTimer_ = kJustFxDuration;
+        // 決めたらすぐ次を出せるようにする（攻めの回避を続けられる）
+        cloakCooldownTimer_ = 0.0f;
+        Chaso::Time::Get().SlowMotion(justSlowScale, justSlowSeconds, justSlowRecover);
+        // 着水と同じスピードブラーを短く掛けて「すり抜けた」感じを出す
+        if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+            postProcess->AddEffect(PostEffectType::RadialBlur);
+            radialBlurTimer = radialBlurDuration;
+            postProcess->SetRadialBlurWidth(radialBlurMaxWidth);
+        }
+        Log::Print("[RailShooterController] just ink cloak");
+    }
+
     /// @brief 今の画面サイズから HUD の配置（1280x720 基準のレターボックス）を求める
     /// @return HUD の配置
     HudLayout MakeHudLayout() const {
@@ -795,6 +897,30 @@ protected:
             invincibleTimer -= deltaTime;
         }
 
+        // === 墨隠れ（回避） ===
+        // 被弾（pending_damage）を拾うより前に受け付ける。後にすると、押したフレームに届いた弾が当たってしまう
+        {
+            const float realDt = Chaso::Time::Get().UnscaledDeltaTime();
+            if (cloakTimer_ > 0.0f) {
+                cloakTimer_ -= deltaTime;
+                cloakElapsed_ += deltaTime;
+                // 隠れ終わった瞬間：バリアを外へ広げながら解く
+                if (cloakTimer_ <= 0.0f) barrierReleaseTimer_ = kBarrierReleaseDuration;
+            }
+            if (barrierReleaseTimer_ > 0.0f) barrierReleaseTimer_ -= realDt;
+            if (cloakCooldownTimer_ > 0.0f) cloakCooldownTimer_ -= deltaTime;
+            if (counterTimer_ > 0.0f) counterTimer_ -= realDt;
+            if (justFxTimer_ > 0.0f) justFxTimer_ -= realDt;
+
+            const bool clearChart = (GetEntity() && GetEntity()->GetTagInt("clear_chart_playing", 0) == 1);
+            // マウスの割り当て（右クリック）は、エディタでインスペクタを触っているときは無視する
+            const bool cloakPressed = GameInput::Triggered(GameInput::kInkCloak) &&
+                                      (IsMouseForGame(input) || !GameInput::PressedByMouse(GameInput::kInkCloak));
+            if (cloakPressed && !introPlaying && !clearChart && !IsDead() && cloakCooldownTimer_ <= 0.0f) {
+                StartInkCloak();
+            }
+        }
+
         // === 水中判定とトランジション ===
 
         float depth = 0.0f; // 水面からの深さ（m）。水上なら 0
@@ -885,14 +1011,18 @@ protected:
             int scoreAdd = self->GetTagInt("score_add", 0);
             if (scoreAdd > 0) {
                 self->ClearTag("score_add");
-                score += scoreAdd;
+                // 直前回避のあとの反撃中は倍で入る
+                score += (counterTimer_ > 0.0f) ? scoreAdd * counterScoreMultiplier : scoreAdd;
             }
             // タコの墨（強さ×100 の整数。1 フレームに複数当たったら 1 発ずつ貼る）
             // 合算値を 100（=強さ 1.0）ずつに分けて AddHit し、墨を受けたらカメラも揺らす
             int inkHit = self->GetTagInt("pending_ink", 0);
             if (inkHit > 0) {
                 self->ClearTag("pending_ink");
-                if (!IsDead()) {
+                if (cloakTimer_ > 0.0f) {
+                    // 墨隠れ中は自分の墨に紛れて、相手の墨は貼り付かない
+                    if (!IsDead()) OnAttackWhileCloaked();
+                } else if (!IsDead()) {
                     while (inkHit > 0) {
                         const int one = (std::min)(inkHit, 100);
                         ink.AddHit(static_cast<float>(one) / 100.0f);
@@ -903,6 +1033,7 @@ protected:
             }
         }
         ink.Update(RC::GetRenderContext().GetPostProcess(), deltaTime, IsUnderwater());
+        UpdateInkBarrierFx(RC::GetRenderContext().GetPostProcess());
 
         // 水面の波紋・泡・墨を描ける範囲（一辺 100m）をカメラの前方へ寄せる
         UpdateWaterWindow();
@@ -1069,6 +1200,7 @@ protected:
             // 連射間隔は武器が決める（Heavy は 2 倍）
             if (isFirePressed && currentCooldown <= 0.0f) {
                 currentCooldown = weapons_.Current().Cooldown(fireCooldown);
+                if (counterTimer_ > 0.0f) currentCooldown *= counterFireRateScale; // 反撃中は速く撃てる
                 FireBullet();
             }
         }
@@ -1200,6 +1332,8 @@ protected:
             bullet->SetTag("bullet_lifetime", static_cast<int>(bulletLifetime * 10.0f));
             // 弾種（ダメージ・重力などは WaterBullet が弾種から決める）
             bullet->SetTag("bullet_type", weapon.BulletTypeTag());
+            // 直前回避のあとの反撃中はダメージを足す（プールの再利用で残らないよう、毎回 0 も書く）
+            bullet->SetTag("damage_bonus", (counterTimer_ > 0.0f) ? counterDamageBonus : 0);
 
             // WaterBullet スクリプトを付け（未付与時のみ）、シーン情報を渡す
             auto* nsc = bullet->GetComponent<NativeScriptComponent>();
@@ -1236,6 +1370,11 @@ protected:
         }
         // 墨はポストエフェクトに残るので、シーンを抜けるときに必ず剥がす
         ink.Clear(RC::GetRenderContext().GetPostProcess());
+        // バリアもポストエフェクトに残るので外す
+        if (auto* pp = RC::GetRenderContext().GetPostProcess()) {
+            pp->SetInkBarrier(0.0f, 2.0f, 0.0f);
+            pp->RemoveEffect(PostEffectType::InkBarrier);
+        }
         // 露出のオフセットも PostProcess に残るので戻す（自分で積んだ ColorGrade も外れる）
         waterFlash_.Clear(RC::GetRenderContext().GetPostProcess());
         // 波紋ハイトマップの窓は全シーン共通なので、原点中心（タイトルなどが前提にしている位置）へ戻す
@@ -1254,6 +1393,7 @@ protected:
         // PauseMenu と同じ 1280x720 基準レイアウト（レターボックス分をオフセット）
         const HudLayout layout = MakeHudLayout();
         DrawLifeOverlayText(layout);
+        if (!IsDead()) DrawInkCloakText(layout);
     }
 
     /// @brief レティクル・武器表示・HP ゲージ・敵の頭上 HP バー・ゲームオーバー／クリア／被弾のオーバーレイを 2D 描画する
@@ -1263,8 +1403,10 @@ protected:
         // クリアの海図（ClearAscendScript）が出ているあいだは照準・HP・緑の帯を出さない
         if (GetEntity() && GetEntity()->GetTagInt("clear_chart_playing", 0) == 1) return;
 
-        // Primitive 2D描画を用いてレティクルを描画する
-        RC::DrawCircle(cursorPosition, reticleSize + currentRecoil, reticleColor, kFill, 1.0f);
+        // Primitive 2D描画を用いてレティクルを描画する（直前回避のあとの反撃中は金色）
+        const RC::Vector4 counterColor = { 1.0f, 0.82f, 0.25f, 1.0f };
+        RC::DrawCircle(cursorPosition, reticleSize + currentRecoil,
+                       (counterTimer_ > 0.0f) ? counterColor : reticleColor, kFill, 1.0f);
 
         // 中心点を描画（見やすくするため黒の四角形）
         RC::DrawBox({cursorPosition.x - 2.0f, cursorPosition.y - 2.0f},
@@ -1285,6 +1427,26 @@ protected:
             const float x0 = wX + 25.0f * static_cast<float>(i);
             const float alpha = weapons_.IsSelected(i) ? 0.9f : 0.3f;
             RC::DrawBox({x0, wY}, {x0 + 20.0f, wY + 20.0f}, weapons_.At(i).HudColor(alpha));
+        }
+
+        // 墨隠れのゲージ（武器表示の右。溜まると明るい紫になり、使えることが分かる）
+        {
+            const float gX = wX + 25.0f * static_cast<float>(weapons_.Count()) + 10.0f;
+            const float gW = 90.0f;
+            const float gY = wY + 6.0f;
+            const float gH = 8.0f;
+            const float ready = (cloakCooldown > 0.0f)
+                ? RC::Clamp(1.0f - cloakCooldownTimer_ / cloakCooldown, 0.0f, 1.0f) : 1.0f;
+            const RC::Vector4 fill = (ready >= 1.0f) ? RC::Vector4{ 0.72f, 0.45f, 1.0f, 0.95f }
+                                                     : RC::Vector4{ 0.35f, 0.22f, 0.5f, 0.8f };
+            RC::DrawBox({ gX, gY }, { gX + gW, gY + gH }, { 0.05f, 0.03f, 0.08f, 0.7f });
+            RC::DrawBox({ gX, gY }, { gX + gW * ready, gY + gH }, fill);
+            RC::DrawBox({ gX, gY }, { gX + gW, gY + gH }, { 1.0f, 1.0f, 1.0f, 0.5f }, kWire);
+            // 反撃ボーナスの残り（ゲージの上に金の細い帯）
+            if (counterTimer_ > 0.0f && counterDuration > 0.0f) {
+                const float c = RC::Clamp(counterTimer_ / counterDuration, 0.0f, 1.0f);
+                RC::DrawBox({ gX, gY - 5.0f }, { gX + gW * c, gY - 2.0f }, counterColor);
+            }
         }
 
         // === プレイヤーの HP ゲージ ===
@@ -1372,6 +1534,37 @@ protected:
         // === ゲームオーバー（赤帯）／クリア（緑帯）／被弾直後（無敵残り時間に比例した赤い全画面フラッシュ）のオーバーレイ ===
         // どれを描くかは今の生死の状態が決める
         DrawLifeScreenBand(screenW, screenH);
+
+        DrawInkCloakFx(screenW, screenH);
+    }
+
+    /// @brief 直前回避の広がる輪を描く（バリア本体はポストエフェクト InkBarrier。UpdateInkBarrierFx が動かす）
+    /// @param screenW 画面の幅（ピクセル）
+    /// @param screenH 画面の高さ（ピクセル）
+    void DrawInkCloakFx(float screenW, float screenH) const {
+        if (justFxTimer_ > 0.0f) {
+            // 照準から金の輪が広がる（直前回避が決まった合図）
+            const float p = 1.0f - RC::Clamp(justFxTimer_ / kJustFxDuration, 0.0f, 1.0f);
+            const float r = 30.0f + p * (std::min)(screenW, screenH) * 0.6f;
+            const float alpha = (1.0f - p) * 0.9f;
+            RC::DrawCircle(cursorPosition, r, { 1.0f, 0.85f, 0.35f, alpha }, kWire, 1.0f);
+            RC::DrawCircle(cursorPosition, r * 0.8f, { 0.75f, 0.55f, 1.0f, alpha * 0.7f }, kWire, 1.0f);
+        }
+    }
+
+    /// @brief 直前回避の文字（照準の上に「見切り」）と、反撃中の倍率表示（スコアの下）を描く
+    /// @param layout HUD の配置
+    void DrawInkCloakText(const HudLayout& layout) const {
+        if (justFxTimer_ > 0.0f) {
+            const float p = 1.0f - RC::Clamp(justFxTimer_ / kJustFxDuration, 0.0f, 1.0f);
+            layout.DrawShadowedText(scoreFont_, "墨隠れ　見切り！", kDesignW * 0.5f, kDesignH * 0.5f - 90.0f - p * 20.0f,
+                                    { 1.0f, 0.88f, 0.4f, 1.0f - p * p }, TextAlign::Center);
+        }
+        if (counterTimer_ > 0.0f) {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "反撃　SCORE ×%d", counterScoreMultiplier);
+            layout.DrawShadowedText(scoreFont_, buf, 24.0f, 56.0f, { 1.0f, 0.82f, 0.25f, 1.0f }, TextAlign::Left);
+        }
     }
 
 public:
@@ -1436,6 +1629,28 @@ public:
         ImGui::DragFloat("Damage HitStop (s)", &damageHitStop, 0.01f, 0.0f, 0.5f);
         ImGui::DragFloat("Death HitStop (s)", &deathHitStop, 0.01f, 0.0f, 1.0f);
         ImGui::Text("Score: %d", score);
+
+        ImGui::Separator();
+        ImGui::Text("Ink Cloak (墨隠れ)  just: %d  cloak %.2f  cooldown %.2f  counter %.2f",
+                    justCount_, cloakTimer_, cloakCooldownTimer_, counterTimer_);
+        ImGui::DragFloat("Cloak Duration (s)", &cloakDuration, 0.01f, 0.05f, 2.0f);
+        ImGui::DragFloat("Just Window (s)", &cloakJustWindow, 0.01f, 0.0f, 1.0f);
+        ImGui::DragFloat("Cloak Cooldown (s)", &cloakCooldown, 0.05f, 0.0f, 10.0f);
+        ImGui::DragFloat("Just Slow Scale", &justSlowScale, 0.01f, 0.05f, 1.0f);
+        ImGui::DragFloat("Just Slow (s)", &justSlowSeconds, 0.05f, 0.0f, 3.0f);
+        ImGui::DragFloat("Just Slow Recover (s)", &justSlowRecover, 0.05f, 0.0f, 3.0f);
+        ImGui::DragFloat("Counter Duration (s)", &counterDuration, 0.1f, 0.0f, 10.0f);
+        ImGui::DragInt("Counter Damage Bonus", &counterDamageBonus, 1, 0, 10);
+        ImGui::DragFloat("Counter Fire Rate x", &counterFireRateScale, 0.05f, 0.1f, 1.0f);
+        ImGui::DragInt("Counter Score x", &counterScoreMultiplier, 1, 1, 10);
+        ImGui::DragInt("Just Score Bonus", &justScoreBonus, 10, 0, 5000);
+        ImGui::SliderFloat("Barrier Strength", &barrierStrength, 0.0f, 1.0f);
+        if (ImGui::Button("Test Cloak (墨隠れを出す)")) StartInkCloak();
+        ImGui::SameLine();
+        if (ImGui::Button("Test Just Cloak (直前回避を出す)")) {
+            StartInkCloak();
+            OnAttackWhileCloaked();
+        }
 
         ImGui::Separator();
         ImGui::Text("Underwater Settings");
@@ -1720,6 +1935,11 @@ public:
 
 void RailShooterController::AliveState::TakeDamage(RailShooterController& owner,
                                                    StateMachine<RailShooterController>& machine, int damage) {
+    // 墨隠れ中は当たらない（出した直後なら直前回避になる）
+    if (owner.cloakTimer_ > 0.0f) {
+        owner.OnAttackWhileCloaked();
+        return;
+    }
     if (owner.invincibleTimer > 0.0f) return;
     // 見せ用デモ（ClearRunDemo）の間は被弾しない
     if (owner.GetEntity() && owner.GetEntity()->GetTagInt("demo_invincible", 0) == 1) return;

@@ -865,6 +865,8 @@ private:
 
         // 弾種ごとのダメージ・重力・既定速度（速度タグ指定があればそちらを優先）
         kind_->ApplyStats(damage_, gravity_, baseSpeed, speedTag != 0);
+        // 自機の反撃ボーナス（墨隠れの直前回避のあと。RailShooterController が毎発書く）
+        damage_ += (std::max)(0, self.GetTagInt("damage_bonus", 0));
 
         int lifeTag = self.GetTagInt("bullet_lifetime", 0);
         if (lifeTag > 0) lifetime_ = static_cast<float>(lifeTag) / 10.0f;

@@ -32,6 +32,7 @@ inline constexpr const char *kMoveY = "MoveY";           ///< 移動（前後。
 inline constexpr const char *kFire = "Fire";             ///< 射撃
 inline constexpr const char *kWeaponPrev = "WeaponPrev"; ///< 前の武器
 inline constexpr const char *kWeaponNext = "WeaponNext"; ///< 次の武器
+inline constexpr const char *kInkCloak = "InkCloak";     ///< 墨隠れ（墨を吐いて一瞬だけ無敵になる回避）
 
 /// @brief キーコンフィグ画面に並べるアクション
 struct RebindableAction {
@@ -46,6 +47,7 @@ inline const std::vector<RebindableAction> &Rebindable() {
       {kFire, "射撃", true},
       {kWeaponPrev, "前の武器", true},
       {kWeaponNext, "次の武器", true},
+      {kInkCloak, "墨隠れ", true},
       {kPause, "ポーズ", false},
       {kConfirm, "決定", false},
       {kBack, "戻る", false},
@@ -69,6 +71,7 @@ inline void DefineDefaults() {
   in.Define(kFire, {"Mouse:Left", "Pad:RT"});
   in.Define(kWeaponPrev, {"Mouse:WheelUp", "Pad:LB"});
   in.Define(kWeaponNext, {"Mouse:WheelDown", "Pad:RB"});
+  in.Define(kInkCloak, {"Mouse:Right", "Key:LSHIFT", "Pad:LT"});
 }
 
 /// @brief アクションを読む窓口（Chaso::InputActions::Get() の短縮）
