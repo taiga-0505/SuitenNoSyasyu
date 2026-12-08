@@ -43,6 +43,7 @@ const char* ToString(PostEffectType type) {
   case PostEffectType::InkOverlay:  return "InkOverlay";
   case PostEffectType::VisionBleed: return "VisionBleed";
   case PostEffectType::Tonemap:   return "Tonemap";
+  case PostEffectType::InkBarrier: return "InkBarrier";
   case PostEffectType::None:      return "None";
   default:                        return "Unknown";
   }
@@ -140,6 +141,9 @@ void PostProcess::Initialize(Dx12Core *dxCore,
 
   pipelineVisionBleed_ = pipelineManager_->Get("visionbleed.none");
   assert(pipelineVisionBleed_ && "Failed to get visionbleed pipeline");
+
+  pipelineInkBarrier_ = pipelineManager_->Get("inkbarrier.none");
+  assert(pipelineInkBarrier_ && "Failed to get inkbarrier pipeline");
 
   // HDR 用（HDR でないときは使わない）
   pipelineTonemap_ = pipelineManager_->Get("tonemap.none");
@@ -1336,6 +1340,16 @@ void PostProcess::SetVisionBleed(float bleed, float ghost, float pigment) {
 }
 
 // ============================================================================
+// InkBarrier パラメータ
+// ============================================================================
+
+void PostProcess::SetInkBarrier(float strength, float front, float just) {
+  inkBarrierStrength_ = std::clamp(strength, 0.0f, 1.0f);
+  inkBarrierFront_ = std::clamp(front, 0.0f, 2.0f);
+  inkBarrierJust_ = std::clamp(just, 0.0f, 1.0f);
+}
+
+// ============================================================================
 void PostProcess::InitDissolveNoiseTextures() {
   if (dissolveNoiseInitialized_) return;
   dissolveNoiseInitialized_ = true;
@@ -1480,6 +1494,8 @@ GraphicsPipeline *PostProcess::GetPipelineForEffect(PostEffectType type) {
     return pipelineInkOverlay_;
   case PostEffectType::VisionBleed:
     return pipelineVisionBleed_;
+  case PostEffectType::InkBarrier:
+    return pipelineInkBarrier_;
   case PostEffectType::Tonemap:
     return pipelineTonemap_;
   case PostEffectType::None:
@@ -1650,6 +1666,11 @@ void PostProcess::DrawSinglePass(ID3D12GraphicsCommandList *cmdList,
     constants.param1 = *(uint32_t *)&visionGhost_;
     constants.param2 = *(uint32_t *)&visionPigment_;
     constants.param3 = *(uint32_t *)&randomTime_; // 境界のうねり・色ムラの時間
+  } else if (effectType == PostEffectType::InkBarrier) {
+    constants.param0 = *(uint32_t *)&inkBarrierStrength_;
+    constants.param1 = *(uint32_t *)&inkBarrierFront_;
+    constants.param2 = *(uint32_t *)&inkBarrierJust_;
+    constants.param3 = *(uint32_t *)&randomTime_; // 網目の明滅・走査の帯の時間
   }
 
   cmdList->SetGraphicsRoot32BitConstants(1, 4, &constants, 0);

@@ -1607,6 +1607,21 @@ void PipelineManager::RegisterDefaultPipelines() {
                     InputLayoutType::None, opt);
   }
 
+  // inkbarrier：墨のバリアを内側から見た画面（黒紫の膜と六角形の網目。b0 に strength / front / just / time）
+  {
+    GPipelineOptions opt{};
+    opt.rootType = RootSignatureType::PostProcess;
+    opt.enableDepth = false;
+    opt.enableDepthWrite = false;
+    opt.enableAlphaBlend = false;
+    opt.cull = D3D12_CULL_MODE_NONE;
+
+    CreateFromFiles("inkbarrier.none",
+                    fullscreenVs,
+                    L"Resources/Shader/InkBarrier/InkBarrier.PS.hlsl",
+                    InputLayoutType::None, opt);
+  }
+
   // ====================
   // コンピュートシェーダー
   // ====================

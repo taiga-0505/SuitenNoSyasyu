@@ -40,6 +40,7 @@ enum class PostEffectType {
   InkOverlay,   ///< タコの墨がレンズに貼り付いて視界を塞ぐ（手続き型。テクスチャ不要）
   VisionBleed,  ///< 意識が遠のく視界（周辺から水彩のように滲むぼかし・色のにじみと二重像。手続き型）
   Tonemap,      ///< HDR の明るさを 0〜1 へ収める（HDR のときに PostProcess が自動で差し込む。AddEffect しない）
+  InkBarrier,   ///< 墨のバリアを内側から見た画面（黒紫の膜と六角形の網目。手続き型）
 };
 
 /// @enum TonemapOperator
@@ -583,6 +584,17 @@ public:
   /// @param pigment 濡れた領域の色ムラの強さ（0.0〜1.0）
   void SetVisionBleed(float bleed, float ghost, float pigment);
 
+  // ===========================
+  // InkBarrier パラメータ
+  // ===========================
+
+  /// @brief 墨のバリアの状態をまとめて設定する
+  /// @details b0 のルート定数で渡すので CBuffer は持たない。毎フレーム呼んでよい。
+  /// @param strength 全体の濃さ（0.0 でなし 〜 1.0 で張りきった状態）
+  /// @param front    網目が広がった範囲（0 で中央だけ 〜 1.3 以上で画面全体。画面の角 = 1）
+  /// @param just     縁の色（0.0 で紫 〜 1.0 で金）
+  void SetInkBarrier(float strength, float front, float just);
+
   /// @brief ポストエフェクトを 1 つだけ設定する
   /// @details 既存のエフェクトスタックをクリアして、指定されたエフェクトのみを設定する。
   /// @param type 設定するエフェクトの種類（None でエフェクトなし）
@@ -692,6 +704,7 @@ private:
   GraphicsPipeline *pipelineBloodOverlay_ = nullptr;      ///< BloodOverlay 用
   GraphicsPipeline *pipelineInkOverlay_ = nullptr;        ///< InkOverlay 用
   GraphicsPipeline *pipelineVisionBleed_ = nullptr;       ///< VisionBleed 用
+  GraphicsPipeline *pipelineInkBarrier_ = nullptr;        ///< InkBarrier 用
   GraphicsPipeline *pipelineTonemap_ = nullptr;           ///< Tonemap 用（HDR）
   GraphicsPipeline *pipelineCopyOutput_ = nullptr;        ///< HDR の最後のコピー（出力先が画面形式）
 
@@ -834,6 +847,11 @@ private:
   float visionBleed_ = 0.0f; ///< 周辺からの滲み（0〜1）
   float visionGhost_ = 0.0f; ///< 二重像のずれ（UV）
   float visionPigment_ = 0.0f; ///< 濡れた領域の色ムラの強さ（0〜1）
+
+  // InkBarrier パラメータ（b0 のルート定数 4 つ = strength / front / just / time）
+  float inkBarrierStrength_ = 0.0f; ///< 全体の濃さ（0〜1）
+  float inkBarrierFront_ = 2.0f;    ///< 網目が広がった範囲（画面の角 = 1）
+  float inkBarrierJust_ = 0.0f;     ///< 縁の色（0: 紫 〜 1: 金）
 
   // SSAO パラメータ
   // NOTE: projectionInverse を含むので専用 CBuffer。行列は SetProjectionInverse が毎フレーム流す。
