@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 #include "Math/MathTypes.h"
 
+namespace Chaso {
 /// @enum PrimitiveType
 /// @brief プリミティブメッシュの形状
 enum class PrimitiveType {
@@ -32,13 +33,13 @@ enum class PrimitiveDrawStyle {
 /// @details 形状の種類とサイズのパラメータを持ち、エンティティのループで自動的に描画される。
 class PrimitiveMeshComponent : public IComponent {
 public:
-  int meshHandle = -1;    ///< メッシュハンドル（RC::Generate* の戻り値）
+  int meshHandle = -1;    ///< メッシュハンドル（Chaso::Generate* の戻り値）
   int texOverride = -1;   ///< 差し替えるテクスチャのハンドル（-1 なら既定のテクスチャ）
   int normalMapOverride = -1; ///< 差し替える法線マップのハンドル
   int roughnessMapOverride = -1; ///< 差し替えるラフネスマップのハンドル
   bool visible = true;    ///< 表示するか
   PrimitiveType type = PrimitiveType::Sphere; ///< 形状の種類（Inspector 用）
-  RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
+  Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
   float environmentCoeff = 0.0f; ///< 環境マップの映り込み係数
   PrimitiveDrawStyle drawStyle = PrimitiveDrawStyle::Default; ///< 描画方法
 
@@ -46,8 +47,8 @@ public:
   // 既定値は PrimitiveMesh::Initialize() の GPU 側 Material 初期値と一致させる
   int lightingMode = -1;         ///< -1: DirectionalLight の設定に従う / 0: なし 1: Lambert 2: Half Lambert
   float shininess = 32.0f;       ///< 鏡面反射の鋭さ
-  RC::Vector2 uvTiling = {1.0f, 1.0f};  ///< UV の繰り返し数（uvTransform のスケール）
-  RC::Vector2 uvOffset = {0.0f, 0.0f};  ///< UV のずらし量（uvTransform の平行移動）
+  Chaso::Vector2 uvTiling = {1.0f, 1.0f};  ///< UV の繰り返し数（uvTransform のスケール）
+  Chaso::Vector2 uvOffset = {0.0f, 0.0f};  ///< UV のずらし量（uvTransform の平行移動）
 
   /// @brief 有効なメッシュが設定されているかを返す
   /// @return meshHandle が 0 以上なら true
@@ -106,3 +107,5 @@ public:
     if (j.contains("drawStyle")) drawStyle = static_cast<PrimitiveDrawStyle>(j["drawStyle"].get<int>());
   }
 };
+
+} // namespace Chaso

@@ -1,7 +1,8 @@
 #pragma once
 #include "Input/Input.h"
-#include "struct.h"
+#include "EngineTypes.h"
 
+namespace Chaso {
 /// @class DebugCamera
 /// @brief デバッグ用の自由移動カメラクラス
 /// @details Blender に近い操作（中ドラッグで回転、Shift + 中ドラッグでパン、WASD / E / Q で移動）で動かす。
@@ -27,28 +28,28 @@ public:
 
   /// @brief ビュー行列を取得する
   /// @return ビュー行列への参照
-  const RC::Matrix4x4 &GetView() const { return view_; }
+  const Chaso::Matrix4x4 &GetView() const { return view_; }
 
   /// @brief 射影行列を取得する
   /// @return 射影行列への参照
-  const RC::Matrix4x4 &GetProjection() const { return proj_; }
+  const Chaso::Matrix4x4 &GetProjection() const { return proj_; }
 
   /// @brief カメラの座標を取得する
   /// @return カメラ座標（Vector3）
-  RC::Vector3 GetPosition() const { return translation_; }
+  Chaso::Vector3 GetPosition() const { return translation_; }
 
   /// @brief カメラの位置を設定する（ビュー行列も即座に作り直す）
   /// @param pos 設定する座標
-  void SetPosition(const RC::Vector3 &pos);
+  void SetPosition(const Chaso::Vector3 &pos);
 
   /// @brief カメラの回転角を設定する（ビュー行列も即座に作り直す）
   /// @param rot 設定する回転角（ラジアン）
-  void SetRotation(const RC::Vector3 &rot);
+  void SetRotation(const Chaso::Vector3 &rot);
 
   /// @brief カメラの位置と回転を同時に設定する（ビュー行列も即座に作り直す）
   /// @param pos 設定する座標
   /// @param rot 設定する回転角（ラジアン）
-  void SetTransform(const RC::Vector3 &pos, const RC::Vector3 &rot);
+  void SetTransform(const Chaso::Vector3 &pos, const Chaso::Vector3 &rot);
 
   /// @brief 移動速度を設定する
   /// @param speed 基本移動速度（m/s）
@@ -69,10 +70,10 @@ private:
   void RebuildView_();
 
   Input *input_ = nullptr;               ///< キー入力インスタンスへのポインタ
-  RC::Vector3 rotation_ = {0, 0, 0};     ///< 各軸の回転角（ラジアン）
-  RC::Vector3 translation_ = {0, 0, -8}; ///< カメラの位置（並進座標）
-  RC::Matrix4x4 view_;                   ///< ビュー行列
-  RC::Matrix4x4 proj_;                   ///< 射影行列
+  Chaso::Vector3 rotation_ = {0, 0, 0};     ///< 各軸の回転角（ラジアン）
+  Chaso::Vector3 translation_ = {0, 0, -8}; ///< カメラの位置（並進座標）
+  Chaso::Matrix4x4 view_;                   ///< ビュー行列
+  Chaso::Matrix4x4 proj_;                   ///< 射影行列
 
   float deltaTime_ = 1.0f / 60.0f;       ///< 1 フレームあたりの経過時間（秒）
 
@@ -84,3 +85,5 @@ private:
   float mouseZoomSpeed_ = 0.015f;        ///< マウスドラッグズーム感度
   float mouseWheelSpeed_ = 0.003f;       ///< マウスホイール感度
 };
+
+} // namespace Chaso

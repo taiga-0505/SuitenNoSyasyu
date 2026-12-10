@@ -5,6 +5,7 @@
 #include "Engine/Render/RenderContext.h"
 #include "Framework/App.h"
 #include "Game/Framework/GameSession.h"
+#include "Game/Framework/UiLayout.h"
 #include "Scene.h"
 
 #if RC_ENABLE_IMGUI
@@ -29,7 +30,7 @@
 ///            "showScore"   : スコアと評価ランクを表示するか
 ///            "showPrompt"  : 「スペースキーで次へ」の点滅プロンプトを出すか
 ///            "panelColor"  : バナーの下に敷くパネルの色 (RGBA)
-class SceneFlowUI : public ScriptableEntity {
+class SceneFlowUI : public Chaso::ScriptableEntity {
 public:
   /// @brief 設定項目を JSON に書き出す
   /// @return 設定項目を格納した JSON
@@ -73,11 +74,11 @@ public:
 protected:
   /// @brief 設定に応じてバナー・数字・スコアラベルのスプライトを読み込む
   void OnCreate() override {
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!ctx) return;
 
     if (!bannerPath_.empty()) {
-      bannerHandle_ = RC::LoadSprite(bannerPath_, *ctx);
+      bannerHandle_ = Chaso::LoadSprite(bannerPath_, *ctx);
     }
     if (showScore_) {
       // 桁ごとに別のスプライトハンドルを持つ。
@@ -86,9 +87,9 @@ protected:
       // 複数回描くと、GPU が実行する時点では最後に書いた座標と UV しか残らず、
       // 全桁が同じ位置に同じ数字で重なってしまう。
       for (int i = 0; i < kMaxDigits; ++i) {
-        digitHandles_[i] = RC::LoadSprite("Resources/UI/number.png", *ctx);
+        digitHandles_[i] = Chaso::LoadSprite("Resources/UI/number.png", *ctx);
       }
-      scoreLabelHandle_ = RC::LoadSprite("Resources/UI/score.png", *ctx);
+      scoreLabelHandle_ = Chaso::LoadSprite("Resources/UI/score.png", *ctx);
     }
   }
 
@@ -98,11 +99,11 @@ protected:
 
   /// @brief 読み込んだスプライトをすべて解放する
   void OnDestroy() override {
-    if (bannerHandle_ >= 0) { RC::UnloadSprite(bannerHandle_); bannerHandle_ = -1; }
+    if (bannerHandle_ >= 0) { Chaso::UnloadSprite(bannerHandle_); bannerHandle_ = -1; }
     for (int i = 0; i < kMaxDigits; ++i) {
-      if (digitHandles_[i] >= 0) { RC::UnloadSprite(digitHandles_[i]); digitHandles_[i] = -1; }
+      if (digitHandles_[i] >= 0) { Chaso::UnloadSprite(digitHandles_[i]); digitHandles_[i] = -1; }
     }
-    if (scoreLabelHandle_ >= 0) { RC::UnloadSprite(scoreLabelHandle_); scoreLabelHandle_ = -1; }
+    if (scoreLabelHandle_ >= 0) { Chaso::UnloadSprite(scoreLabelHandle_); scoreLabelHandle_ = -1; }
   }
 
   /// @brief 画面サイズを取得し、バナー・スコア・プロンプトを設定に応じて描く
@@ -110,11 +111,7 @@ protected:
     // 画面サイズはウィンドウから取得し、取れなければ 1280x720 を仮定する
     float screenW = 1280.0f;
     float screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(screenW, screenH);
 
     DrawBanner(screenW, screenH);
     if (showScore_) {
@@ -130,14 +127,14 @@ private:
   std::string bannerPath_;                                ///< 中央に置くバナー画像のパス
   bool showScore_ = false;                                ///< スコアと評価を表示するか
   bool showPrompt_ = true;                                ///< 続行プロンプトを点滅表示するか
-  RC::Vector4 panelColor_ = {0.92f, 0.95f, 1.0f, 0.82f}; ///< バナー背後のパネル色
+  Chaso::Vector4 panelColor_ = {0.92f, 0.95f, 1.0f, 0.82f}; ///< バナー背後のパネル色
 
   /// @brief 評価ランク 1 段ぶんの見た目（バーの本数と色）
   /// @details 不変条件の無い受け渡し用のデータなので struct のまま。
   struct RankStyle {
     char rank;         ///< 評価ランクの文字（'S' / 'A' / 'B' / 'C'）
     int barCount;      ///< 並べるバーの本数
-    RC::Vector4 color; ///< バーの色
+    Chaso::Vector4 color; ///< バーの色
   };
 
   /// @brief 評価ランクに対応する見た目を引く
@@ -169,19 +166,19 @@ private:
     const float panelH = screenH * 0.34f;
     const float panelY = screenH * 0.16f;
     if (panelColor_.w > 0.0f) {
-      RC::DrawBox({0.0f, panelY}, {screenW, panelY + panelH}, panelColor_);
+      Chaso::DrawBox({0.0f, panelY}, {screenW, panelY + panelH}, panelColor_);
     }
 
     // バナーは 1280x720 のキャンバス中央に文字が置かれた素材なので、
     // 画面全体に引き伸ばして重ねる
-    Transform t{};
+    Chaso::Transform t{};
     t.scale = {1.0f, 1.0f, 1.0f};
     t.rotation = {0.0f, 0.0f, 0.0f};
     t.translation = {0.0f, 0.0f, 0.0f};
-    RC::SetSpriteTransform(bannerHandle_, t);
-    RC::SetSpriteScreenSize(bannerHandle_, screenW, screenH);
-    RC::SetSpriteColor(bannerHandle_, {1.0f, 1.0f, 1.0f, 1.0f});
-    RC::DrawSprite(bannerHandle_);
+    Chaso::SetSpriteTransform(bannerHandle_, t);
+    Chaso::SetSpriteScreenSize(bannerHandle_, screenW, screenH);
+    Chaso::SetSpriteColor(bannerHandle_, {1.0f, 1.0f, 1.0f, 1.0f});
+    Chaso::DrawSprite(bannerHandle_);
   }
 
   /// @brief スコアラベルと数字、評価ランクを描く
@@ -211,20 +208,20 @@ private:
     float x = (screenW - totalW) * 0.5f;
 
     // 数字も黒素材なので、下敷きを一枚敷いてから描く
-    RC::DrawBox({x - 24.0f, baseY - 12.0f},
+    Chaso::DrawBox({x - 24.0f, baseY - 12.0f},
                 {x + totalW + 24.0f, baseY + digitH + 12.0f},
                 {0.92f, 0.95f, 1.0f, 0.82f});
 
     // スコアラベルを数字の高さの中央にそろえて描く
     if (scoreLabelHandle_ >= 0) {
-      Transform t{};
+      Chaso::Transform t{};
       t.scale = {1.0f, 1.0f, 1.0f};
       t.rotation = {0.0f, 0.0f, 0.0f};
       t.translation = {x, baseY + (digitH - labelH) * 0.5f, 0.0f};
-      RC::SetSpriteTransform(scoreLabelHandle_, t);
-      RC::SetSpriteScreenSize(scoreLabelHandle_, labelW, labelH);
-      RC::SetSpriteColor(scoreLabelHandle_, {1.0f, 1.0f, 1.0f, 1.0f});
-      RC::DrawSprite(scoreLabelHandle_);
+      Chaso::SetSpriteTransform(scoreLabelHandle_, t);
+      Chaso::SetSpriteScreenSize(scoreLabelHandle_, labelW, labelH);
+      Chaso::SetSpriteColor(scoreLabelHandle_, {1.0f, 1.0f, 1.0f, 1.0f});
+      Chaso::DrawSprite(scoreLabelHandle_);
     }
     x += labelW + 16.0f;
 
@@ -237,21 +234,21 @@ private:
       const float srcX = static_cast<float>(d % 5) * kDigitSrcSize;
       const float srcY = static_cast<float>(d / 5) * kDigitSrcSize;
 
-      Transform t{};
+      Chaso::Transform t{};
       t.scale = {1.0f, 1.0f, 1.0f};
       t.rotation = {0.0f, 0.0f, 0.0f};
       t.translation = {x + digitW * static_cast<float>(i), baseY, 0.0f};
-      RC::SetSpriteTransform(handle, t);
-      RC::SetSpriteScreenSize(handle, digitW, digitH);
-      RC::SetSpriteColor(handle, {1.0f, 1.0f, 1.0f, 1.0f});
-      RC::DrawSpriteRect(handle, srcX, srcY, kDigitSrcSize, kDigitSrcSize,
+      Chaso::SetSpriteTransform(handle, t);
+      Chaso::SetSpriteScreenSize(handle, digitW, digitH);
+      Chaso::SetSpriteColor(handle, {1.0f, 1.0f, 1.0f, 1.0f});
+      Chaso::DrawSpriteRect(handle, srcX, srcY, kDigitSrcSize, kDigitSrcSize,
                          kDigitSheetW, kDigitSheetH, 0.5f);
     }
 
     // 評価ランクは文字素材が無いので、色付きバーの本数で表す（S=4 / A=3 / B=2 / C=1）
     const RankStyle &style = FindRankStyle(session.Rank());
     const int barCount = style.barCount;
-    const RC::Vector4 rankColor = style.color;
+    const Chaso::Vector4 rankColor = style.color;
 
     // バー列を数字の下に中央寄せで並べる
     const float barW = 46.0f;
@@ -261,7 +258,7 @@ private:
     float rx = (screenW - rankTotalW) * 0.5f;
     const float ry = baseY + digitH + 26.0f;
     for (int i = 0; i < barCount; ++i) {
-      RC::DrawBox({rx, ry}, {rx + barW, ry + barH}, rankColor);
+      Chaso::DrawBox({rx, ry}, {rx + barW, ry + barH}, rankColor);
       rx += barW + gap;
     }
   }
@@ -283,10 +280,10 @@ private:
     const float y = screenH - 130.0f;
 
     // スペースキーを模した枠
-    RC::DrawBox({x, y}, {x + keyW, y + keyH}, {0.05f, 0.08f, 0.12f, alpha * 0.75f});
-    RC::DrawBox({x, y}, {x + keyW, y + keyH}, {1.0f, 1.0f, 1.0f, alpha}, kWire);
+    Chaso::DrawBox({x, y}, {x + keyW, y + keyH}, {0.05f, 0.08f, 0.12f, alpha * 0.75f});
+    Chaso::DrawBox({x, y}, {x + keyW, y + keyH}, {1.0f, 1.0f, 1.0f, alpha}, Chaso::kWire);
     // 中央の横棒（キートップの刻印に見立てる）
-    RC::DrawBox({x + 40.0f, y + keyH * 0.5f - 3.0f},
+    Chaso::DrawBox({x + 40.0f, y + keyH * 0.5f - 3.0f},
                 {x + keyW - 40.0f, y + keyH * 0.5f + 3.0f},
                 {1.0f, 1.0f, 1.0f, alpha});
   }

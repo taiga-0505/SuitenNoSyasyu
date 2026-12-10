@@ -5,6 +5,7 @@
 
 struct IUnknown;
 
+namespace Chaso {
 /// @namespace AudioHrtf
 /// @brief Steam Audio による HRTF（頭部伝達関数）バイノーラルレンダリング
 /// @details XAudio2 のソースボイスに挿す XAPO（モノラル入力 → ステレオ出力）を提供する。
@@ -69,3 +70,5 @@ IUnknown *AsXapo(Effect *e);
 void SetParams(Effect *e, float x, float y, float z, float spatialBlend);
 
 } // namespace AudioHrtf
+
+} // namespace Chaso

@@ -12,8 +12,7 @@
 #include <algorithm>
 #include <cfloat>
 
-namespace RC {
-
+namespace Chaso {
 /// @brief 軸平行境界箱（ワールド空間の min / max）
 struct BoundingBox {
   Vector3 min{0.0f, 0.0f, 0.0f}; ///< 最小座標
@@ -181,4 +180,4 @@ struct Frustum {
   bool Intersects(const BoundingBox &b) const { return Classify(b) != Result::Outside; }
 };
 
-} // namespace RC
+} // namespace Chaso

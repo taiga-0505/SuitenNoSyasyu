@@ -12,6 +12,7 @@
 #include "Game/Framework/TransitionDemo.h"
 #include "Game/Framework/UnderwaterLook.h"
 #include "Game/Framework/WaterCameraFx.h"
+#include "Game/Framework/UiLayout.h"
 #include "Scene.h"
 #include "SceneFlow.h"
 
@@ -72,12 +73,12 @@
 ///     - メニュー項目の Command 化はしていない: この画面の選択肢は「5 つの面」で、どれを選んでも
 ///       「その面のシーンへ出航する」という同じ処理になり、違いはシーン名（StageProgress::Info のデータ）だけのため。
 ///       項目ごとに振る舞いが変わらないものをクラスに分けるより、データ（ステージ表）で持つほうが素直と判断した。
-class StageSelectScript : public ScriptableEntity {
+class StageSelectScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 設定項目を JSON に書き出す
   /// @return 設定項目（演出パラメータ dive / rise / underwater を含む）を格納した JSON
   nlohmann::json Serialize() override {
-    auto v4 = [](const RC::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
+    auto v4 = [](const Chaso::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
     nlohmann::json j = {
         {"titleText", titleText_},
         {"subtitleText", subtitleText_},
@@ -107,7 +108,7 @@ public:
     auto readS = [&](const char *key, std::string &out) {
       if (j.contains(key) && j[key].is_string()) out = j[key].get<std::string>();
     };
-    auto readVec4 = [&](const char *key, RC::Vector4 &out) {
+    auto readVec4 = [&](const char *key, Chaso::Vector4 &out) {
       if (!j.contains(key)) return;
       const auto &c = j[key];
       if (c.is_array() && c.size() >= 4) {
@@ -149,11 +150,11 @@ public:
 protected:
   /// @brief フォントを読み込み、初期選択を決め、Dive 遷移で入ったときは浮上演出を始める
   void OnCreate() override {
-    RC::SetWaterObstacles(nullptr, 0);
+    Chaso::SetWaterObstacles(nullptr, 0);
 
     // 実解像度と 1280x720 の比率に合わせた大きさでフォントを読み込む（拡大でぼやけないように）
     float w = 1280.0f, h = 720.0f;
-    if (SceneContext *ctx = GetSceneContext()) {
+    if (Chaso::SceneContext *ctx = GetSceneContext()) {
       if (ctx->app && ctx->app->width > 0 && ctx->app->height > 0) {
         w = static_cast<float>(ctx->app->width);
         h = static_cast<float>(ctx->app->height);
@@ -162,8 +163,8 @@ protected:
     fontScale_ = (std::min)(w / kDesignW, h / kDesignH);
     if (fontScale_ <= 0.0f) fontScale_ = 1.0f;
     auto load = [&](float designPx, uint32_t atlas) {
-      const int handle = RC::LoadFont(fontPath_, std::round(designPx * fontScale_), atlas);
-      if (handle < 0) Log::Print("[StageSelectScript] failed to load font: " + fontPath_);
+      const int handle = Chaso::LoadFont(fontPath_, std::round(designPx * fontScale_), atlas);
+      if (handle < 0) Chaso::Log::Print("[StageSelectScript] failed to load font: " + fontPath_);
       return handle;
     };
     headingFont_ = load(kHeadingPx, 1024);
@@ -182,7 +183,7 @@ protected:
     }
     if (!prog.IsUnlocked(selected_)) selected_ = prog.HighestUnlocked();
 
-    if (Input *in = Input::GetInstance()) in->GetGameMousePosition(lastMouseX_, lastMouseY_);
+    if (Chaso::Input *in = Chaso::Input::GetInstance()) in->GetGameMousePosition(lastMouseX_, lastMouseY_);
 
     // 面を選ぶ状態から始め、Title から Dive 遷移で入ったときは UI を隠して深海から浮上させる
     EnterChoosing();
@@ -203,9 +204,9 @@ protected:
       uiAlpha_ = 0.0f;
       uiFadeIn_ = 0.0f;
     }
-    if (SceneContext *ctx = GetSceneContext()) {
-      if (riseParams_.enabled && ctx->isPlaying() && ctx->lastTransition == SceneTransition::Dive) {
-        Scene *scene = GetScene();
+    if (Chaso::SceneContext *ctx = GetSceneContext()) {
+      if (riseParams_.enabled && ctx->IsPlaying() && ctx->lastTransition == Chaso::SceneTransition::Dive) {
+        Chaso::Scene *scene = GetScene();
         if (rise_.Begin(WaterCameraFx::FindMainCamera(scene), WaterCameraFx::FindWaterY(scene), riseParams_,
                         look_, &bubbles_)) {
           uiAlpha_ = 0.0f;
@@ -244,7 +245,7 @@ protected:
     bubbles_.Destroy();
     auto unload = [](int &handle) {
       if (handle >= 0) {
-        RC::UnloadFont(handle);
+        Chaso::UnloadFont(handle);
         handle = -1;
       }
     };
@@ -259,16 +260,9 @@ protected:
     if (uiAlpha_ <= 0.0f) return;
     // 縦横の小さいほうの倍率で拡大し、余った分は左右または上下に均等に空ける（レターボックス）
     float screenW = 1280.0f, screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
-    L_.s = (std::min)(screenW / kDesignW, screenH / kDesignH);
-    if (L_.s <= 0.0f) L_.s = 1.0f;
-    L_.ox = (screenW - kDesignW * L_.s) * 0.5f;
-    L_.oy = (screenH - kDesignH * L_.s) * 0.5f;
-    L_.fs = (fontScale_ > 0.0f) ? (L_.s / fontScale_) : 1.0f;
+    auto &rc = Chaso::GetRenderContext();
+    UiLayout::GetScreenSize(screenW, screenH);
+    L_ = UiLayout::Layout::Fit(screenW, screenH, fontScale_);
 
     if (dimAlpha_ > 0.0f) UiBox({0.0f, 0.0f}, {screenW, screenH}, {0.02f, 0.03f, 0.06f, dimAlpha_});
 
@@ -276,7 +270,7 @@ protected:
     DrawChart();
     DrawInfo();
     // 浜辺のメニュー（PauseMenuScript）を開いている間は、その下に出るメニュー側の操作説明と重なるので出さない
-    const SceneContext *ctx = rc.Ctx();
+    const Chaso::SceneContext *ctx = rc.Ctx();
     DrawHint();
   }
 
@@ -347,32 +341,29 @@ private:
   static constexpr float kPulsePeriod = 1.4f;
   static constexpr float kLeaveRetrySeconds = 1.0f;
 
-  static constexpr RC::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
-  static constexpr RC::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
-  static constexpr RC::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};
-  static constexpr RC::Vector4 kShu = {0.80f, 0.19f, 0.13f, 1.0f};
-  static constexpr RC::Vector4 kGold = {0.88f, 0.74f, 0.38f, 1.0f};
-  static constexpr RC::Vector4 kSea = {0.06f, 0.22f, 0.38f, 0.55f};
-  static constexpr RC::Vector4 kRock = {0.16f, 0.14f, 0.13f, 0.95f};
-  static constexpr RC::Vector4 kRockEdge = {0.42f, 0.37f, 0.32f, 1.0f};
+  static constexpr Chaso::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
+  static constexpr Chaso::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
+  static constexpr Chaso::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};
+  static constexpr Chaso::Vector4 kShu = {0.80f, 0.19f, 0.13f, 1.0f};
+  static constexpr Chaso::Vector4 kGold = {0.88f, 0.74f, 0.38f, 1.0f};
+  static constexpr Chaso::Vector4 kSea = {0.06f, 0.22f, 0.38f, 0.55f};
+  static constexpr Chaso::Vector4 kRock = {0.16f, 0.14f, 0.13f, 0.95f};
+  static constexpr Chaso::Vector4 kRockEdge = {0.42f, 0.37f, 0.32f, 1.0f};
   // 浜辺の色
-  static constexpr RC::Vector4 kSand = {0.86f, 0.75f, 0.53f, 1.0f};        ///< 乾いた砂
-  static constexpr RC::Vector4 kSandDeep = {0.68f, 0.56f, 0.37f, 1.0f};    ///< 深い層の砂
-  static constexpr RC::Vector4 kSandWet = {0.62f, 0.52f, 0.36f, 0.85f};    ///< 波に濡れた砂
-  static constexpr RC::Vector4 kSandLight = {1.0f, 0.93f, 0.74f, 1.0f};    ///< 砂の縁・太陽・浜辺の光輪
-  static constexpr RC::Vector4 kSandDeepInk = {0.40f, 0.31f, 0.18f, 1.0f}; ///< 砂の上に置く文字
-  static constexpr RC::Vector4 kShoreFilm = {0.45f, 0.75f, 0.85f, 0.55f};  ///< 砂に寄せる水の膜
-  static constexpr RC::Vector4 kShoreSelected = {0.62f, 0.47f, 0.24f, 0.96f}; ///< 選択中の浜辺の丸の中
-  static constexpr RC::Vector4 kInfoSand = {0.50f, 0.42f, 0.29f, 1.0f}; ///< 情報パネルの砂（文字が読める濃さ）
-  static constexpr RC::Vector4 kInfoSea = {0.16f, 0.40f, 0.50f, 1.0f};  ///< 情報パネル上端の海
+  static constexpr Chaso::Vector4 kSand = {0.86f, 0.75f, 0.53f, 1.0f};        ///< 乾いた砂
+  static constexpr Chaso::Vector4 kSandDeep = {0.68f, 0.56f, 0.37f, 1.0f};    ///< 深い層の砂
+  static constexpr Chaso::Vector4 kSandWet = {0.62f, 0.52f, 0.36f, 0.85f};    ///< 波に濡れた砂
+  static constexpr Chaso::Vector4 kSandLight = {1.0f, 0.93f, 0.74f, 1.0f};    ///< 砂の縁・太陽・浜辺の光輪
+  static constexpr Chaso::Vector4 kSandDeepInk = {0.40f, 0.31f, 0.18f, 1.0f}; ///< 砂の上に置く文字
+  static constexpr Chaso::Vector4 kShoreFilm = {0.45f, 0.75f, 0.85f, 0.55f};  ///< 砂に寄せる水の膜
+  static constexpr Chaso::Vector4 kShoreSelected = {0.62f, 0.47f, 0.24f, 0.96f}; ///< 選択中の浜辺の丸の中
+  static constexpr Chaso::Vector4 kInfoSand = {0.50f, 0.42f, 0.29f, 1.0f}; ///< 情報パネルの砂（文字が読める濃さ）
+  static constexpr Chaso::Vector4 kInfoSea = {0.16f, 0.40f, 0.50f, 1.0f};  ///< 情報パネル上端の海
   static constexpr float kDeepDepth = 26.0f; ///< 砂の表面から深い層までの厚み
   static constexpr float kWetDepth = 5.0f;   ///< 濡れた砂の厚み
 
-  /// @brief 1280x720 基準座標を実画面座標へ変換するための倍率とオフセット
-  /// @details s: 拡大率 / ox, oy: レターボックスのずれ / fs: フォント描画時の倍率（s ÷ ロード時の倍率）
-  struct Layout {
-    float s = 1.0f, ox = 0.0f, oy = 0.0f, fs = 1.0f;
-  };
+  /// @brief 基準座標を実画面座標へ変換するための倍率とオフセット（UiLayout.h）
+  using Layout = UiLayout::Layout;
   Layout L_;
 
   /// @brief 基準座標の X / Y を実画面座標へ変換する
@@ -388,18 +379,13 @@ private:
   /// @param x 基準座標の X
   /// @param y 基準座標の Y
   /// @return 実画面座標の点
-  RC::Vector2 P(float x, float y) const { return {X(x), Y(y)}; }
-  /// @brief 色の不透明度に係数を掛けた色を作る
-  /// @param c 元の色
-  /// @param a 不透明度に掛ける係数
-  /// @return 不透明度を変えた色
-  static RC::Vector4 WithAlpha(const RC::Vector4 &c, float a) { return {c.x, c.y, c.z, c.w * a}; }
+  Chaso::Vector2 P(float x, float y) const { return {X(x), Y(y)}; }
 
   /// @brief 面 i の丸の中心（基準座標）を求める
   /// @param i 面の番号（0 始まり）
   /// @return 丸の中心。X は kFirstStageX〜kLastStageX を等間隔、Y は水上なら kAboveY、水中なら kBelowY。
   ///         kShoreIndex なら浜辺の丸の位置
-  RC::Vector2 NodePos(int i) const {
+  Chaso::Vector2 NodePos(int i) const {
     if (i == kShoreIndex) return {kShoreNodeX, kShoreNodeY};
     const float span = kLastStageX - kFirstStageX;
     const float x = kFirstStageX + span * static_cast<float>(i) / (StageProgress::kStageCount - 1);
@@ -437,8 +423,8 @@ private:
   /// @param color 文字色（影の濃さもこの不透明度に比例する）
   /// @param align 横方向のそろえ
   /// @param scale ロードしたサイズに対する倍率
-  void Text(int font, const std::string &text, float x, float y, const RC::Vector4 &color,
-            TextAlign align = TextAlign::Left, float scale = 1.0f) const {
+  void Text(int font, const std::string &text, float x, float y, const Chaso::Vector4 &color,
+            Chaso::TextAlign align = Chaso::TextAlign::Left, float scale = 1.0f) const {
     if (font < 0 || text.empty()) return;
     const float sc = scale * L_.fs;
     const float sh = (std::max)(1.0f, S(1.0f));
@@ -450,7 +436,7 @@ private:
   /// @param scale ロードしたサイズに対する倍率
   /// @return 行の高さ。フォントが無ければ kLabelPx を基準にした概算値
   float LineH(int font, float scale = 1.0f) const {
-    return (font >= 0) ? RC::GetFontLineHeight(font, scale * L_.fs) : S(kLabelPx) * scale;
+    return (font >= 0) ? Chaso::GetFontLineHeight(font, scale * L_.fs) : S(kLabelPx) * scale;
   }
   /// @brief 文字列の描画幅（実画面座標）を求める
   /// @param font フォントハンドル
@@ -458,7 +444,7 @@ private:
   /// @param scale ロードしたサイズに対する倍率
   /// @return 描画幅。フォントが無ければ 0
   float TextW(int font, const std::string &text, float scale = 1.0f) const {
-    return (font >= 0) ? RC::MeasureString(font, text, scale * L_.fs).x : 0.0f;
+    return (font >= 0) ? Chaso::MeasureString(font, text, scale * L_.fs).x : 0.0f;
   }
 
   // ------------------------------------------------------------------
@@ -471,13 +457,13 @@ private:
   /// @param r 右端（基準座標）
   /// @param b 下端（基準座標）
   void DrawFrame(float l, float t, float r, float b) const {
-    const RC::Vector2 tl = P(l, t), br = P(r, b);
+    const Chaso::Vector2 tl = P(l, t), br = P(r, b);
     UiBox(tl, br, panelColor_);
     const float in1 = S(6.0f);
-    UiBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, WithAlpha(kInk, 0.4f), kWire);
+    UiBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, UiLayout::WithAlpha(kInk, 0.4f), Chaso::kWire);
     // 四隅に長さ arm の L 字をアクセント色で描く（左上・右上・左下・右下の順に 2 本ずつ）
     const float arm = S(22.0f), th = (std::max)(1.0f, S(2.0f)), o = S(2.0f);
-    const RC::Vector4 c = WithAlpha(accentColor_, 0.9f);
+    const Chaso::Vector4 c = UiLayout::WithAlpha(accentColor_, 0.9f);
     UiLine({tl.x + o, tl.y + o}, {tl.x + o + arm, tl.y + o}, c, th);
     UiLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
     UiLine({br.x - o, tl.y + o}, {br.x - o - arm, tl.y + o}, c, th);
@@ -493,15 +479,15 @@ private:
     const float cx = X(kDesignW * 0.5f);
     const float top = Y(30.0f);
     const float hh = LineH(headingFont_);
-    Text(headingFont_, titleText_, cx, top, kInk, TextAlign::Center);
+    Text(headingFont_, titleText_, cx, top, kInk, Chaso::TextAlign::Center);
     // タイトルの左右に、文字から 28px 離して先端に点の付いた飾り線を引く
     const float halfW = TextW(headingFont_, titleText_) * 0.5f + S(28.0f);
     const float ruleY = top + hh * 0.56f, ruleLen = S(150.0f), th = (std::max)(1.0f, S(1.0f));
-    UiLine({cx - halfW - ruleLen, ruleY}, {cx - halfW, ruleY}, WithAlpha(kInk, 0.5f), th);
-    UiLine({cx + halfW, ruleY}, {cx + halfW + ruleLen, ruleY}, WithAlpha(kInk, 0.5f), th);
-    UiCircle({cx - halfW - ruleLen, ruleY}, S(2.5f), WithAlpha(kInk, 0.6f));
-    UiCircle({cx + halfW + ruleLen, ruleY}, S(2.5f), WithAlpha(kInk, 0.6f));
-    Text(labelFont_, subtitleText_, cx, top + hh - S(2.0f), WithAlpha(kMuted, 0.85f), TextAlign::Center,
+    UiLine({cx - halfW - ruleLen, ruleY}, {cx - halfW, ruleY}, UiLayout::WithAlpha(kInk, 0.5f), th);
+    UiLine({cx + halfW, ruleY}, {cx + halfW + ruleLen, ruleY}, UiLayout::WithAlpha(kInk, 0.5f), th);
+    UiCircle({cx - halfW - ruleLen, ruleY}, S(2.5f), UiLayout::WithAlpha(kInk, 0.6f));
+    UiCircle({cx + halfW + ruleLen, ruleY}, S(2.5f), UiLayout::WithAlpha(kInk, 0.6f));
+    Text(labelFont_, subtitleText_, cx, top + hh - S(2.0f), UiLayout::WithAlpha(kMuted, 0.85f), Chaso::TextAlign::Center,
          0.75f);
   }
 
@@ -529,19 +515,19 @@ private:
         const float x0 = sl + (r - sl) * k / seg, x1 = sl + (r - sl) * (k + 1) / seg;
         const float y0 = kSurfaceY + 2.0f * std::sin(x0 * 0.05f + time_ * 1.6f);
         const float y1 = kSurfaceY + 2.0f * std::sin(x1 * 0.05f + time_ * 1.6f);
-        UiLine(P(x0, y0), P(x1, y1), WithAlpha(accentColor_, 0.75f), th);
+        UiLine(P(x0, y0), P(x1, y1), UiLayout::WithAlpha(accentColor_, 0.75f), th);
       }
-      Text(labelFont_, "水面", X(kShoreLineX + 8.0f), Y(kSurfaceY - 26.0f), WithAlpha(kMuted, 0.8f),
-           TextAlign::Left, 0.75f);
+      Text(labelFont_, "水面", X(kShoreLineX + 8.0f), Y(kSurfaceY - 26.0f), UiLayout::WithAlpha(kMuted, 0.8f),
+           Chaso::TextAlign::Left, 0.75f);
       // 「海中」は水面のすぐ下（左下は砂浜の断面なので、第 1 面の右に置く）
-      Text(labelFont_, "海中", X(kFirstStageX + 40.0f), Y(kSurfaceY + 8.0f), WithAlpha(kMuted, 0.6f),
-           TextAlign::Left, 0.75f);
+      Text(labelFont_, "海中", X(kFirstStageX + 40.0f), Y(kSurfaceY + 8.0f), UiLayout::WithAlpha(kMuted, 0.6f),
+           Chaso::TextAlign::Left, 0.75f);
     }
 
     // 航路（丸どうしを結ぶ）。クリア済みの面から出る区間は浅葱、それ以外は鼠の破線
     const StageProgress &prog = StageProgress::Get();
     for (int i = 0; i + 1 < StageProgress::kStageCount; ++i) {
-      const RC::Vector2 a = NodePos(i), c = NodePos(i + 1);
+      const Chaso::Vector2 a = NodePos(i), c = NodePos(i + 1);
       const bool done = prog.IsCleared(i);
       const float th = (std::max)(1.0f, S(done ? 4.0f : 2.0f));
       if (done) {
@@ -551,7 +537,7 @@ private:
         for (int k = 0; k < dashes; k += 2) {
           const float t0 = static_cast<float>(k) / dashes, t1 = static_cast<float>(k + 1) / dashes;
           UiLine(P(a.x + (c.x - a.x) * t0, a.y + (c.y - a.y) * t0),
-                 P(a.x + (c.x - a.x) * t1, a.y + (c.y - a.y) * t1), WithAlpha(kDim, 0.9f), th);
+                 P(a.x + (c.x - a.x) * t1, a.y + (c.y - a.y) * t1), UiLayout::WithAlpha(kDim, 0.9f), th);
         }
       }
     }
@@ -559,7 +545,7 @@ private:
     // 各面の丸（pulse は kPulsePeriod 秒周期で 0〜1 を往復する明滅量）
     const float pulse = 0.5f + 0.5f * std::sin(time_ * (6.28318530718f / kPulsePeriod));
     for (int i = 0; i < StageProgress::kStageCount; ++i) {
-      RC::Vector2 c = NodePos(i);
+      Chaso::Vector2 c = NodePos(i);
       const bool sel = (i == selected_);
       const bool unlocked = prog.IsUnlocked(i);
       const bool cleared = prog.IsCleared(i);
@@ -569,34 +555,34 @@ private:
 
       // 選択中の光輪・新しく解放された面の金の輪・丸の外周と中身
       if (sel) {
-        UiCircle(P(c.x, c.y), S(rad + 9.0f + 3.0f * pulse), WithAlpha(accentColor_, 0.25f + 0.2f * pulse));
+        UiCircle(P(c.x, c.y), S(rad + 9.0f + 3.0f * pulse), UiLayout::WithAlpha(accentColor_, 0.25f + 0.2f * pulse));
       }
       if (i == highlight_) {
-        UiCircle(P(c.x, c.y), S(rad + 16.0f + 6.0f * pulse), WithAlpha(kGold, 0.2f * pulse), kWire);
+        UiCircle(P(c.x, c.y), S(rad + 16.0f + 6.0f * pulse), UiLayout::WithAlpha(kGold, 0.2f * pulse), Chaso::kWire);
       }
-      UiCircle(P(c.x, c.y), S(rad), unlocked ? kInk : WithAlpha(kDim, 0.9f));
+      UiCircle(P(c.x, c.y), S(rad), unlocked ? kInk : UiLayout::WithAlpha(kDim, 0.9f));
       UiCircle(P(c.x, c.y), S(rad - 3.5f),
-               unlocked ? (sel ? selectedColor_ : RC::Vector4{panelColor_.x, panelColor_.y, panelColor_.z, 1.0f})
-                        : RC::Vector4{0.08f, 0.09f, 0.11f, 1.0f});
+               unlocked ? (sel ? selectedColor_ : Chaso::Vector4{panelColor_.x, panelColor_.y, panelColor_.z, 1.0f})
+                        : Chaso::Vector4{0.08f, 0.09f, 0.11f, 1.0f});
 
       // 解放済みなら面の番号、未解放なら錠前
       if (unlocked) {
         const std::string num = std::to_string(i + 1);
         Text(nodeFont_, num, X(c.x), Y(c.y) - LineH(nodeFont_) * 0.5f, sel ? kInk : kMuted,
-             TextAlign::Center);
+             Chaso::TextAlign::Center);
       } else {
         DrawLock(c);
       }
       // クリア印（右上の金の小丸）
       if (cleared) {
         UiCircle(P(c.x + rad * 0.72f, c.y - rad * 0.72f), S(7.0f), kGold);
-        UiCircle(P(c.x + rad * 0.72f, c.y - rad * 0.72f), S(3.0f), WithAlpha(panelColor_, 1.0f));
+        UiCircle(P(c.x + rad * 0.72f, c.y - rad * 0.72f), S(3.0f), UiLayout::WithAlpha(panelColor_, 1.0f));
       }
       // 名前（水上は丸の上、水中は丸の下）
       const StageProgress::StageInfo &info = StageProgress::Info(i);
       const float ny = info.underwater ? (c.y + kNodeR + 12.0f) : (c.y - kNodeR - 12.0f - kLabelPx);
       Text(labelFont_, unlocked ? info.title : "???", X(c.x), Y(ny),
-           WithAlpha(sel ? kInk : kMuted, unlocked ? 1.0f : 0.6f), TextAlign::Center, 0.85f);
+           UiLayout::WithAlpha(sel ? kInk : kMuted, unlocked ? 1.0f : 0.6f), Chaso::TextAlign::Center, 0.85f);
     }
 
     // 浜辺の丸（設定・操作説明）
@@ -609,16 +595,16 @@ private:
     const float xEnd = kShoreLineX + kShelfW;
 
     // 太陽
-    UiCircle(P(kShoreLineX - 22.0f, kChartT + 44.0f), S(20.0f), WithAlpha(kSandLight, 0.10f));
-    UiCircle(P(kShoreLineX - 22.0f, kChartT + 44.0f), S(11.0f), WithAlpha(kSandLight, 0.75f));
+    UiCircle(P(kShoreLineX - 22.0f, kChartT + 44.0f), S(20.0f), UiLayout::WithAlpha(kSandLight, 0.10f));
+    UiCircle(P(kShoreLineX - 22.0f, kChartT + 44.0f), S(11.0f), UiLayout::WithAlpha(kSandLight, 0.75f));
 
     // 砂の断面：表面の線（SandY）から海図の下端までを細い台形の帯で埋める。
     // 帯どうしの継ぎ目が線に見えないよう、塗りはアンチエイリアス無し（feather = 0）で隙間なく並べる。
     // 表面から kDeepDepth より下は一段濃い砂（地層）にする。色は不透明にして重なりの濃淡を出さない
     const int seg = 48;
-    auto quad = [&](float x0, float t0, float x1, float t1, float bottom, const RC::Vector4 &col) {
-      UiTriangle(P(x0, t0), P(x1, t1), P(x1, bottom), col, kFill, 0.0f);
-      UiTriangle(P(x0, t0), P(x1, bottom), P(x0, bottom), col, kFill, 0.0f);
+    auto quad = [&](float x0, float t0, float x1, float t1, float bottom, const Chaso::Vector4 &col) {
+      UiTriangle(P(x0, t0), P(x1, t1), P(x1, bottom), col, Chaso::kFill, 0.0f);
+      UiTriangle(P(x0, t0), P(x1, bottom), P(x0, bottom), col, Chaso::kFill, 0.0f);
     };
     for (int k = 0; k < seg; ++k) {
       const float x0 = l + (xEnd - l) * k / seg, x1 = l + (xEnd - l) * (k + 1) / seg;
@@ -630,7 +616,7 @@ private:
     const float edge = (std::max)(1.0f, S(1.5f));
     for (int k = 0; k < seg; ++k) {
       const float x0 = l + (xEnd - l) * k / seg, x1 = l + (xEnd - l) * (k + 1) / seg;
-      UiLine(P(x0, SandY(x0)), P(x1, SandY(x1)), WithAlpha(kSandLight, 0.8f), edge);
+      UiLine(P(x0, SandY(x0)), P(x1, SandY(x1)), UiLayout::WithAlpha(kSandLight, 0.8f), edge);
     }
 
     // 波打ち際：寄せては返す水の膜と泡の線（wash は 0〜1 で寄せる量）
@@ -648,17 +634,17 @@ private:
         UiTriangle(P(x0, y0), P(x1, y1 + kWetDepth), P(x0, y0 + kWetDepth), kSandWet);
         UiTriangle(P(x0, y0 - 3.0f), P(x1, y1 - 3.0f), P(x1, y1), kShoreFilm);
         UiTriangle(P(x0, y0 - 3.0f), P(x1, y1), P(x0, y0), kShoreFilm);
-        UiLine(P(x0, SandY(x0) - 0.5f), P(x1, SandY(x1) - 0.5f), WithAlpha(kInk, 0.55f + 0.3f * wash), th);
+        UiLine(P(x0, SandY(x0) - 0.5f), P(x1, SandY(x1) - 0.5f), UiLayout::WithAlpha(kInk, 0.55f + 0.3f * wash), th);
       }
       // 泡の先端
       const float fx = kShoreLineX - reach;
-      UiCircle(P(fx, SandY(fx) - 1.0f), S(2.5f), WithAlpha(kInk, 0.85f));
+      UiCircle(P(fx, SandY(fx) - 1.0f), S(2.5f), UiLayout::WithAlpha(kInk, 0.85f));
     }
 
     // パラソル（支柱と、朱と生成りの縞の傘）
     {
       const float px = l + 34.0f, base = SandY(px), top = base - 46.0f;
-      UiLine(P(px, base), P(px, top), WithAlpha(kInk, 0.9f), (std::max)(1.0f, S(2.0f)));
+      UiLine(P(px, base), P(px, top), UiLayout::WithAlpha(kInk, 0.9f), (std::max)(1.0f, S(2.0f)));
       const int ribs = 6;
       const float rw = 30.0f, rh = 14.0f;
       for (int k = 0; k < ribs; ++k) {
@@ -678,28 +664,28 @@ private:
     for (int k = 0; k < 4; ++k) {
       const float fx = l + 70.0f + 22.0f * k;
       const float fy = SandY(fx) + 4.0f + ((k % 2 == 0) ? 0.0f : 3.0f);
-      UiCircle(P(fx, fy), S(2.0f), WithAlpha(kSandDeep, 0.9f));
+      UiCircle(P(fx, fy), S(2.0f), UiLayout::WithAlpha(kSandDeep, 0.9f));
     }
 
     // 断面の「砂浜」の文字
-    Text(labelFont_, "砂浜", X(l + 10.0f), Y(b - 26.0f), WithAlpha(kSandDeepInk, 0.9f), TextAlign::Left, 0.75f);
+    Text(labelFont_, "砂浜", X(l + 10.0f), Y(b - 26.0f), UiLayout::WithAlpha(kSandDeepInk, 0.9f), Chaso::TextAlign::Left, 0.75f);
   }
 
   /// @brief 浜辺の丸（選択中の光輪・歯車の印・名前）を描く
   /// @param pulse 明滅量（0〜1）
   void DrawShoreNode(float pulse) const {
-    const RC::Vector2 c = NodePos(kShoreIndex);
+    const Chaso::Vector2 c = NodePos(kShoreIndex);
     const bool sel = (selected_ == kShoreIndex);
     const float rad = kNodeR * (sel ? (1.0f + 0.08f * bump_) : 0.82f);
     if (sel) {
-      UiCircle(P(c.x, c.y), S(rad + 9.0f + 3.0f * pulse), WithAlpha(kSandLight, 0.25f + 0.2f * pulse));
+      UiCircle(P(c.x, c.y), S(rad + 9.0f + 3.0f * pulse), UiLayout::WithAlpha(kSandLight, 0.25f + 0.2f * pulse));
     }
     UiCircle(P(c.x, c.y), S(rad), kInk);
-    const RC::Vector4 fill = sel ? kShoreSelected : RC::Vector4{panelColor_.x, panelColor_.y, panelColor_.z, 1.0f};
+    const Chaso::Vector4 fill = sel ? kShoreSelected : Chaso::Vector4{panelColor_.x, panelColor_.y, panelColor_.z, 1.0f};
     UiCircle(P(c.x, c.y), S(rad - 3.5f), fill);
 
     // 歯車（8 本の歯・本体・軸穴）。選択中はゆっくり回す
-    const RC::Vector4 ink = sel ? kInk : kMuted;
+    const Chaso::Vector4 ink = sel ? kInk : kMuted;
     const float spin = sel ? time_ * 0.8f : 0.0f;
     // 歯は中心から外へ向いた台形（根元 r0・幅 w0、先 r1・幅 w1）
     const float r0 = 6.0f, r1 = 12.0f, w0 = 3.2f, w1 = 2.2f;
@@ -707,10 +693,10 @@ private:
       const float a = spin + 6.28318530718f * k / 8.0f;
       const float ca = std::cos(a), sa = std::sin(a); // 歯の向き
       const float nx = -sa, ny = ca;                  // 歯の幅の向き
-      const RC::Vector2 p0 = P(c.x + ca * r0 + nx * w0, c.y + sa * r0 + ny * w0);
-      const RC::Vector2 p1 = P(c.x + ca * r1 + nx * w1, c.y + sa * r1 + ny * w1);
-      const RC::Vector2 p2 = P(c.x + ca * r1 - nx * w1, c.y + sa * r1 - ny * w1);
-      const RC::Vector2 p3 = P(c.x + ca * r0 - nx * w0, c.y + sa * r0 - ny * w0);
+      const Chaso::Vector2 p0 = P(c.x + ca * r0 + nx * w0, c.y + sa * r0 + ny * w0);
+      const Chaso::Vector2 p1 = P(c.x + ca * r1 + nx * w1, c.y + sa * r1 + ny * w1);
+      const Chaso::Vector2 p2 = P(c.x + ca * r1 - nx * w1, c.y + sa * r1 - ny * w1);
+      const Chaso::Vector2 p3 = P(c.x + ca * r0 - nx * w0, c.y + sa * r0 - ny * w0);
       UiTriangle(p0, p1, p2, ink);
       UiTriangle(p0, p2, p3, ink);
     }
@@ -718,7 +704,7 @@ private:
     UiCircle(P(c.x, c.y), S(3.5f), fill);
 
     // 名前（丸の上）
-    Text(labelFont_, "浜辺", X(c.x), Y(c.y - kNodeR - 12.0f - kLabelPx), sel ? kInk : kMuted, TextAlign::Center,
+    Text(labelFont_, "浜辺", X(c.x), Y(c.y - kNodeR - 12.0f - kLabelPx), sel ? kInk : kMuted, Chaso::TextAlign::Center,
          0.85f);
   }
 
@@ -749,35 +735,35 @@ private:
       const float a = x0 + w * k, c = a + w, m = (a + c) * 0.5f;
       const float drop = kToothMax * (0.4f + 0.6f * std::fabs(std::sin(k * 2.3f)));
       UiTriangle(P(a, kRoofBase), P(m, kRoofBase + drop), P(c, kRoofBase), kRock);
-      UiLine(P(a, kRoofBase), P(m, kRoofBase + drop), WithAlpha(kRockEdge, 0.7f), edge);
-      UiLine(P(m, kRoofBase + drop), P(c, kRoofBase), WithAlpha(kRockEdge, 0.7f), edge);
+      UiLine(P(a, kRoofBase), P(m, kRoofBase + drop), UiLayout::WithAlpha(kRockEdge, 0.7f), edge);
+      UiLine(P(m, kRoofBase + drop), P(c, kRoofBase), UiLayout::WithAlpha(kRockEdge, 0.7f), edge);
       const float rise = kToothMax * (0.4f + 0.6f * std::fabs(std::cos(k * 1.7f)));
       UiTriangle(P(a, kFloorBase), P(c, kFloorBase), P(m, kFloorBase - rise), kRock);
-      UiLine(P(a, kFloorBase), P(m, kFloorBase - rise), WithAlpha(kRockEdge, 0.7f), edge);
-      UiLine(P(m, kFloorBase - rise), P(c, kFloorBase), WithAlpha(kRockEdge, 0.7f), edge);
+      UiLine(P(a, kFloorBase), P(m, kFloorBase - rise), UiLayout::WithAlpha(kRockEdge, 0.7f), edge);
+      UiLine(P(m, kFloorBase - rise), P(c, kFloorBase), UiLayout::WithAlpha(kRockEdge, 0.7f), edge);
     }
 
     // 口（左右の縁）
     const float th = (std::max)(1.0f, S(2.0f));
-    UiLine(P(x0, kRoofT), P(x0, kRoofBase), WithAlpha(kRockEdge, 0.9f), th);
-    UiLine(P(x1, kRoofT), P(x1, kRoofBase), WithAlpha(kRockEdge, 0.9f), th);
-    UiLine(P(x0, kFloorBase), P(x0, kFloorB), WithAlpha(kRockEdge, 0.9f), th);
-    UiLine(P(x1, kFloorBase), P(x1, kFloorB), WithAlpha(kRockEdge, 0.9f), th);
+    UiLine(P(x0, kRoofT), P(x0, kRoofBase), UiLayout::WithAlpha(kRockEdge, 0.9f), th);
+    UiLine(P(x1, kRoofT), P(x1, kRoofBase), UiLayout::WithAlpha(kRockEdge, 0.9f), th);
+    UiLine(P(x0, kFloorBase), P(x0, kFloorB), UiLayout::WithAlpha(kRockEdge, 0.9f), th);
+    UiLine(P(x1, kFloorBase), P(x1, kFloorB), UiLayout::WithAlpha(kRockEdge, 0.9f), th);
 
     // 「洞窟」の文字は天井の岩の帯の中に置く（面の名前の列とは別の段）
     const float labelScale = 0.75f;
     const float ly = Y((kRoofT + kRoofBase) * 0.5f) - LineH(labelFont_, labelScale) * 0.5f;
-    Text(labelFont_, "洞窟  CAVE", X((x0 + x1) * 0.5f), ly, WithAlpha(kMuted, 0.9f), TextAlign::Center,
+    Text(labelFont_, "洞窟  CAVE", X((x0 + x1) * 0.5f), ly, UiLayout::WithAlpha(kMuted, 0.9f), Chaso::TextAlign::Center,
          labelScale);
   }
 
   /// @brief 未解放の面の丸の中に錠前（本体の箱・つる・鍵穴）を描く
   /// @param c 丸の中心（基準座標）
-  void DrawLock(const RC::Vector2 &c) const {
-    const RC::Vector4 col = WithAlpha(kDim, 1.0f);
+  void DrawLock(const Chaso::Vector2 &c) const {
+    const Chaso::Vector4 col = UiLayout::WithAlpha(kDim, 1.0f);
     const float bw = 11.0f, bh = 9.0f;
     UiBox(P(c.x - bw, c.y - 1.0f), P(c.x + bw, c.y - 1.0f + bh * 2.0f), col);
-    UiCircle(P(c.x, c.y - 1.0f), S(8.0f), col, kWire);
+    UiCircle(P(c.x, c.y - 1.0f), S(8.0f), col, Chaso::kWire);
     UiCircle(P(c.x, c.y + 7.0f), S(2.5f), {0.08f, 0.09f, 0.11f, 1.0f});
   }
 
@@ -802,39 +788,39 @@ private:
     Text(nameFont_, unlocked ? info.title : "未解放の海域", left, nameY, unlocked ? kInk : kDim);
     const float nameW = TextW(nameFont_, unlocked ? info.title : "未解放の海域");
     Text(labelFont_, unlocked ? info.subtitle : "LOCKED", left + nameW + S(16.0f),
-         nameY + LineH(nameFont_) - LineH(labelFont_) - S(6.0f), WithAlpha(kMuted, 0.8f));
+         nameY + LineH(nameFont_) - LineH(labelFont_) - S(6.0f), UiLayout::WithAlpha(kMuted, 0.8f));
 
     // 環境タグ（水上／水中・外洋／洞窟）
     {
       float tx = left;
       const float ty = Y(kInfoT + 112.0f);
       // 枠付きの札を 1 つ描き、次の札の X（tx）を右へ進めるヘルパー
-      auto tag = [&](const std::string &label, const RC::Vector4 &col) {
+      auto tag = [&](const std::string &label, const Chaso::Vector4 &col) {
         const float w = TextW(labelFont_, label, 0.85f) + S(24.0f);
         const float h = LineH(labelFont_, 0.85f) + S(8.0f);
-        UiBox({tx, ty}, {tx + w, ty + h}, WithAlpha(col, 0.25f));
-        UiBox({tx, ty}, {tx + w, ty + h}, WithAlpha(col, 0.9f), kWire);
-        Text(labelFont_, label, tx + w * 0.5f, ty + S(4.0f), kInk, TextAlign::Center, 0.85f);
+        UiBox({tx, ty}, {tx + w, ty + h}, UiLayout::WithAlpha(col, 0.25f));
+        UiBox({tx, ty}, {tx + w, ty + h}, UiLayout::WithAlpha(col, 0.9f), Chaso::kWire);
+        Text(labelFont_, label, tx + w * 0.5f, ty + S(4.0f), kInk, Chaso::TextAlign::Center, 0.85f);
         tx += w + S(12.0f);
       };
       // 水上／水中・外洋／洞窟は面の途中で入れ替わることがあるので、StageInfo の文言をそのまま出す
-      tag(info.waterText, info.underwater ? RC::Vector4{0.20f, 0.45f, 0.85f, 1.0f}
-                                          : RC::Vector4{0.42f, 0.76f, 0.88f, 1.0f});
-      tag(info.placeText, info.cave ? kRockEdge : RC::Vector4{0.55f, 0.75f, 0.55f, 1.0f});
+      tag(info.waterText, info.underwater ? Chaso::Vector4{0.20f, 0.45f, 0.85f, 1.0f}
+                                          : Chaso::Vector4{0.42f, 0.76f, 0.88f, 1.0f});
+      tag(info.placeText, info.cave ? kRockEdge : Chaso::Vector4{0.55f, 0.75f, 0.55f, 1.0f});
     }
 
     // 右側：状態と最高得点
     const float ry = Y(kInfoT + 26.0f);
     if (!unlocked) {
       const std::string need = "第" + std::to_string(selected_) + "面をクリアで解放";
-      Text(labelFont_, need, right, ry, WithAlpha(kShu, 0.95f), TextAlign::Right);
+      Text(labelFont_, need, right, ry, UiLayout::WithAlpha(kShu, 0.95f), Chaso::TextAlign::Right);
     } else if (prog.IsCleared(selected_)) {
-      Text(labelFont_, "踏破済み", right, ry, kGold, TextAlign::Right);
-      Text(labelFont_, "最高得点", right, Y(kInfoT + 70.0f), kMuted, TextAlign::Right, 0.85f);
+      Text(labelFont_, "踏破済み", right, ry, kGold, Chaso::TextAlign::Right);
+      Text(labelFont_, "最高得点", right, Y(kInfoT + 70.0f), kMuted, Chaso::TextAlign::Right, 0.85f);
       Text(nameFont_, std::to_string(prog.BestScore(selected_)), right, Y(kInfoT + 96.0f), kInk,
-           TextAlign::Right);
+           Chaso::TextAlign::Right);
     } else {
-      Text(labelFont_, "未踏破", right, ry, kMuted, TextAlign::Right);
+      Text(labelFont_, "未踏破", right, ry, kMuted, Chaso::TextAlign::Right);
     }
   }
 
@@ -855,10 +841,10 @@ private:
         const float x0 = inL + (inR - inL) * k / seg, x1 = inL + (inR - inL) * (k + 1) / seg;
         const float y0 = shoreY + 3.0f * std::sin(x0 * 0.03f + time_ * 1.1f);
         const float y1 = shoreY + 3.0f * std::sin(x1 * 0.03f + time_ * 1.1f);
-        UiTriangle(P(x0, inT), P(x1, inT), P(x1, y1), kInfoSea, kFill, 0.0f);
-        UiTriangle(P(x0, inT), P(x1, y1), P(x0, y0), kInfoSea, kFill, 0.0f);
+        UiTriangle(P(x0, inT), P(x1, inT), P(x1, y1), kInfoSea, Chaso::kFill, 0.0f);
+        UiTriangle(P(x0, inT), P(x1, y1), P(x0, y0), kInfoSea, Chaso::kFill, 0.0f);
         // 泡の線
-        UiLine(P(x0, y0), P(x1, y1), WithAlpha(kInk, 0.6f + 0.3f * wash), th);
+        UiLine(P(x0, y0), P(x1, y1), UiLayout::WithAlpha(kInk, 0.6f + 0.3f * wash), th);
       }
     }
     // 砂粒（位置は番号から決まる擬似乱数。毎フレーム同じ並び）
@@ -867,7 +853,7 @@ private:
       const float h2 = std::fabs(std::fmod(std::sin(i * 78.233f) * 12345.678f, 1.0f));
       const float gx = inL + 8.0f + (inR - inL - 16.0f) * h1;
       const float gy = inT + 40.0f + (inB - inT - 48.0f) * h2;
-      UiCircle(P(gx, gy), S(1.0f + 1.2f * h2), WithAlpha((i % 3 == 0) ? kSandLight : kSandDeepInk, 0.35f));
+      UiCircle(P(gx, gy), S(1.0f + 1.2f * h2), UiLayout::WithAlpha((i % 3 == 0) ? kSandLight : kSandDeepInk, 0.35f));
     }
 
     const float left = X(kInfoL + 44.0f), right = X(kInfoR - 44.0f);
@@ -878,7 +864,7 @@ private:
     const char *name = "設定・操作説明";
     Text(nameFont_, name, left, nameY, kInk);
     Text(labelFont_, "SETTINGS & HOW TO PLAY", left + TextW(nameFont_, name) + S(16.0f),
-         nameY + LineH(nameFont_) - LineH(labelFont_) - S(6.0f), WithAlpha(kInk, 0.75f));
+         nameY + LineH(nameFont_) - LineH(labelFont_) - S(6.0f), UiLayout::WithAlpha(kInk, 0.75f));
 
     // 中身の札（操作説明 / 設定 / キー設定）
     {
@@ -887,9 +873,9 @@ private:
       auto tag = [&](const std::string &label) {
         const float w = TextW(labelFont_, label, 0.85f) + S(24.0f);
         const float h = LineH(labelFont_, 0.85f) + S(8.0f);
-        UiBox({tx, ty}, {tx + w, ty + h}, WithAlpha(kSandDeepInk, 0.45f));
-        UiBox({tx, ty}, {tx + w, ty + h}, WithAlpha(kSandLight, 0.9f), kWire);
-        Text(labelFont_, label, tx + w * 0.5f, ty + S(4.0f), kInk, TextAlign::Center, 0.85f);
+        UiBox({tx, ty}, {tx + w, ty + h}, UiLayout::WithAlpha(kSandDeepInk, 0.45f));
+        UiBox({tx, ty}, {tx + w, ty + h}, UiLayout::WithAlpha(kSandLight, 0.9f), Chaso::kWire);
+        Text(labelFont_, label, tx + w * 0.5f, ty + S(4.0f), kInk, Chaso::TextAlign::Center, 0.85f);
         tx += w + S(12.0f);
       };
       tag("操作説明");
@@ -898,15 +884,15 @@ private:
     }
 
     // 右側：開き方
-    Text(labelFont_, "決定で浜辺へ", right, Y(kInfoT + 36.0f), kSandLight, TextAlign::Right);
+    Text(labelFont_, "決定で浜辺へ", right, Y(kInfoT + 36.0f), kSandLight, Chaso::TextAlign::Right);
   }
 
   /// @brief 画面下部に操作説明を描く
   void DrawHint() const {
     const char *text = (selected_ == kShoreIndex) ? "←→ 選択　　SPACE / Enter 浜辺へ　　ESC タイトルへ"
                                                   : "←→ 選択　　SPACE / Enter 出航　　ESC タイトルへ";
-    Text(labelFont_, text, X(kDesignW * 0.5f), Y(kInfoB + 30.0f), WithAlpha(kMuted, 0.85f),
-         TextAlign::Center, 0.85f);
+    Text(labelFont_, text, X(kDesignW * 0.5f), Y(kInfoB + 30.0f), UiLayout::WithAlpha(kMuted, 0.85f),
+         Chaso::TextAlign::Center, 0.85f);
   }
 
   // ------------------------------------------------------------------
@@ -916,9 +902,9 @@ private:
   /// @brief キーボード・ゲームパッド・マウスの入力から選択の移動、出航、タイトルへ戻るを処理する
   /// @param machine 遷移を予約するステートマシン（出航・戻るを決めたら次の状態を予約する）
   void HandleInput(StateMachine<StageSelectScript> &machine) {
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!ctx || !ctx->input) return;
-    Input *in = ctx->input;
+    Chaso::Input *in = ctx->input;
 
     // アクションを「決定 / 戻る / 左右移動」にまとめる（スティックも倒した瞬間だけ 1 面動く）
     bool confirm = GameInput::Triggered(GameInput::kConfirm);
@@ -956,7 +942,7 @@ private:
       }
     }
 
-    if (ctx && !ctx->isPlaying()) return; // 編集モードでは遷移しない
+    if (ctx && !ctx->IsPlaying()) return; // 編集モードでは遷移しない
 
     if (back) {
       // 遷移表の演出が "dive" なら、出航と同じく UI を消して水へ飛び込んでから戻る
@@ -964,14 +950,14 @@ private:
       std::string backTarget;
       std::string backTransition;
       if (diveParams_.enabled && LookupTransition(kTriggerBack, backTarget, backTransition) &&
-          !backTarget.empty() && backTransition == SceneTransitions::kDive) {
+          !backTarget.empty() && backTransition == Chaso::SceneTransitions::kDive) {
         StartLeaving(backTarget, machine);
-        Log::Print("[StageSelectScript] back -> dive -> " + backTarget);
+        Chaso::Log::Print("[StageSelectScript] back -> dive -> " + backTarget);
         return;
       }
       if (RequestTransition(kTriggerBack)) {
         MarkDecided(machine);
-        Log::Print("[StageSelectScript] back");
+        Chaso::Log::Print("[StageSelectScript] back");
       }
       return;
     }
@@ -991,7 +977,7 @@ private:
     // 浜辺：UI を消し、カメラを砂浜の上へ寄せきってから浜辺シーンへ遷移する（ShoreLeavingState）
     if (selected_ == kShoreIndex) {
       machine.ChangeState<ShoreLeavingState>();
-      Log::Print("[StageSelectScript] go to shore");
+      Chaso::Log::Print("[StageSelectScript] go to shore");
       return;
     }
     // 出航: 未解放なら揺らして止め、解放済みなら選択を記録して遷移する
@@ -1005,20 +991,20 @@ private:
     std::string transition;
     if (!LookupTransition(kTriggerStage, target, transition, StageProgress::Info(selected_).sceneName) ||
         target.empty()) {
-      Log::Print("[StageSelectScript] scene flow has no target for 'stage'");
+      Chaso::Log::Print("[StageSelectScript] scene flow has no target for 'stage'");
       return;
     }
     // 演出が dive なら UI フェード → 飛び込みを挟んでから遷移する（LeavingState へ）
-    if (diveParams_.enabled && transition == SceneTransitions::kDive) {
+    if (diveParams_.enabled && transition == Chaso::SceneTransitions::kDive) {
       StartLeaving(target, machine);
-      Log::Print("[StageSelectScript] start -> dive -> " + target);
+      Chaso::Log::Print("[StageSelectScript] start -> dive -> " + target);
       return;
     }
     if (RequestSceneChange(target)) {
       MarkDecided(machine);
-      Log::Print("[StageSelectScript] start -> " + target);
+      Chaso::Log::Print("[StageSelectScript] start -> " + target);
     } else {
-      Log::Print("[StageSelectScript] scene change refused: " + target);
+      Chaso::Log::Print("[StageSelectScript] scene change refused: " + target);
     }
   }
 
@@ -1028,7 +1014,7 @@ private:
   /// @return 重なっている面の番号（0 始まり。浜辺なら kShoreIndex）。どれにも重なっていなければ kNoNode
   int HitTestNodes(float mx, float my) const {
     for (int i = kShoreIndex; i < StageProgress::kStageCount; ++i) {
-      const RC::Vector2 c = NodePos(i);
+      const Chaso::Vector2 c = NodePos(i);
       const float dx = mx - X(c.x), dy = my - Y(c.y);
       const float r = S(kNodeR + 10.0f);
       if (dx * dx + dy * dy <= r * r) return i;
@@ -1049,7 +1035,7 @@ private:
     const auto atHome = [this] { return shoreBlend_ <= 0.0f && sandBlend_ <= 0.0f; };
     if (rise_.IsMoving() || dive_.IsActive()) return atHome();
     auto cam = WaterCameraFx::FindMainCamera(GetScene());
-    TransformComponent *tr = cam ? cam->GetComponent<TransformComponent>() : nullptr;
+    Chaso::TransformComponent *tr = cam ? cam->GetComponent<Chaso::TransformComponent>() : nullptr;
     if (!tr) return true;
     if (!camHomeValid_) {
       camHomeX_ = tr->position.x;
@@ -1104,28 +1090,28 @@ private:
   /// @brief 色の不透明度に UI 全体のフェード量（uiAlpha_）を掛ける
   /// @param c 元の色
   /// @return フェードを反映した色
-  RC::Vector4 Ui(const RC::Vector4 &c) const { return {c.x, c.y, c.z, c.w * uiAlpha_}; }
-  /// @brief UI のフェードを反映して RC::DrawString / DrawBox / DrawLine / DrawCircle / DrawTriangle を呼ぶラッパー群
-  /// @note 引数は各 RC::Draw* と同じ（color だけ Ui() で不透明度を下げてから渡す）
-  void UiString(int font, const std::string &text, const RC::Vector2 &pos, const RC::Vector4 &color,
-                float scale = 1.0f, TextAlign align = TextAlign::Left) const {
-    RC::DrawString(font, text, pos, Ui(color), scale, align);
+  Chaso::Vector4 Ui(const Chaso::Vector4 &c) const { return {c.x, c.y, c.z, c.w * uiAlpha_}; }
+  /// @brief UI のフェードを反映して Chaso::DrawString / DrawBox / DrawLine / DrawCircle / DrawTriangle を呼ぶラッパー群
+  /// @note 引数は各 Chaso::Draw* と同じ（color だけ Ui() で不透明度を下げてから渡す）
+  void UiString(int font, const std::string &text, const Chaso::Vector2 &pos, const Chaso::Vector4 &color,
+                float scale = 1.0f, Chaso::TextAlign align = Chaso::TextAlign::Left) const {
+    Chaso::DrawString(font, text, pos, Ui(color), scale, align);
   }
-  void UiBox(const RC::Vector2 &a, const RC::Vector2 &b, const RC::Vector4 &color,
-             kFillMode mode = kFill, float feather = 1.0f) const {
-    RC::DrawBox(a, b, Ui(color), mode, feather);
+  void UiBox(const Chaso::Vector2 &a, const Chaso::Vector2 &b, const Chaso::Vector4 &color,
+             Chaso::FillMode mode = Chaso::kFill, float feather = 1.0f) const {
+    Chaso::DrawBox(a, b, Ui(color), mode, feather);
   }
-  void UiLine(const RC::Vector2 &a, const RC::Vector2 &b, const RC::Vector4 &color,
+  void UiLine(const Chaso::Vector2 &a, const Chaso::Vector2 &b, const Chaso::Vector4 &color,
               float thickness = 1.0f, float feather = 1.0f) const {
-    RC::DrawLine(a, b, Ui(color), thickness, feather);
+    Chaso::DrawLine(a, b, Ui(color), thickness, feather);
   }
-  void UiCircle(const RC::Vector2 &c, float r, const RC::Vector4 &color, kFillMode mode = kFill,
+  void UiCircle(const Chaso::Vector2 &c, float r, const Chaso::Vector4 &color, Chaso::FillMode mode = Chaso::kFill,
                 float feather = 1.0f) const {
-    RC::DrawCircle(c, r, Ui(color), mode, feather);
+    Chaso::DrawCircle(c, r, Ui(color), mode, feather);
   }
-  void UiTriangle(const RC::Vector2 &a, const RC::Vector2 &b, const RC::Vector2 &c,
-                  const RC::Vector4 &color, kFillMode mode = kFill, float feather = 1.0f) const {
-    RC::DrawTriangle(a, b, c, Ui(color), mode, feather);
+  void UiTriangle(const Chaso::Vector2 &a, const Chaso::Vector2 &b, const Chaso::Vector2 &c,
+                  const Chaso::Vector4 &color, Chaso::FillMode mode = Chaso::kFill, float feather = 1.0f) const {
+    Chaso::DrawTriangle(a, b, c, Ui(color), mode, feather);
   }
 
   // ------------------------------------------------------------------
@@ -1136,9 +1122,9 @@ private:
   std::string fontPath_ = "Resources/fonts/Kiwi_Maru/KiwiMaru-Medium.ttf";
 
   float dimAlpha_ = 0.22f;
-  RC::Vector4 panelColor_ = {0.05f, 0.06f, 0.09f, 0.78f};
-  RC::Vector4 accentColor_ = {0.42f, 0.76f, 0.88f, 1.0f};
-  RC::Vector4 selectedColor_ = {0.12f, 0.27f, 0.50f, 0.96f};
+  Chaso::Vector4 panelColor_ = {0.05f, 0.06f, 0.09f, 0.78f};
+  Chaso::Vector4 accentColor_ = {0.42f, 0.76f, 0.88f, 1.0f};
+  Chaso::Vector4 selectedColor_ = {0.12f, 0.27f, 0.50f, 0.96f};
 
   float uiFadeTime_ = 0.35f;
   float shoreCameraX_ = -52.0f;  ///< 浜辺を選んだときのカメラの横ずれ（m。波打ち際）
@@ -1238,7 +1224,7 @@ public:
     owner.UpdateShoreCamera(deltaTime, ShoreView::Sand);
     if (owner.uiAlpha_ > 0.0f || owner.shoreBlend_ < 1.0f || owner.sandBlend_ < 1.0f) return;
     if (!owner.RequestTransition(kTriggerShore)) {
-      Log::Print("[StageSelectScript] scene flow refused 'shore'");
+      Chaso::Log::Print("[StageSelectScript] scene flow refused 'shore'");
       owner.CancelLeave(machine);
       return;
     }
@@ -1310,10 +1296,10 @@ void StageSelectScript::LeavingState::OnUpdate(StageSelectScript &owner, StateMa
       return;
     }
     owner.uiAlpha_ = 0.0f;
-    Scene *scene = owner.GetScene();
+    Chaso::Scene *scene = owner.GetScene();
     if (!owner.dive_.Begin(WaterCameraFx::FindMainCamera(scene), WaterCameraFx::FindWaterY(scene),
                            owner.diveParams_, owner.look_, &owner.bubbles_)) {
-      Log::Print("[StageSelectScript] dive could not start, changing scene directly");
+      Chaso::Log::Print("[StageSelectScript] dive could not start, changing scene directly");
       owner.LeaveDirectly(target_, machine);
     }
     return;
@@ -1325,9 +1311,9 @@ void StageSelectScript::LeavingState::OnUpdate(StageSelectScript &owner, StateMa
   }
   // 飛び込みが終わったら dive 遷移を要求し、kLeaveRetrySeconds 通らなければ諦める
   if (!owner.dive_.IsDone() || requested_) return;
-  requested_ = owner.RequestSceneChange(target_, SceneTransitions::kDive);
+  requested_ = owner.RequestSceneChange(target_, Chaso::SceneTransitions::kDive);
   if (!requested_ && owner.dive_.DoneTime() > kLeaveRetrySeconds) {
-    Log::Print("[StageSelectScript] scene change kept failing, giving up: " + target_);
+    Chaso::Log::Print("[StageSelectScript] scene change kept failing, giving up: " + target_);
     owner.dive_.End(/*restoreCamera=*/true);
     owner.CancelLeave(machine);
   }

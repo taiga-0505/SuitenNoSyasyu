@@ -102,8 +102,8 @@ public:
   /// @param lidOpen ちょうつがいまわりの回転（ふたの開き）
   /// @param hinge ちょうつがいの位置（本体ローカル）
   /// @param lidT ふたの開き具合（0: 閉じている / 1: 開ききった）
-  virtual void Animate(RC::Vector3& offset, PartPose::Mat3& local, const PartPose::Mat3& lidOpen,
-                       const RC::Vector3& hinge, float lidT) const = 0;
+  virtual void Animate(Chaso::Vector3& offset, PartPose::Mat3& local, const PartPose::Mat3& lidOpen,
+                       const Chaso::Vector3& hinge, float lidT) const = 0;
 
   /// @brief 箱（下箱・ふた）の部位か
   /// @return 箱の部位なら true（金色の金具に強い光沢を付ける判定に使う）
@@ -114,7 +114,7 @@ public:
 class ChestBaseMotion final : public ChestPartMotion {
 public:
   /// @brief 下箱の部位は開いても動かないので何もしない
-  void Animate(RC::Vector3&, PartPose::Mat3&, const PartPose::Mat3&, const RC::Vector3&, float) const override {}
+  void Animate(Chaso::Vector3&, PartPose::Mat3&, const PartPose::Mat3&, const Chaso::Vector3&, float) const override {}
 
   /// @brief 箱の部位
   /// @return true
@@ -130,7 +130,7 @@ public:
   /// @param lidOpen ちょうつがいまわりの回転
   /// @param hinge ちょうつがいの位置
   /// @param lidT ふたの開き具合（回転は lidOpen に含まれているので使わない）
-  void Animate(RC::Vector3& offset, PartPose::Mat3& local, const PartPose::Mat3& lidOpen, const RC::Vector3& hinge,
+  void Animate(Chaso::Vector3& offset, PartPose::Mat3& local, const PartPose::Mat3& lidOpen, const Chaso::Vector3& hinge,
                float lidT) const override {
     (void)lidT;
     offset = PartPose::AddV(hinge, PartPose::Apply({offset.x - hinge.x, offset.y - hinge.y, offset.z - hinge.z}, lidOpen));
@@ -151,7 +151,7 @@ public:
   /// @param lidOpen ちょうつがいまわりの回転（使わない）
   /// @param hinge ちょうつがいの位置（使わない）
   /// @param lidT ふたの開き具合
-  void Animate(RC::Vector3& offset, PartPose::Mat3& local, const PartPose::Mat3& lidOpen, const RC::Vector3& hinge,
+  void Animate(Chaso::Vector3& offset, PartPose::Mat3& local, const PartPose::Mat3& lidOpen, const Chaso::Vector3& hinge,
                float lidT) const override {
     (void)local;
     (void)lidOpen;
@@ -181,10 +181,10 @@ const ChestTreasureMotion kChestTreasureMotion{};
 ///          水面の波紋（着水の予約）
 ///            金貨は GPU 上で動くので、CPU はどこに落ちたかを知らない。そこで放出した金貨のうち
 ///            kRippleChance の割合だけ、EmitParticle.CS（Cone）と同じ分布で初速・発生位置を CPU 側でも引き、
-///            放物線から水面に届く時刻と位置を計算して予約しておく。時刻が来たら RC::AddWaveSourceAtWorld で
+///            放物線から水面に届く時刻と位置を計算して予約しておく。時刻が来たら Chaso::AddWaveSourceAtWorld で
 ///            小さな波紋を立てる。金貨 1 枚ずつと完全には一致しないが、パラパラと雨のように波紋が立つ。
 ///            水面（WaterComponent）が無いシーンや、口が水面より下にあるときは予約しない。
-class ChestCoinEmitter : public ScriptableEntity {
+class ChestCoinEmitter : public Chaso::ScriptableEntity {
 public:
   static constexpr uint32_t kMaxParticles = 512;  ///< 同時に存在できる金貨の数
   static constexpr uint32_t kBurstCount = 48;     ///< 最初の 1 フレームで一気に出す数
@@ -220,12 +220,12 @@ protected:
     rippleCount_ = 0;
     FindWater();
 
-    GPUParticle* ps = GetParticleSystem();
+    Chaso::GPUParticle* ps = GetParticleSystem();
     if (!ps) return;
     ps->SetMaxParticles(kMaxParticles);
-    ps->SetParticleType(ParticleType::Default); // EmitParticle.CS：形状・速度・寿命・色を全部使う
+    ps->SetParticleType(Chaso::ParticleType::Default); // EmitParticle.CS：形状・速度・寿命・色を全部使う
     ps->SetPipelinePrefix("gpu_particle");
-    ps->SetBlendMode(kBlendModeNormal);
+    ps->SetBlendMode(Chaso::kBlendModeNormal);
     // 画像（circle2.png）は生成側が GPUParticleComponent::texturePath に入れておく
     // （OnCreate は最初の Update で呼ばれ、その時点でパーティクルシステムは初期化済みのため）
     ps->minScale_ = 0.12f;
@@ -237,13 +237,13 @@ protected:
     ps->endColor_ = {1.0f, 0.62f, 0.14f, 1.0f};
     // 真上へ扇状に打ち上げる。≒ 7.8m/s・重力 ≒ 24m/s² で頂点は口から約 1.3m、
     // 宝箱（y ≒ 1.2）からなら打ち上げて 0.8〜0.9 秒ほどで水面に届く（寿命 1.3〜1.8 秒なのでまだ見えている）
-    ps->emitterShape_ = EmitterShape::Cone;
+    ps->emitterShape_ = Chaso::EmitterShape::Cone;
     ps->baseVelocity_ = {0.0f, kLaunchSpeed, 0.0f};
     ps->velocityVariance_ = kLaunchVariance;
     ps->coneAngle_ = kConeAngle;
     // 発生位置の広がり。生成側が "coin_spread_cm" タグ（cm 単位の整数）で箱の横幅に合わせて渡す
     ps->shapeRadius_ = 0.8f;
-    if (Entity* self = GetEntity()) {
+    if (Chaso::Entity* self = GetEntity()) {
       const int spreadCm = self->GetTagInt("coin_spread_cm", 0);
       if (spreadCm > 0) ps->shapeRadius_ = static_cast<float>(spreadCm) / 100.0f;
     }
@@ -257,7 +257,7 @@ protected:
     if (markedForDestroy_) return;
     elapsed_ += deltaTime;
 
-    if (GPUParticle* ps = GetParticleSystem()) {
+    if (Chaso::GPUParticle* ps = GetParticleSystem()) {
       uint32_t count = 0;
       if (!burstSent_) {
         count = kBurstCount;
@@ -277,7 +277,7 @@ protected:
     // 放出済みの金貨が消えきる頃にエンティティごと破棄する
     if (elapsed_ >= kLifetime) {
       markedForDestroy_ = true;
-      if (Entity* self = GetEntity()) self->Destroy();
+      if (Chaso::Entity* self = GetEntity()) self->Destroy();
     }
   }
 
@@ -309,12 +309,12 @@ private:
   void FindWater() {
     hasWater_ = false;
     waterY_ = 0.0f;
-    Scene* scene = GetScene();
+    Chaso::Scene* scene = GetScene();
     if (!scene) return;
     for (const auto& e : scene->GetEntities()) {
-      if (!e || !e->GetComponent<WaterComponent>()) continue;
+      if (!e || !e->GetComponent<Chaso::WaterComponent>()) continue;
       hasWater_ = true;
-      if (auto* tr = e->GetComponent<TransformComponent>()) waterY_ = tr->position.y;
+      if (auto* tr = e->GetComponent<Chaso::TransformComponent>()) waterY_ = tr->position.y;
       return;
     }
   }
@@ -327,8 +327,8 @@ private:
   ///          寿命より後に着水する金貨はもう消えているので波紋を立てない。
   void ScheduleRipples(uint32_t emitted, float shapeRadius) {
     if (!hasWater_ || emitted == 0 || rippleCount_ >= kMaxRipples) return;
-    Entity* self = GetEntity();
-    auto* tr = self ? self->GetComponent<TransformComponent>() : nullptr;
+    Chaso::Entity* self = GetEntity();
+    auto* tr = self ? self->GetComponent<Chaso::TransformComponent>() : nullptr;
     if (!tr) return;
     const float height = tr->position.y - waterY_; // 口から水面までの高さ
     if (height <= 0.0f) return;                    // 口が水面より下なら着水しない
@@ -366,7 +366,7 @@ private:
   void FireDueRipples() {
     for (size_t i = 0; i < ripples_.size();) {
       if (ripples_[i].time <= elapsed_) {
-        RC::AddWaveSourceAtWorld(ripples_[i].x, ripples_[i].z, ripples_[i].radius, ripples_[i].strength);
+        Chaso::AddWaveSourceAtWorld(ripples_[i].x, ripples_[i].z, ripples_[i].radius, ripples_[i].strength);
         ripples_[i] = ripples_.back(); // 順番は関係ないので末尾と入れ替えて消す
         ripples_.pop_back();
       } else {
@@ -377,10 +377,10 @@ private:
 
   /// @brief 自分の GPUParticleComponent のパーティクルシステムを取得する
   /// @return パーティクルシステム（無ければ nullptr）
-  GPUParticle* GetParticleSystem() const {
-    Entity* self = GetEntity();
+  Chaso::GPUParticle* GetParticleSystem() const {
+    Chaso::Entity* self = GetEntity();
     if (!self) return nullptr;
-    auto* gpu = self->GetComponent<GPUParticleComponent>();
+    auto* gpu = self->GetComponent<Chaso::GPUParticleComponent>();
     return gpu ? gpu->particleSystem.get() : nullptr;
   }
 };
@@ -424,7 +424,7 @@ protected:
     j["spinSpeedDeg"] = spinSpeedDeg_;
     j["openDuration"] = GetDefeatDuration();
     j["popHeight"] = popHeight_;
-    auto v4 = [](const RC::Vector4& c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
+    auto v4 = [](const Chaso::Vector4& c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
     j["chestLook"] = chestLook_;
     j["baseHeightRatio"] = baseHeightRatio_;
     j["lidOpenDeg"] = lidOpenDeg_;
@@ -446,7 +446,7 @@ protected:
     if (j.contains("openDuration")) SetDefeatDuration(j["openDuration"].get<float>());
     if (j.contains("popHeight")) popHeight_ = j["popHeight"].get<float>();
     // 色は要素数 4 以上の配列のときだけ反映するヘルパー
-    auto readV4 = [&](const char* key, RC::Vector4& out) {
+    auto readV4 = [&](const char* key, Chaso::Vector4& out) {
       if (!j.contains(key) || !j[key].is_array() || j[key].size() < 4) return;
       const auto& c = j[key];
       out = {c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>()};
@@ -467,27 +467,27 @@ protected:
 
   /// @brief 弾の当たり判定対象のタグを立て、コライダーや見た目が無ければ補い、演出の状態を初期化する
   void OnCreate() override {
-    Entity* self = GetEntity();
+    Chaso::Entity* self = GetEntity();
     if (!self) return;
 
     // 弾の当たり判定対象にする（敵とは別のタグ）
     self->SetTag("is_item", 1);
 
     // コライダーがなければフェールセーフとして追加
-    if (!self->HasComponent<ColliderComponent>()) {
-      auto* col = &self->AddComponent<ColliderComponent>();
-      col->shape = ColliderComponent::Shape::Sphere;
+    if (!self->HasComponent<Chaso::ColliderComponent>()) {
+      auto* col = &self->AddComponent<Chaso::ColliderComponent>();
+      col->shape = Chaso::ColliderComponent::Shape::Sphere;
       col->radius = 1.0f; // スケール依存
       col->isTrigger = false;
     }
 
     // 見た目が何も無ければ仮の箱を付ける（モデル差し替え前でも動作確認できるように）
-    if (!self->HasComponent<ModelRendererComponent>() && !self->HasComponent<PrimitiveMeshComponent>()) {
-      auto* pm = &self->AddComponent<PrimitiveMeshComponent>();
-      pm->type = PrimitiveType::Box;
-      pm->meshHandle = RC::GenerateBox(1.0f, 1.0f, 1.0f);
+    if (!self->HasComponent<Chaso::ModelRendererComponent>() && !self->HasComponent<Chaso::PrimitiveMeshComponent>()) {
+      auto* pm = &self->AddComponent<Chaso::PrimitiveMeshComponent>();
+      pm->type = Chaso::PrimitiveType::Box;
+      pm->meshHandle = Chaso::GenerateBox(1.0f, 1.0f, 1.0f);
       if (pm->meshHandle >= 0) {
-        if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+        if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
           mat->color = {0.55f, 0.35f, 0.15f, 1.0f};
         }
       }
@@ -503,9 +503,9 @@ protected:
     // 以前は最初の OnUpdate で作っており、宝箱 5 個 × 22 個の生成がフェードインの最初のフレームに集中していた。
     // 基準の大きさは部位を作った後の値を最初の OnUpdate（PrepareBody）で記録するので、順番は以前と同じ。
     if (chestLook_ && !chestBuilt_) {
-      SceneContext* ctx = GetSceneContext();
-      if (ctx && ctx->isPlaying()) {
-        if (auto* tr = self->GetComponent<TransformComponent>()) {
+      Chaso::SceneContext* ctx = GetSceneContext();
+      if (ctx && ctx->IsPlaying()) {
+        if (auto* tr = self->GetComponent<Chaso::TransformComponent>()) {
           BuildChest(*tr);
         }
       }
@@ -516,7 +516,7 @@ protected:
   /// @param deltaTime 前フレームからの経過時間（秒）
   /// @note 被弾の取り込み・フラッシュの解除・HP タグの公開は基底 DamageableScript が行う。
   void OnUpdateAlive(float deltaTime) override {
-    TransformComponent* tr = PrepareBody();
+    Chaso::TransformComponent* tr = PrepareBody();
     if (!tr) return;
 
     bobTime_ += deltaTime;
@@ -533,7 +533,7 @@ protected:
   /// @note 開封からの経過時間は基底が進め、GetDefeatDuration() 秒経ったら基底が実体を消す。
   void OnUpdateDefeated(float deltaTime) override {
     (void)deltaTime;
-    TransformComponent* tr = PrepareBody();
+    Chaso::TransformComponent* tr = PrepareBody();
     if (!tr) return;
 
     const float clamped = GetDefeatProgress(); // 0（開いた直後）〜 1（消える直前）
@@ -555,7 +555,7 @@ protected:
     }
     // 金貨のエミッターを跳ね上がる箱の口に付いていかせる（放出済みの金貨はワールドに残るので影響しない）
     if (auto emitter = coinEmitter_.lock()) {
-      if (auto* etr = emitter->GetComponent<TransformComponent>()) etr->position = MouthPosition(*tr);
+      if (auto* etr = emitter->GetComponent<Chaso::TransformComponent>()) etr->position = MouthPosition(*tr);
     }
   }
 
@@ -565,14 +565,14 @@ protected:
   void OnDefeated() override {
     RestoreColor();
 
-    Entity* self = GetEntity();
+    Chaso::Entity* self = GetEntity();
     if (!self) return;
 
     // 以後は弾が当たらないように
     self->ClearTag("is_item");
     self->ClearTag("current_hp");
     self->ClearTag("max_hp");
-    if (auto* col = self->GetComponent<ColliderComponent>()) col->SetEnabled(false);
+    if (auto* col = self->GetComponent<Chaso::ColliderComponent>()) col->SetEnabled(false);
 
     // スコア加算: プレイヤー（RailShooterController が載っている Entity）の score_add へ積む
     AddScore(points_);
@@ -580,7 +580,7 @@ protected:
     // リザルト用の取得数
     GameSession::Get().AddChestCollected();
 
-    Log::Print(std::format("[TreasureChest] {} opened! +{} points", self->GetName(), points_));
+    Chaso::Log::Print(std::format("[TreasureChest] {} opened! +{} points", self->GetName(), points_));
 
     // 開いた瞬間に箱の口から金貨を噴き上げる（敵撃破の泡とは見分けがつくように）
     SpawnCoins();
@@ -588,7 +588,7 @@ protected:
 
   /// @brief 被弾フラッシュの色（敵の赤ではなく、白っぽい黄色で光らせて手応えを出す）
   /// @return フラッシュ色
-  RC::Vector4 DamageFlashColor() const override { return {1.0f, 1.0f, 0.6f, 1.0f}; }
+  Chaso::Vector4 DamageFlashColor() const override { return {1.0f, 1.0f, 0.6f, 1.0f}; }
 
   /// @brief 被弾フラッシュの長さ
   /// @return 0.15 秒
@@ -610,13 +610,13 @@ protected:
   /// @param color 適用する色
   /// @details 部位も同じ色で点滅させる。RestoreColor から呼ばれたときだけは、
   ///          部位を color ではなく各部位の元の色へ戻す。
-  void ApplyColor(const RC::Vector4& color) override {
+  void ApplyColor(const Chaso::Vector4& color) override {
     for (auto& p : chestParts_) {
       auto e = p.entity.lock();
       if (!e) continue;
-      auto* ppm = e->GetComponent<PrimitiveMeshComponent>();
+      auto* ppm = e->GetComponent<Chaso::PrimitiveMeshComponent>();
       if (!ppm || ppm->meshHandle < 0) continue;
-      if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(ppm->meshHandle)) mat->color = restoringParts_ ? p.color : color;
+      if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(ppm->meshHandle)) mat->color = restoringParts_ ? p.color : color;
     }
     // 本体（ModelRenderer 優先、無ければ PrimitiveMesh）は基底と同じ
     DamageableScript::ApplyColor(color);
@@ -652,31 +652,31 @@ private:
   bool chestLook_ = true;          ///< 宝箱の見た目にするか
   float baseHeightRatio_ = 0.62f;  ///< 本体の箱を下箱として何割の高さにするか
   float lidOpenDeg_ = 105.0f;      ///< 開いたときにふたが開く角度(度)
-  RC::Vector4 lidColor_ = {0.46f, 0.27f, 0.11f, 1.0f};      ///< ふたの色
-  RC::Vector4 metalColor_ = {0.93f, 0.74f, 0.26f, 1.0f};    ///< 金具の色
-  RC::Vector4 treasureColor_ = {1.0f, 0.86f, 0.32f, 1.0f};  ///< 中の財宝の色
+  Chaso::Vector4 lidColor_ = {0.46f, 0.27f, 0.11f, 1.0f};      ///< ふたの色
+  Chaso::Vector4 metalColor_ = {0.93f, 0.74f, 0.26f, 1.0f};    ///< 金具の色
+  Chaso::Vector4 treasureColor_ = {1.0f, 0.86f, 0.32f, 1.0f};  ///< 中の財宝の色
 
   // --- 実行時の状態 ---
-  RC::Vector3 basePosition_ = {0.0f, 0.0f, 0.0f}; ///< 基準位置（最初の更新時）
-  RC::Vector3 baseScale_ = {1.0f, 1.0f, 1.0f};    ///< 基準の大きさ
-  RC::Vector3 baseRotation_ = {0.0f, 0.0f, 0.0f}; ///< 基準の回転
+  Chaso::Vector3 basePosition_ = {0.0f, 0.0f, 0.0f}; ///< 基準位置（最初の更新時）
+  Chaso::Vector3 baseScale_ = {1.0f, 1.0f, 1.0f};    ///< 基準の大きさ
+  Chaso::Vector3 baseRotation_ = {0.0f, 0.0f, 0.0f}; ///< 基準の回転
   bool hasBase_ = false;                          ///< 基準を記録済みか
   float bobTime_ = 0.0f;                          ///< 上下動・回転の経過時間
   bool restoringParts_ = false;                   ///< RestoreColor 中か（部位を元の色へ戻す）
-  std::weak_ptr<Entity> cachedPlayer_;            ///< スコアの積み先のキャッシュ
-  std::weak_ptr<Entity> coinEmitter_;             ///< 開封時に出した金貨のエミッター（開封中は口に追従させる）
+  std::weak_ptr<Chaso::Entity> cachedPlayer_;            ///< スコアの積み先のキャッシュ
+  std::weak_ptr<Chaso::Entity> coinEmitter_;             ///< 開封時に出した金貨のエミッター（開封中は口に追従させる）
 
   /// @brief 生存中・開封後のどちらでも毎フレーム必要な前処理（部位の生成と基準の記録）
   /// @return 本体の Transform（無ければ nullptr）
-  TransformComponent* PrepareBody() {
-    Entity* self = GetEntity();
+  Chaso::TransformComponent* PrepareBody() {
+    Chaso::Entity* self = GetEntity();
     if (!self) return nullptr;
-    auto* tr = self->GetComponent<TransformComponent>();
+    auto* tr = self->GetComponent<Chaso::TransformComponent>();
     if (!tr) return nullptr;
     // 宝箱の部位は基準の大きさを覚える前に作る（下箱の高さを縮めるので、その値を基準にする）
     if (!chestBuilt_ && chestLook_) {
-      SceneContext* ctx = GetSceneContext();
-      if (ctx && ctx->isPlaying()) BuildChest(*tr);
+      Chaso::SceneContext* ctx = GetSceneContext();
+      if (ctx && ctx->IsPlaying()) BuildChest(*tr);
     }
     if (!hasBase_) {
       basePosition_ = tr->position;
@@ -692,21 +692,21 @@ private:
   /// @details 積み先は is_player タグを持つエンティティ。見つからなければカメラを持つエンティティで代用する。
   void AddScore(int amount) {
     if (amount <= 0) return;
-    Scene* scene = GetScene();
+    Chaso::Scene* scene = GetScene();
     if (!scene) return;
 
     // 前回見つけた積み先がまだ有効ならそれを使い、無効ならシーンから探し直す
-    std::shared_ptr<Entity> target = cachedPlayer_.lock();
+    std::shared_ptr<Chaso::Entity> target = cachedPlayer_.lock();
     if (!target || target->IsPendingDestroy() || !target->IsActive()) {
       target = nullptr;
-      std::shared_ptr<Entity> cameraFallback = nullptr;
+      std::shared_ptr<Chaso::Entity> cameraFallback = nullptr;
       for (auto& e : scene->GetEntities()) {
         if (!e || !e->IsActive() || e->IsPendingDestroy()) continue;
         if (e->GetTagInt("is_player", 0) == 1) {
           target = e;
           break;
         }
-        if (!cameraFallback && e->HasComponent<CameraComponent>()) cameraFallback = e;
+        if (!cameraFallback && e->HasComponent<Chaso::CameraComponent>()) cameraFallback = e;
       }
       if (!target) target = cameraFallback;
       cachedPlayer_ = target;
@@ -720,7 +720,7 @@ private:
   /// @brief 宝箱の口（下箱の上面の中心）のワールド位置
   /// @param tr 本体の Transform
   /// @return 金貨を噴き上げる位置
-  RC::Vector3 MouthPosition(const TransformComponent& tr) const {
+  Chaso::Vector3 MouthPosition(const Chaso::TransformComponent& tr) const {
     // 開く演出で本体が縮むので、その倍率を上面の高さにも掛ける（PlaceChest と同じ考え方）
     const float k = (hasBase_ && std::fabs(baseScale_.x) > 1e-4f) ? tr.scale.x / baseScale_.x : 1.0f;
     const float topY = chestBuilt_ ? chestTopY_ * k : std::fabs(tr.scale.y) * 0.5f;
@@ -730,10 +730,10 @@ private:
   /// @brief 宝箱の口に、金貨を噴き上げる GPU パーティクルのエミッター（ChestCoinEmitter）を生成する
   /// @details 噴き上げの広がりは宝箱の横幅に合わせる。開封中は OnUpdateDefeated で口に追従させる。
   void SpawnCoins() {
-    Scene* scene = GetScene();
-    Entity* self = GetEntity();
+    Chaso::Scene* scene = GetScene();
+    Chaso::Entity* self = GetEntity();
     if (!scene || !self) return;
-    auto* myTr = self->GetComponent<TransformComponent>();
+    auto* myTr = self->GetComponent<Chaso::TransformComponent>();
 
     auto emitter = scene->CreateEntity("ChestCoinEmitter");
     if (!emitter) return;
@@ -741,11 +741,11 @@ private:
     // 発生位置の広がりを箱の横幅に合わせる（Cone の広がり半径 = tan(半角) × 半径。最大で横幅の 35% ほど）
     const float width = myTr ? std::fabs(myTr->scale.x) : 1.0f;
     emitter->SetTag("coin_spread_cm", static_cast<int>((std::max)(0.2f, width * 0.57f) * 100.0f));
-    auto* tr = &emitter->AddComponent<TransformComponent>();
+    auto* tr = &emitter->AddComponent<Chaso::TransformComponent>();
     if (myTr) tr->position = MouthPosition(*myTr);
-    auto* gpu = &emitter->AddComponent<GPUParticleComponent>();
+    auto* gpu = &emitter->AddComponent<Chaso::GPUParticleComponent>();
     gpu->texturePath = "Resources/Particle/circle2.png"; // くっきりした円を金貨に見立てる（初期化時に読まれる）
-    auto* nsc = &emitter->AddComponent<NativeScriptComponent>();
+    auto* nsc = &emitter->AddComponent<Chaso::NativeScriptComponent>();
     nsc->AddScript("ChestCoinEmitter");
     nsc->SetScene(scene);
     if (GetSceneContext()) nsc->SetSceneContext(GetSceneContext());
@@ -760,11 +760,11 @@ private:
   /// @brief 宝箱の部位 1 つぶんの情報（本体ローカルでの配置・動き方・元の色）
   /// @details 不変条件の無い受け渡し用のデータなので struct のままにしている。
   struct ChestPart {
-    std::weak_ptr<Entity> entity;                ///< 部位のエンティティ
-    RC::Vector3 offset{};                        ///< 本体中心からの位置（m、本体ローカル、縮小前）
-    RC::Vector3 scale{};                         ///< Transform の scale（m、縮小前）
+    std::weak_ptr<Chaso::Entity> entity;                ///< 部位のエンティティ
+    Chaso::Vector3 offset{};                        ///< 本体中心からの位置（m、本体ローカル、縮小前）
+    Chaso::Vector3 scale{};                         ///< Transform の scale（m、縮小前）
     PartPose::Mat3 local = PartPose::Identity(); ///< 本体に対する部位の向き
-    RC::Vector4 color{1, 1, 1, 1};               ///< 部位の元の色
+    Chaso::Vector4 color{1, 1, 1, 1};               ///< 部位の元の色
     const ChestPartMotion* motion = &kChestBaseMotion; ///< 開くときの動き方（下箱 / ふた / 財宝）
   };
   std::vector<ChestPart> chestParts_; ///< 生成した部位
@@ -780,11 +780,11 @@ private:
   /// @param motion 部位の動き方（ふたの開閉・財宝のせり上がりの対象を決める）
   /// @param local 本体に対する部位の向き
   /// @param unlit true ならライティングせず、自分で光っているように見せる
-  void AddChestPart(PrimitiveType type, const RC::Vector4& color, const RC::Vector3& offset,
-                    const RC::Vector3& scale, const ChestPartMotion& motion,
+  void AddChestPart(Chaso::PrimitiveType type, const Chaso::Vector4& color, const Chaso::Vector3& offset,
+                    const Chaso::Vector3& scale, const ChestPartMotion& motion,
                     const PartPose::Mat3& local = PartPose::Identity(), bool unlit = false) {
-    Scene* scene = GetScene();
-    Entity* self = GetEntity();
+    Chaso::Scene* scene = GetScene();
+    Chaso::Entity* self = GetEntity();
     if (!scene || !self) return;
     auto e = scene->CreateEntity(self->GetName() + "_part");
     if (!e) return;
@@ -792,10 +792,10 @@ private:
     // 実行時だけの部位なのでシーン保存に含めない
     e->SetTag("transient", 1);
     // PlaceChest で配置されるまで大きく映らないよう、本体の位置に極小スケールで仮置きする
-    auto& ptr = e->AddComponent<TransformComponent>();
-    if (auto* tr = self->GetComponent<TransformComponent>()) ptr.position = tr->position;
+    auto& ptr = e->AddComponent<Chaso::TransformComponent>();
+    if (auto* tr = self->GetComponent<Chaso::TransformComponent>()) ptr.position = tr->position;
     ptr.scale = {0.01f, 0.01f, 0.01f};
-    auto& pm = e->AddComponent<PrimitiveMeshComponent>();
+    auto& pm = e->AddComponent<Chaso::PrimitiveMeshComponent>();
     pm.type = type;
     pm.color = color;
     // 下箱・ふたの金色の部位（金具）だけ光沢を強くする
@@ -817,7 +817,7 @@ private:
   ///          下箱は本体の高さの baseHeightRatio 倍に縮め、その上にふた（高さ ≒ 0.4m）を載せる。
   ///          本体の当たり判定は半径 × scale の最大値（横幅）なので、高さを縮めても大きさは変わらない。
   /// @param tr 本体の Transform（高さを baseHeightRatio 倍に縮める）
-  void BuildChest(TransformComponent& tr) {
+  void BuildChest(Chaso::TransformComponent& tr) {
     using namespace PartPose;
     chestBuilt_ = true;
     const float ratio = std::clamp(baseHeightRatio_, 0.2f, 1.0f);
@@ -829,58 +829,58 @@ private:
     chestTopY_ = yT;
     chestDepth_ = D;
     const float front = -D * 0.5f; // 錠前側
-    const RC::Vector4 dark = {0.08f, 0.06f, 0.04f, 1.0f};
+    const Chaso::Vector4 dark = {0.08f, 0.06f, 0.04f, 1.0f};
     const Mat3 lying = RotZ(kHalfPi); // 円柱の軸（Y）を横（X）へ寝かせる。ローカル X が上下の半径になる
     const float bandX = W * 0.28f;
     const float lidH = 0.2f;   // ふたの箱の部分の高さ
     const float domeH = 0.2f;  // かまぼこの高さ（下半分はふたの箱に隠れる）
 
     // --- 下箱の金具 ---
-    AddChestPart(PrimitiveType::Box, metalColor_, {0, yT - 0.035f, 0}, {W + 0.06f, 0.07f, D + 0.06f}, kChestBaseMotion);
-    AddChestPart(PrimitiveType::Box, metalColor_, {0, -yT + 0.03f, 0}, {W + 0.06f, 0.06f, D + 0.06f}, kChestBaseMotion);
+    AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {0, yT - 0.035f, 0}, {W + 0.06f, 0.07f, D + 0.06f}, kChestBaseMotion);
+    AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {0, -yT + 0.03f, 0}, {W + 0.06f, 0.06f, D + 0.06f}, kChestBaseMotion);
     for (float sx : {1.0f, -1.0f}) {
       for (float sz : {1.0f, -1.0f}) {
-        AddChestPart(PrimitiveType::Box, metalColor_, {sx * W * 0.5f, 0, sz * D * 0.5f}, {0.09f, Hb + 0.02f, 0.09f},
+        AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {sx * W * 0.5f, 0, sz * D * 0.5f}, {0.09f, Hb + 0.02f, 0.09f},
                      kChestBaseMotion);
       }
-      AddChestPart(PrimitiveType::Box, metalColor_, {sx * bandX, 0, 0}, {0.1f, Hb + 0.02f, D + 0.04f}, kChestBaseMotion);
+      AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {sx * bandX, 0, 0}, {0.1f, Hb + 0.02f, D + 0.04f}, kChestBaseMotion);
     }
     // 錠前（正面の金の板＋鍵穴）
-    AddChestPart(PrimitiveType::Box, metalColor_, {0, yT - 0.14f, front - 0.025f}, {0.28f, 0.3f, 0.05f}, kChestBaseMotion);
-    AddChestPart(PrimitiveType::Box, dark, {0, yT - 0.16f, front - 0.055f}, {0.05f, 0.11f, 0.02f}, kChestBaseMotion);
+    AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {0, yT - 0.14f, front - 0.025f}, {0.28f, 0.3f, 0.05f}, kChestBaseMotion);
+    AddChestPart(Chaso::PrimitiveType::Box, dark, {0, yT - 0.16f, front - 0.055f}, {0.05f, 0.11f, 0.02f}, kChestBaseMotion);
 
     // --- ふた（箱＋かまぼこ。ちょうつがいを軸に開く）---
-    AddChestPart(PrimitiveType::Box, lidColor_, {0, yT + lidH * 0.5f, 0}, {W, lidH, D}, kChestLidMotion);
-    AddChestPart(PrimitiveType::Cylinder, lidColor_, {0, yT + lidH, 0}, {domeH, W * 0.995f, D * 0.5f * 0.995f},
+    AddChestPart(Chaso::PrimitiveType::Box, lidColor_, {0, yT + lidH * 0.5f, 0}, {W, lidH, D}, kChestLidMotion);
+    AddChestPart(Chaso::PrimitiveType::Cylinder, lidColor_, {0, yT + lidH, 0}, {domeH, W * 0.995f, D * 0.5f * 0.995f},
                  kChestLidMotion, lying);
-    AddChestPart(PrimitiveType::Box, metalColor_, {0, yT + 0.03f, 0}, {W + 0.06f, 0.06f, D + 0.06f}, kChestLidMotion);
+    AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {0, yT + 0.03f, 0}, {W + 0.06f, 0.06f, D + 0.06f}, kChestLidMotion);
     for (float sx : {1.0f, -1.0f}) {
-      AddChestPart(PrimitiveType::Box, metalColor_, {sx * bandX, yT + lidH * 0.5f, 0}, {0.1f, lidH + 0.02f, D + 0.04f},
+      AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {sx * bandX, yT + lidH * 0.5f, 0}, {0.1f, lidH + 0.02f, D + 0.04f},
                    kChestLidMotion);
-      AddChestPart(PrimitiveType::Cylinder, metalColor_, {sx * bandX, yT + lidH, 0},
+      AddChestPart(Chaso::PrimitiveType::Cylinder, metalColor_, {sx * bandX, yT + lidH, 0},
                    {domeH + 0.02f, 0.1f, D * 0.5f + 0.02f}, kChestLidMotion, lying);
     }
     // 掛け金（ふたから錠前へ垂れる）
-    AddChestPart(PrimitiveType::Box, metalColor_, {0, yT + 0.02f, front - 0.035f}, {0.15f, 0.2f, 0.04f}, kChestLidMotion);
+    AddChestPart(Chaso::PrimitiveType::Box, metalColor_, {0, yT + 0.02f, front - 0.035f}, {0.15f, 0.2f, 0.04f}, kChestLidMotion);
 
     // --- 中の財宝（閉じている間は下箱とふたの中に隠れている）---
-    AddChestPart(PrimitiveType::Box, treasureColor_, {0, yT - 0.04f, 0}, {W * 0.9f, 0.04f, D * 0.9f},
+    AddChestPart(Chaso::PrimitiveType::Box, treasureColor_, {0, yT - 0.04f, 0}, {W * 0.9f, 0.04f, D * 0.9f},
                  kChestTreasureMotion, Identity(), true);
-    const RC::Vector3 piles[3] = {{-W * 0.22f, yT - 0.05f, -D * 0.05f}, {W * 0.02f, yT - 0.02f, D * 0.08f},
+    const Chaso::Vector3 piles[3] = {{-W * 0.22f, yT - 0.05f, -D * 0.05f}, {W * 0.02f, yT - 0.02f, D * 0.08f},
                                   {W * 0.22f, yT - 0.06f, -D * 0.02f}};
     for (const auto& pp : piles) {
-      AddChestPart(PrimitiveType::Sphere, treasureColor_, pp, {W * 0.17f, 0.1f, D * 0.2f}, kChestTreasureMotion,
+      AddChestPart(Chaso::PrimitiveType::Sphere, treasureColor_, pp, {W * 0.17f, 0.1f, D * 0.2f}, kChestTreasureMotion,
                    Identity(), true);
     }
 
     PlaceChest(tr, 0.0f); // 生成直後に原点で 1 フレーム映らないように
-    Log::Print(std::format("[TreasureChest] {} built {} parts", GetEntity() ? GetEntity()->GetName() : "", chestParts_.size()));
+    Chaso::Log::Print(std::format("[TreasureChest] {} built {} parts", GetEntity() ? GetEntity()->GetName() : "", chestParts_.size()));
   }
 
   /// @brief 部位を本体の位置・回転・大きさに合わせる
   /// @param tr 本体の Transform（位置・回転・大きさの基準）
   /// @param lidT ふたの開き具合（0: 閉じている / 1: lidOpenDeg まで開いた）
-  void PlaceChest(const TransformComponent& tr, float lidT) {
+  void PlaceChest(const Chaso::TransformComponent& tr, float lidT) {
     using namespace PartPose;
     if (chestParts_.empty()) return;
     // 開く演出で本体が縮むので、その倍率を部位にも掛ける
@@ -888,13 +888,13 @@ private:
     const Mat3 body = FromEngineEuler(tr.rotation);
     // ちょうつがい（上面の奥の辺）まわりに回す。正の角で正面側が持ち上がる
     const Mat3 open = RotX(lidOpenDeg_ * kDeg * lidT);
-    const RC::Vector3 hinge = {0.0f, chestTopY_, chestDepth_ * 0.5f};
+    const Chaso::Vector3 hinge = {0.0f, chestTopY_, chestDepth_ * 0.5f};
     for (const auto& p : chestParts_) {
       auto e = p.entity.lock();
       if (!e) continue;
-      auto* ptr = e->GetComponent<TransformComponent>();
+      auto* ptr = e->GetComponent<Chaso::TransformComponent>();
       if (!ptr) continue;
-      RC::Vector3 off = p.offset;
+      Chaso::Vector3 off = p.offset;
       Mat3 loc = p.local;
       // 部位の種類ごとの動き（ふたは開き、財宝はせり上がる）は Strategy に任せる
       p.motion->Animate(off, loc, open, hinge, lidT);
@@ -902,9 +902,9 @@ private:
       ptr->rotation = ToEngineEuler(MatMul(loc, body));
       ptr->scale = ScaleV(p.scale, k);
       // PrimitiveMesh は次フレーム冒頭まで同期されないので、本体と 1 フレームずれないよう即座に写す
-      if (auto* pm = e->GetComponent<PrimitiveMeshComponent>()) {
+      if (auto* pm = e->GetComponent<Chaso::PrimitiveMeshComponent>()) {
         if (pm->meshHandle >= 0) {
-          if (auto* t = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *t = ptr->ToTransform();
+          if (auto* t = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *t = ptr->ToTransform();
         }
       }
     }

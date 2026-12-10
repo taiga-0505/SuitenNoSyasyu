@@ -1,17 +1,16 @@
 #pragma once
-#include "MathTypes.h" // RC::Vector3 / Aabb2D / Ray など
+#include "MathTypes.h" // Chaso::Vector3 / Aabb2D / Ray など
 #include "Math.h"
 #include <algorithm>
 #include <cmath>
 
-namespace RC {
-
+namespace Chaso {
 /// @brief 中心座標とサイズから AABB2D を作成する
 /// @param pos 中心座標（x, y のみ使う）
 /// @param halfW 幅の半分
 /// @param halfH 高さの半分
 /// @return 作成された AABB2D
-inline Aabb2D MakeAabb2D(const RC::Vector3 &pos, float halfW, float halfH) {
+inline Aabb2D MakeAabb2D(const Chaso::Vector3 &pos, float halfW, float halfH) {
   Aabb2D a;
   a.left = pos.x - halfW;
   a.right = pos.x + halfW;
@@ -78,14 +77,6 @@ inline float ExpSmoothingFactor(float sharpness, float dt) {
 
 // ----- Vector3 の基本演算 -----
 
-/// @brief Vector3 の加算
-/// @param a ベクトル 1
-/// @param b ベクトル 2
-/// @return 加算結果
-inline Vector3 Add(const Vector3 &a, const Vector3 &b) {
-  return Vector3{a.x + b.x, a.y + b.y, a.z + b.z};
-}
-
 /// @brief Vector3 の減算
 /// @param a ベクトル 1
 /// @param b ベクトル 2
@@ -102,23 +93,10 @@ inline Vector3 Mul(const Vector3 &v, float s) {
   return Vector3{v.x * s, v.y * s, v.z * s};
 }
 
-/// @brief Vector3 の内積
-/// @param a ベクトル 1
-/// @param b ベクトル 2
-/// @return 内積結果
-inline float Dot(const Vector3 &a, const Vector3 &b) {
-  return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
 /// @brief Vector3 の長さの 2 乗を取得
 /// @param v ベクトル
 /// @return 長さの 2 乗
 inline float LengthSq(const Vector3 &v) { return Dot(v, v); }
-
-/// @brief Vector3 の長さを取得
-/// @param v ベクトル
-/// @return 長さ
-inline float Length(const Vector3 &v) { return std::sqrt(LengthSq(v)); }
 
 /// @brief 長さが 0 に近い場合にフォールバック値を返す、安全な正規化処理
 /// @param v 正規化するベクトル
@@ -133,15 +111,6 @@ inline Vector3 SafeNormalize(const Vector3 &v,
   return Vector3{v.x * inv, v.y * inv, v.z * inv};
 }
 
-/// @brief Vector3 の線形補間
-/// @param a 開始ベクトル
-/// @param b 終了ベクトル
-/// @param t 補間係数（0.0〜1.0）
-/// @return 補間結果
-inline Vector3 Lerp(const Vector3 &a, const Vector3 &b, float t) {
-  return Vector3{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t,
-                 a.z + (b.z - a.z) * t};
-}
 
 /// @brief レイと AABB の交差判定（スラブ法）
 /// @param ray 交差判定を行うレイ
@@ -361,4 +330,4 @@ inline CollisionResult CheckCollisionSphereAabb(const Vector3& centerA, float ra
     return result;
 }
 
-} // namespace RC
+} // namespace Chaso

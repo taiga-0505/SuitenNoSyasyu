@@ -2,12 +2,12 @@
 #include <d3d12.h>
 #include <memory>
 #include <vector>
-#include "struct.h"
+#include "EngineTypes.h"
 
+namespace Chaso {
 class PrimitiveMesh;
 class TextureManager;
 
-namespace RC {
 
 /// @class PrimitiveMeshManager
 /// @brief 動的に生成されたプリミティブメッシュを管理するクラス
@@ -87,4 +87,4 @@ private:
   std::vector<Slot> primitives_;       ///< スロット配列
 };
 
-} // namespace RC
+} // namespace Chaso

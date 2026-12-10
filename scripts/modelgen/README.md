@@ -35,7 +35,7 @@ python scripts/modelgen/preview.py project/Resources/model/bird/bird.glb out.png
 | `bird/bird.glb` | 胴の半長 = 1 / 胴の中心 | body, head, tail, wing_R1/R2, wing_L1/L2 | Flap, Cruise, Windup, Throw, Fall, Float, Glide | BirdEnemyScript（enemyScale 0.95）/ TitleAmbientScript のカモメ |
 | `ship/ship.glb` | m / 船体の中心（喫水 ≒ y 0） | hull, sail, flag_0..3 | Sail | ShipVisualScript（enemyScale 1）/ TitleAmbientScript の船（scale 0.53） |
 
-スクリプトから骨を直接動かすときは `RC::SetModelJointOverride`（RenderCommon.h）を使う。
+スクリプトから骨を直接動かすときは `Chaso::SetModelJointOverride`（RenderCommon.h）を使う。
 
 ## seaworld — 水上ステージ（外洋）の地形
 
@@ -68,7 +68,7 @@ python scripts/modelgen/seaworld_preview.py scene Stage1 out.png 0,2,-50 0 -2   
 共通の `rough_none.png`（roughnessMapPath。4x4 の白＝ハイライト無し）・`<name>_far.jpg`（遠景用に縮小して霞ませた albedo。texturePath で差し替え）を出す。
 
 - **法線マップとラフネスは sRGB でエンコードして保存している。** ModelRenderer の normalMapPath / roughnessMapPath は
-  `RC::LoadTex(path)`（既定 srgb = true）で読まれ、読み込み時に sRGB → リニアへ変換されるため。
+  `Chaso::LoadTex(path)`（既定 srgb = true）で読まれ、読み込み時に sRGB → リニアへ変換されるため。
   エンジン側を `srgb = false` で読むように直したら、`terrainbake.py` / `seaworld.py` の `save_rgb(..., encode_srgb=True)` を
   法線・ラフネスだけ `False` に戻すこと。
 - 法線マップの接空間はシェーダが ddx/ddy から作る（T = dP/du, B = dP/dv）。接線は glb に入れていない。
@@ -117,6 +117,6 @@ python scripts/modelgen/apply_seaworld_to_stages.py
 - レールから岩肌まで 4m 以上あることを生成時に assert で確かめる。
 - **区画は `cast_shadow = 0`。** 筒の内側に自分の影を落とすと、ヘッドライトの影で壁に細かい縞（シャドウアクネ）が出たため。
 - ライティングは Half Lambert。Lambert だと明暗の境目が硬く、影の無い日光が入口の凹凸の壁をかすめる所で炎のような模様が出たため。
-- ラフネス（`cave_NN_rough.png`）は法線と同じく sRGB でエンコードしている（`RC::LoadTex` が sRGB として読むため）。0 = つるつる、1 = ハイライト無し。
+- ラフネス（`cave_NN_rough.png`）は法線と同じく sRGB でエンコードしている（`Chaso::LoadTex` が sRGB として読むため）。0 = つるつる、1 = ハイライト無し。
   **PNG で保存すること。** シェーダは 0.99 を超えたときだけハイライトを消すので、JPEG で白が 0.98 に落ちると面全体にぼやけたハイライトが乗る。
   中間の値（0.5〜0.99）も同じくぼやけるので、光らせる所は 0.1 前後へ一気に落とす。

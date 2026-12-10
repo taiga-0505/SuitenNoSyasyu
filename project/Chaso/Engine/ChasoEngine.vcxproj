@@ -231,7 +231,7 @@
     <ClInclude Include="..\Engine\Camera\DebugCamera\DebugCamera.h" />
     <ClInclude Include="..\Engine\Camera\MainCamera\MainCamera.h" />
     <!-- Common -->
-    <ClInclude Include="..\Engine\Common\function\function.h" />
+    <ClInclude Include="..\Engine\Common\BufferUtil.h" />
     <ClInclude Include="..\Engine\Common\ResourcePath.h" />
     <ClInclude Include="..\Engine\Common\GameTime.h" />
     <ClInclude Include="..\Engine\Common\SaveData.h" />
@@ -245,8 +245,8 @@
     <ClInclude Include="..\Engine\Common\Math\BoundingBox.h" />
     <ClInclude Include="..\Engine\Common\FrameProfiler.h" />
     <ClInclude Include="..\Engine\Common\Math\DynamicBVH.h" />
-    <ClInclude Include="..\Engine\Common\RC.h" />
-    <ClInclude Include="..\Engine\Common\struct.h" />
+    <ClInclude Include="..\Engine\Common\Chaso.h" />
+    <ClInclude Include="..\Engine\Common\EngineTypes.h" />
     <!-- Dx12 -->
     <ClInclude Include="..\Engine\Dx12\CommandContext\CommandContext.h" />
     <ClInclude Include="..\Engine\Dx12\DepthStencil\DepthStencil.h" />

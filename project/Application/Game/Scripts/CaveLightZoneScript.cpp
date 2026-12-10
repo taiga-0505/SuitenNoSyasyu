@@ -88,13 +88,13 @@ protected:
   /// @param camTr メインカメラの Transform（未使用）
   /// @param t 補間率（0: a 〜 1: b）
   /// @param dt 経過時間（未使用）
-  void OnZoneBlend(const TransformComponent &camTr, float t, float dt) override {
+  void OnZoneBlend(const Chaso::TransformComponent &camTr, float t, float dt) override {
     (void)camTr;
     (void)dt;
     // 音の響き: 補間率が半分を越えた側が洞窟なら Cave の響きにする（変わったときだけ切り替わる）
     GameAudioFx::SetCave(t < 0.5f ? a_.cave : b_.cave);
     // 自分（Directional Light）の強さ・色・環境光を補間
-    if (auto *light = GetComponent<DirectionalLightComponent>()) {
+    if (auto *light = GetComponent<Chaso::DirectionalLightComponent>()) {
       light->intensity = Lerp(a_.intensity, b_.intensity, t);
       light->color = {Lerp(a_.color.x, b_.color.x, t), Lerp(a_.color.y, b_.color.y, t),
                       Lerp(a_.color.z, b_.color.z, t), Lerp(a_.color.w, b_.color.w, t)};
@@ -104,14 +104,14 @@ protected:
       light->ambientIntensity = Lerp(a_.ambientIntensity, b_.ambientIntensity, t);
     }
     // シーン内で最初に見つかった水面の映り込み（と、a / b 両方にあれば水の色）を補間
-    if (Scene *scene = GetScene()) {
+    if (Chaso::Scene *scene = GetScene()) {
       for (const auto &e : scene->GetEntities()) {
         if (!e) continue;
-        if (auto *water = e->GetComponent<WaterComponent>()) {
+        if (auto *water = e->GetComponent<Chaso::WaterComponent>()) {
           water->environmentCoeff = Lerp(a_.waterEnvironment, b_.waterEnvironment, t);
           if (a_.hasWaterColor && b_.hasWaterColor) {
-            auto lerp4 = [&](const RC::Vector4 &x, const RC::Vector4 &y) {
-              return RC::Vector4{Lerp(x.x, y.x, t), Lerp(x.y, y.y, t), Lerp(x.z, y.z, t), Lerp(x.w, y.w, t)};
+            auto lerp4 = [&](const Chaso::Vector4 &x, const Chaso::Vector4 &y) {
+              return Chaso::Vector4{Lerp(x.x, y.x, t), Lerp(x.y, y.y, t), Lerp(x.z, y.z, t), Lerp(x.w, y.w, t)};
             };
             water->shallowColor = lerp4(a_.waterShallow, b_.waterShallow);
             water->deepColor = lerp4(a_.waterDeep, b_.waterDeep);
@@ -133,17 +133,17 @@ private:
   struct Look {
     bool cave = false;                            ///< 洞窟内の側か（音の響きを Cave にする）
     float intensity = 1.0f;                       ///< 平行光源の強さ
-    RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 平行光源の色
-    RC::Vector3 ambientColor = {1.0f, 1.0f, 1.0f}; ///< 環境光の色
+    Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 平行光源の色
+    Chaso::Vector3 ambientColor = {1.0f, 1.0f, 1.0f}; ///< 環境光の色
     float ambientIntensity = 0.0f;                ///< 環境光の強さ
     float waterEnvironment = 0.6f;                ///< 水面の映り込み（WaterComponent::environmentCoeff）
     /// @brief 水面の色（浅い所・深い所）。両方の Look で hasWaterColor が true のときだけ補間する
     bool hasWaterColor = false;
-    RC::Vector4 waterShallow = {0.10f, 0.50f, 0.60f, 0.85f}; ///< 水面の浅い所の色
-    RC::Vector4 waterDeep = {0.02f, 0.10f, 0.25f, 0.95f};    ///< 水面の深い所の色
+    Chaso::Vector4 waterShallow = {0.10f, 0.50f, 0.60f, 0.85f}; ///< 水面の浅い所の色
+    Chaso::Vector4 waterDeep = {0.02f, 0.10f, 0.25f, 0.95f};    ///< 水面の深い所の色
     /// @brief 水の発光（rgb: 色、a: 強さ）。両方の Look で hasWaterGlow が true のときだけ補間する
     bool hasWaterGlow = false;
-    RC::Vector4 waterGlow = {0.0f, 0.0f, 0.0f, 0.0f}; ///< 水の発光（WaterComponent::glowColor）
+    Chaso::Vector4 waterGlow = {0.0f, 0.0f, 0.0f, 0.0f}; ///< 水の発光（WaterComponent::glowColor）
 
     /// @brief JSON に書き出す
     /// @return 照明の値を持つ JSON オブジェクト（水面の色・発光は hasWaterColor / hasWaterGlow のときだけ含める）
@@ -180,7 +180,7 @@ private:
       }
       if (j.contains("ambientIntensity")) ambientIntensity = j["ambientIntensity"].get<float>();
       if (j.contains("waterEnvironment")) waterEnvironment = j["waterEnvironment"].get<float>();
-      auto readV4 = [&](const char *key, RC::Vector4 &out) {
+      auto readV4 = [&](const char *key, Chaso::Vector4 &out) {
         if (!j.contains(key) || !j[key].is_array() || j[key].size() < 4) return false;
         const auto &c = j[key];
         out = {c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>()};

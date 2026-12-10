@@ -5,6 +5,7 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @struct AnimationClip
 /// @brief 名前付きアニメーションクリップ
 /// @details Inspector で "Idle" "Walk" "Attack" のように登録しておき、
@@ -159,3 +160,5 @@ public:
     MarkDirty();
   }
 };
+
+} // namespace Chaso

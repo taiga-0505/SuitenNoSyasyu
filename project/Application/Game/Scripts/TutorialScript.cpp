@@ -8,6 +8,7 @@
 #include "Game/Framework/GameInput.h"
 #include "Game/Framework/PlayerHud.h"
 #include "Game/Framework/PlayerMotionTracker.h"
+#include "Game/Framework/UiLayout.h"
 
 #if RC_ENABLE_IMGUI
 #include "imgui/imgui.h"
@@ -118,7 +119,7 @@ std::string FirstBinding(const char *action, bool keyboardMouse) {
 } // namespace
 
 /// @brief 第 1 面のチュートリアル。画面下に操作を 1 つずつ出し、できたら次へ進む
-class TutorialScript : public ScriptableEntity {
+class TutorialScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 調整値を JSON へ書き出す
   nlohmann::json Serialize() override {
@@ -135,14 +136,10 @@ protected:
   /// @brief 文字のフォントを読み込む（PauseMenu と同じく基準サイズ × 実解像度の倍率）
   void OnCreate() override {
     float w = kDesignW, h = kDesignH;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
-      w = static_cast<float>(rc.Ctx()->app->width);
-      h = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(w, h);
     fontScale_ = (std::max)(0.01f, (std::min)(w / kDesignW, h / kDesignH));
-    verbFont_ = RC::LoadFont(fontPath_, std::round(kVerbPx * fontScale_), 1024);
-    smallFont_ = RC::LoadFont(fontPath_, std::round(kSmallPx * fontScale_), 1024);
+    verbFont_ = Chaso::LoadFont(fontPath_, std::round(kVerbPx * fontScale_), 1024);
+    smallFont_ = Chaso::LoadFont(fontPath_, std::round(kSmallPx * fontScale_), 1024);
     index_ = 0;
     phase_ = Phase::Waiting;
   }
@@ -152,9 +149,9 @@ protected:
   void OnUpdate(float deltaTime) override {
     if (deltaTime <= 0.0f) return;
     time_ += deltaTime;
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
-    std::shared_ptr<Entity> cam = PlayerMotionTracker::FindPlayerCamera(scene);
+    std::shared_ptr<Chaso::Entity> cam = PlayerMotionTracker::FindPlayerCamera(scene);
     if (!cam) return;
 
     // 持ち替えたら、その武器の印を弾けさせる（武器の手順で HUD を照らしているときに見える）
@@ -179,7 +176,7 @@ protected:
       return;
     }
 
-    Entity *waves = scene->FindEntityByName("WaveManager");
+    Chaso::Entity *waves = scene->FindEntityByName("WaveManager");
     const int waveActive = waves ? waves->GetTagInt("wave_active", 0) : 0;
     const int wavesCleared = waves ? waves->GetTagInt("waves_cleared", 0) : 0;
     const TutorialStep &step = Steps()[static_cast<size_t>(index_)];
@@ -207,7 +204,7 @@ protected:
       phase_ = Phase::Showing;
       shownTime_ = 0.0f;
       if (step.gate == TutorialGate::AfterWave2) cam->SetTag("tutorial_fill_gauge", 1); // 大墨を撃てるようにする
-      Log::Print(std::string("[Tutorial] step ") + std::to_string(index_ + 1) + ": " + step.verb);
+      Chaso::Log::Print(std::string("[Tutorial] step ") + std::to_string(index_ + 1) + ": " + step.verb);
       break;
     }
     case Phase::Showing:
@@ -239,13 +236,13 @@ protected:
   /// @brief 操作の札・HUD の照らし・進み具合を描く（ポストプロセスの後。水中の歪みが乗らない）
   void OnOverlayRender() override {
     if (!enabled_) return;
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
-    std::shared_ptr<Entity> cam = PlayerMotionTracker::FindPlayerCamera(scene);
+    std::shared_ptr<Chaso::Entity> cam = PlayerMotionTracker::FindPlayerCamera(scene);
     if (!cam || cam->GetTagInt("intro_playing", 0) == 1 || cam->GetTagInt("game_over", 0) == 1) return;
     if (cam->GetTagInt("clear_chart_playing", 0) == 1) return;
     // ポーズメニュー（ESC）を開いている間は出さない（メニューの上に重なるため）
-    if (const SceneContext *ctx = GetSceneContext(); ctx && ctx->gamePaused) return;
+    if (const Chaso::SceneContext *ctx = GetSceneContext(); ctx && ctx->gamePaused) return;
     UpdateLayout();
 
     const int count = static_cast<int>(Steps().size());
@@ -256,7 +253,7 @@ protected:
       const std::string msg = "ここから先は、実戦";
       const float w = TextWidth(verbFont_, msg);
       DrawInkBand(kDesignW * 0.5f, kRowY + 16.0f, w + 120.0f, 64.0f, a);
-      DrawText(verbFont_, msg, kDesignW * 0.5f, kRowY, {0.96f, 0.93f, 0.86f, a}, TextAlign::Center);
+      DrawText(verbFont_, msg, kDesignW * 0.5f, kRowY, {0.96f, 0.93f, 0.86f, a}, Chaso::TextAlign::Center);
       DrawDots(kRowY + 50.0f, count, a);
       return;
     }
@@ -312,23 +309,23 @@ protected:
       x += CapWidth(c) + kCapGap;
     }
     if (!caps.empty()) x += 10.0f;
-    DrawText(verbFont_, step.verb, x, y, {0.96f, 0.93f, 0.86f, a}, TextAlign::Left);
+    DrawText(verbFont_, step.verb, x, y, {0.96f, 0.93f, 0.86f, a}, Chaso::TextAlign::Left);
 
     // パッドの割り当ては、札の列の右下に小さく
     if (!padText.empty()) {
       DrawText(smallFont_, padText, kDesignW * 0.5f + rowW * 0.5f + 14.0f, y + 12.0f, {0.7f, 0.74f, 0.8f, 0.7f * a},
-               TextAlign::Left);
+               Chaso::TextAlign::Left);
     }
     // 2 行目：補足
     if (!hint.empty()) {
-      DrawText(smallFont_, hint, kDesignW * 0.5f, y + 44.0f, {0.82f, 0.85f, 0.9f, 0.85f * a}, TextAlign::Center);
+      DrawText(smallFont_, hint, kDesignW * 0.5f, y + 44.0f, {0.82f, 0.85f, 0.9f, 0.85f * a}, Chaso::TextAlign::Center);
     }
     // 回数が要る手順は、言葉の右肩に残り回数を細かく
     if (step.need > 1 && phase_ == Phase::Showing) {
       char buf[16];
       std::snprintf(buf, sizeof(buf), "%d/%d", (std::min)((std::max)(progress_, 0), step.need), step.need);
       DrawText(smallFont_, buf, kDesignW * 0.5f + rowW * 0.5f + 14.0f, y - 8.0f, {0.95f, 0.85f, 0.55f, 0.8f * a},
-               TextAlign::Left);
+               Chaso::TextAlign::Left);
     }
     // 進み具合（墨の点）
     DrawDots(y + (hint.empty() ? 56.0f : 80.0f), count, a);
@@ -336,11 +333,11 @@ protected:
 
   /// @brief レールの止めを外し、フォントを解放する
   void OnDestroy() override {
-    if (Scene *scene = GetScene()) {
-      if (std::shared_ptr<Entity> cam = PlayerMotionTracker::FindPlayerCamera(scene)) SetRailHold(*cam, false);
+    if (Chaso::Scene *scene = GetScene()) {
+      if (std::shared_ptr<Chaso::Entity> cam = PlayerMotionTracker::FindPlayerCamera(scene)) SetRailHold(*cam, false);
     }
-    if (verbFont_ >= 0) { RC::UnloadFont(verbFont_); verbFont_ = -1; }
-    if (smallFont_ >= 0) { RC::UnloadFont(smallFont_); smallFont_ = -1; }
+    if (verbFont_ >= 0) { Chaso::UnloadFont(verbFont_); verbFont_ = -1; }
+    if (smallFont_ >= 0) { Chaso::UnloadFont(smallFont_); smallFont_ = -1; }
   }
 
 public:
@@ -394,12 +391,12 @@ private:
     progress_ = 0;
     if (index_ >= static_cast<int>(Steps().size())) {
       finishTimer_ = 4.0f;
-      Log::Print("[Tutorial] finished");
+      Chaso::Log::Print("[Tutorial] finished");
     }
   }
 
   /// @brief レールを止める・放す（自分が立てたときだけ外す）
-  void SetRailHold(Entity &cam, bool hold) {
+  void SetRailHold(Chaso::Entity &cam, bool hold) {
     if (hold == holdingRail_) return;
     holdingRail_ = hold;
     cam.SetTag("demo_rail_hold", hold ? 1 : 0);
@@ -409,18 +406,14 @@ private:
   void UpdateLayout() {
     screenW_ = kDesignW;
     screenH_ = kDesignH;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW_ = static_cast<float>(rc.Ctx()->app->width);
-      screenH_ = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(screenW_, screenH_);
     s_ = (std::max)(0.01f, (std::min)(screenW_ / kDesignW, screenH_ / kDesignH));
     ox_ = (screenW_ - kDesignW * s_) * 0.5f;
     oy_ = (screenH_ - kDesignH * s_) * 0.5f;
   }
 
   /// @brief 基準座標 → 画面のピクセル
-  RC::Vector2 ToPx(float x, float y) const { return {ox_ + x * s_, oy_ + y * s_}; }
+  Chaso::Vector2 ToPx(float x, float y) const { return {ox_ + x * s_, oy_ + y * s_}; }
 
   /// @brief 文字の描画倍率（ロード時のスケールとの比）
   float FontScale() const { return (fontScale_ > 0.0f) ? s_ / fontScale_ : 1.0f; }
@@ -428,21 +421,21 @@ private:
   /// @brief 文字列の幅（基準座標）
   float TextWidth(int font, const std::string &text) const {
     if (font < 0 || text.empty()) return 0.0f;
-    return RC::MeasureString(font, text, FontScale()).x / s_;
+    return Chaso::MeasureString(font, text, FontScale()).x / s_;
   }
 
   /// @brief 札の幅（基準座標）
   float CapWidth(const std::string &label) const { return TextWidth(smallFont_, label) + kCapPadX * 2.0f; }
 
   /// @brief 基準座標で文字を描く（薄い影付き）
-  void DrawText(int font, const std::string &text, float x, float y, const RC::Vector4 &color, TextAlign align,
+  void DrawText(int font, const std::string &text, float x, float y, const Chaso::Vector4 &color, Chaso::TextAlign align,
                 float scale = 1.0f) const {
     if (font < 0 || text.empty() || color.w <= 0.001f) return;
     const float fs = FontScale() * scale;
-    const RC::Vector2 p = ToPx(x, y);
+    const Chaso::Vector2 p = ToPx(x, y);
     const float sh = 2.0f * s_;
-    RC::DrawString(font, text, {p.x + sh, p.y + sh}, {0.0f, 0.0f, 0.02f, 0.55f * color.w}, fs, align);
-    RC::DrawString(font, text, p, color, fs, align);
+    Chaso::DrawString(font, text, {p.x + sh, p.y + sh}, {0.0f, 0.0f, 0.02f, 0.55f * color.w}, fs, align);
+    Chaso::DrawString(font, text, p, color, fs, align);
   }
 
   /// @brief 文字の後ろに敷く、滲んだ墨の帯（縁を大きくぼかした暗い帯を 2 枚重ねる）
@@ -455,12 +448,12 @@ private:
     if (alpha <= 0.001f) return;
     // 外側：大きくぼかした薄い墨。内側：少し濃い芯。端がゆっくり揺れて、筆で掃いた跡のように見せる
     const float sway = std::sin(time_ * 1.3f) * 6.0f;
-    const RC::Vector2 a0 = ToPx(cx - w * 0.5f - 20.0f + sway, cy - h * 0.5f);
-    const RC::Vector2 a1 = ToPx(cx + w * 0.5f + 20.0f - sway, cy + h * 0.5f);
-    RC::DrawBox(a0, a1, {0.01f, 0.015f, 0.03f, 0.42f * alpha}, kFill, 34.0f * s_);
-    const RC::Vector2 b0 = ToPx(cx - w * 0.4f, cy - h * 0.32f);
-    const RC::Vector2 b1 = ToPx(cx + w * 0.4f, cy + h * 0.32f);
-    RC::DrawBox(b0, b1, {0.01f, 0.012f, 0.025f, 0.38f * alpha}, kFill, 22.0f * s_);
+    const Chaso::Vector2 a0 = ToPx(cx - w * 0.5f - 20.0f + sway, cy - h * 0.5f);
+    const Chaso::Vector2 a1 = ToPx(cx + w * 0.5f + 20.0f - sway, cy + h * 0.5f);
+    Chaso::DrawBox(a0, a1, {0.01f, 0.015f, 0.03f, 0.42f * alpha}, Chaso::kFill, 34.0f * s_);
+    const Chaso::Vector2 b0 = ToPx(cx - w * 0.4f, cy - h * 0.32f);
+    const Chaso::Vector2 b1 = ToPx(cx + w * 0.4f, cy + h * 0.32f);
+    Chaso::DrawBox(b0, b1, {0.01f, 0.012f, 0.025f, 0.38f * alpha}, Chaso::kFill, 22.0f * s_);
   }
 
   /// @brief ボタンの札（紙のような明るい札に、濃い文字）
@@ -473,14 +466,14 @@ private:
     const float w = CapWidth(label);
     const float sink = 3.0f * press;
     // 札の下の影（押し込むと影が詰まる）
-    RC::DrawBox(ToPx(x, y + kCapH - 2.0f), ToPx(x + w, y + kCapH + 3.0f - sink), {0.0f, 0.0f, 0.0f, 0.45f * alpha},
-                kFill, 2.0f * s_);
+    Chaso::DrawBox(ToPx(x, y + kCapH - 2.0f), ToPx(x + w, y + kCapH + 3.0f - sink), {0.0f, 0.0f, 0.0f, 0.45f * alpha},
+                Chaso::kFill, 2.0f * s_);
     const float bright = 0.88f + 0.12f * press;
-    RC::DrawBox(ToPx(x, y + sink), ToPx(x + w, y + kCapH), {bright, bright * 0.97f, bright * 0.9f, 0.95f * alpha},
-                kFill, 1.5f * s_);
-    const float lineH = (smallFont_ >= 0) ? RC::GetFontLineHeight(smallFont_, FontScale()) / s_ : kSmallPx;
-    const RC::Vector2 p = ToPx(x + w * 0.5f, y + sink + (kCapH - sink - lineH) * 0.5f);
-    RC::DrawString(smallFont_, label, p, {0.08f, 0.08f, 0.12f, alpha}, FontScale(), TextAlign::Center);
+    Chaso::DrawBox(ToPx(x, y + sink), ToPx(x + w, y + kCapH), {bright, bright * 0.97f, bright * 0.9f, 0.95f * alpha},
+                Chaso::kFill, 1.5f * s_);
+    const float lineH = (smallFont_ >= 0) ? Chaso::GetFontLineHeight(smallFont_, FontScale()) / s_ : kSmallPx;
+    const Chaso::Vector2 p = ToPx(x + w * 0.5f, y + sink + (kCapH - sink - lineH) * 0.5f);
+    Chaso::DrawString(smallFont_, label, p, {0.08f, 0.08f, 0.12f, alpha}, FontScale(), Chaso::TextAlign::Center);
   }
 
   /// @brief 進み具合の墨の点（済んだ手順は塗り、今の手順は輪だけで脈打つ）
@@ -491,15 +484,15 @@ private:
     const float gap = 16.0f;
     const float x0 = kDesignW * 0.5f - gap * static_cast<float>(count - 1) * 0.5f;
     for (int i = 0; i < count; ++i) {
-      const RC::Vector2 c = ToPx(x0 + gap * static_cast<float>(i), y);
+      const Chaso::Vector2 c = ToPx(x0 + gap * static_cast<float>(i), y);
       const bool done = (i < index_) || (i == index_ && phase_ == Phase::Done);
       if (done) {
-        RC::DrawCircle(c, 4.0f * s_, {0.95f, 0.9f, 0.8f, 0.9f * alpha}, kFill, 1.0f);
+        Chaso::DrawCircle(c, 4.0f * s_, {0.95f, 0.9f, 0.8f, 0.9f * alpha}, Chaso::kFill, 1.0f);
       } else if (i == index_) {
         const float pulse = 0.5f + 0.5f * std::sin(time_ * 5.0f);
-        RC::DrawCircle(c, (4.0f + pulse) * s_, {0.95f, 0.9f, 0.8f, 0.8f * alpha}, kWire, 1.0f);
+        Chaso::DrawCircle(c, (4.0f + pulse) * s_, {0.95f, 0.9f, 0.8f, 0.8f * alpha}, Chaso::kWire, 1.0f);
       } else {
-        RC::DrawCircle(c, 3.0f * s_, {0.95f, 0.9f, 0.8f, 0.3f * alpha}, kFill, 1.0f);
+        Chaso::DrawCircle(c, 3.0f * s_, {0.95f, 0.9f, 0.8f, 0.3f * alpha}, Chaso::kFill, 1.0f);
       }
     }
   }
@@ -524,28 +517,28 @@ private:
     } else {
       return;
     }
-    const RC::Vector4 cream = {1.0f, 0.95f, 0.82f, 1.0f};
+    const Chaso::Vector4 cream = {1.0f, 0.95f, 0.82f, 1.0f};
     const float pad = 8.0f * s_;
-    const RC::Vector2 c = {r.CenterX(), r.CenterY()};
+    const Chaso::Vector2 c = {r.CenterX(), r.CenterY()};
     const float halfW = (r.x1 - r.x0) * 0.5f + pad;
     const float halfH = (r.y1 - r.y0) * 0.5f + pad;
     const float hole = std::sqrt(halfW * halfW + halfH * halfH) + 4.0f * s_;
 
     // まわりをしっかり暗くする：照らす場所（穴）の上・下・左・右を 4 枚の四角で覆う
     {
-      const RC::Vector4 dim = {0.0f, 0.0f, 0.02f, 0.68f * alpha};
+      const Chaso::Vector4 dim = {0.0f, 0.0f, 0.02f, 0.68f * alpha};
       const float hx0 = (std::max)(0.0f, c.x - hole), hx1 = (std::min)(screenW_, c.x + hole);
       const float hy0 = (std::max)(0.0f, c.y - hole * 0.7f), hy1 = (std::min)(screenH_, c.y + hole * 0.7f);
-      RC::DrawBox({0.0f, 0.0f}, {screenW_, hy0}, dim, kFill, 1.0f);       // 上
-      RC::DrawBox({0.0f, hy1}, {screenW_, screenH_}, dim, kFill, 1.0f);   // 下
-      RC::DrawBox({0.0f, hy0}, {hx0, hy1}, dim, kFill, 1.0f);             // 左
-      RC::DrawBox({hx1, hy0}, {screenW_, hy1}, dim, kFill, 1.0f);         // 右
+      Chaso::DrawBox({0.0f, 0.0f}, {screenW_, hy0}, dim, Chaso::kFill, 1.0f);       // 上
+      Chaso::DrawBox({0.0f, hy1}, {screenW_, screenH_}, dim, Chaso::kFill, 1.0f);   // 下
+      Chaso::DrawBox({0.0f, hy0}, {hx0, hy1}, dim, Chaso::kFill, 1.0f);             // 左
+      Chaso::DrawBox({hx1, hy0}, {screenW_, hy1}, dim, Chaso::kFill, 1.0f);         // 右
     }
 
     // 札の帯から HUD へ、流れる点線の導線（目を左下へ運ぶ）
     {
-      const RC::Vector2 p0 = ToPx(fromX, fromY);
-      const RC::Vector2 p1 = {c.x + halfW * 0.4f, r.y0 - pad - 34.0f * s_};
+      const Chaso::Vector2 p0 = ToPx(fromX, fromY);
+      const Chaso::Vector2 p1 = {c.x + halfW * 0.4f, r.y0 - pad - 34.0f * s_};
       const float dx = p1.x - p0.x, dy = p1.y - p0.y;
       const float len = std::sqrt(dx * dx + dy * dy);
       if (len > 1.0f) {
@@ -555,7 +548,7 @@ private:
         for (float t = -period + shift; t < len; t += period) {
           const float t0 = (std::max)(0.0f, t), t1 = (std::min)(len, t + dash);
           if (t1 <= t0) continue;
-          RC::DrawLine({p0.x + dx * t0 / len, p0.y + dy * t0 / len}, {p0.x + dx * t1 / len, p0.y + dy * t1 / len},
+          Chaso::DrawLine({p0.x + dx * t0 / len, p0.y + dy * t0 / len}, {p0.x + dx * t1 / len, p0.y + dy * t1 / len},
                        {cream.x, cream.y, cream.z, 0.75f * alpha}, 2.5f * s_, 1.0f);
         }
       }
@@ -564,24 +557,24 @@ private:
     // 囲む枠（脈打つ）。外側に柔らかい光を重ねる
     const float pulse = 0.5f + 0.5f * std::sin(time_ * 5.0f);
     const float grow = pulse * 4.0f * s_;
-    RC::DrawBox({r.x0 - pad - grow - 6.0f * s_, r.y0 - pad - grow - 6.0f * s_},
+    Chaso::DrawBox({r.x0 - pad - grow - 6.0f * s_, r.y0 - pad - grow - 6.0f * s_},
                 {r.x1 + pad + grow + 6.0f * s_, r.y1 + pad + grow + 6.0f * s_},
-                {cream.x, cream.y, cream.z, 0.18f * alpha}, kFill, 14.0f * s_);
-    RC::DrawBox({r.x0 - pad - grow, r.y0 - pad - grow}, {r.x1 + pad + grow, r.y1 + pad + grow},
-                {cream.x, cream.y, cream.z, (0.6f + 0.4f * pulse) * alpha}, kWire, 1.5f);
+                {cream.x, cream.y, cream.z, 0.18f * alpha}, Chaso::kFill, 14.0f * s_);
+    Chaso::DrawBox({r.x0 - pad - grow, r.y0 - pad - grow}, {r.x1 + pad + grow, r.y1 + pad + grow},
+                {cream.x, cream.y, cream.z, (0.6f + 0.4f * pulse) * alpha}, Chaso::kWire, 1.5f);
 
     // 武器：いま持っている印を光らせ、持ち替えた瞬間は弾けさせる
     if (focus == TutorialFocus::Weapons && weaponIndex_ >= 0 && weaponIndex_ < kWeaponCount) {
       const PlayerHud::Rect slot = PlayerHud::WeaponSlot(weaponIndex_, screenH_);
       const float flash = (std::max)(0.0f, weaponFlash_) / kWeaponFlashDuration; // 1 → 0
       const float burst = (1.0f - flash) * 14.0f * s_;
-      RC::DrawBox({slot.x0 - 3.0f * s_, slot.y0 - 3.0f * s_}, {slot.x1 + 3.0f * s_, slot.y1 + 3.0f * s_},
-                  {cream.x, cream.y, cream.z, alpha}, kWire, 1.5f);
+      Chaso::DrawBox({slot.x0 - 3.0f * s_, slot.y0 - 3.0f * s_}, {slot.x1 + 3.0f * s_, slot.y1 + 3.0f * s_},
+                  {cream.x, cream.y, cream.z, alpha}, Chaso::kWire, 1.5f);
       if (flash > 0.0f) {
-        RC::DrawBox({slot.x0 - 3.0f * s_ - burst, slot.y0 - 3.0f * s_ - burst},
+        Chaso::DrawBox({slot.x0 - 3.0f * s_ - burst, slot.y0 - 3.0f * s_ - burst},
                     {slot.x1 + 3.0f * s_ + burst, slot.y1 + 3.0f * s_ + burst},
-                    {cream.x, cream.y, cream.z, flash * alpha}, kWire, 2.0f);
-        RC::DrawBox({slot.x0, slot.y0}, {slot.x1, slot.y1}, {1.0f, 1.0f, 1.0f, 0.5f * flash * alpha});
+                    {cream.x, cream.y, cream.z, flash * alpha}, Chaso::kWire, 2.0f);
+        Chaso::DrawBox({slot.x0, slot.y0}, {slot.x1, slot.y1}, {1.0f, 1.0f, 1.0f, 0.5f * flash * alpha});
       }
     }
 
@@ -590,13 +583,13 @@ private:
     const float tipY = r.y0 - pad - 10.0f * s_ - bounce;
     const float aw = 14.0f * s_;
     const float ah = 16.0f * s_;
-    RC::DrawTriangle({c.x - aw, tipY - ah}, {c.x + aw, tipY - ah}, {c.x, tipY}, {cream.x, cream.y, cream.z, alpha},
-                     kFill, 1.0f);
+    Chaso::DrawTriangle({c.x - aw, tipY - ah}, {c.x + aw, tipY - ah}, {c.x, tipY}, {cream.x, cream.y, cream.z, alpha},
+                     Chaso::kFill, 1.0f);
 
     // 名札（矢印の上）
     const float lx = (c.x - ox_) / s_;
     const float ly = (tipY - ah - oy_) / s_ - 28.0f;
-    DrawText(smallFont_, label, lx, ly, {cream.x, cream.y, cream.z, alpha}, TextAlign::Center);
+    DrawText(smallFont_, label, lx, ly, {cream.x, cream.y, cream.z, alpha}, Chaso::TextAlign::Center);
   }
 
   static constexpr int kWeaponCount = 3; ///< 武器の数（RailShooterController の WeaponSelector と同じ）

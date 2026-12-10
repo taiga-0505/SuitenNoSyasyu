@@ -13,22 +13,21 @@
 //    動かない物は登録後、毎フレームの CPU コストがほぼゼロ。
 //  - カリングは DynamicBVH を視錐台で辿る。完全に内側の部分木は丸ごと採用する。
 //
-// 使い方（ゲーム側は RenderCommon.h の RC::CreateModelProxy などを使う）:
-//   int rock = RC::LoadModel("rock.obj");          // 見た目のテンプレート（1 個だけ）
-//   auto h = RC::CreateModelProxy(rock);           // 1 万個作っても Entity は増えない
-//   RC::SetModelProxyTransform(h, transform);
-//   ...描画パスごとに RC::DrawModelProxies();       // カリング＋インスタンス描画
+// 使い方（ゲーム側は RenderCommon.h の Chaso::CreateModelProxy などを使う）:
+//   int rock = Chaso::LoadModel("rock.obj");          // 見た目のテンプレート（1 個だけ）
+//   auto h = Chaso::CreateModelProxy(rock);           // 1 万個作っても Entity は増えない
+//   Chaso::SetModelProxyTransform(h, transform);
+//   ...描画パスごとに Chaso::DrawModelProxies();       // カリング＋インスタンス描画
 // ============================================================================
 
 #include "Math/BoundingBox.h"
 #include "Math/DynamicBVH.h"
 #include "Math/MathTypes.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <cstdint>
 #include <vector>
 
-namespace RC {
-
+namespace Chaso {
 class ModelManager;
 
 /// @struct ModelProxyHandle
@@ -53,7 +52,7 @@ struct ModelProxyHandle {
 class ModelProxyPool {
 public:
   /// @brief プロキシを作る
-  /// @param modelHandle 見た目のテンプレート（RC::LoadModel のハンドル）。メッシュ・テクスチャ・マテリアルを借りる
+  /// @param modelHandle 見た目のテンプレート（Chaso::LoadModel のハンドル）。メッシュ・テクスチャ・マテリアルを借りる
   /// @return 作成したプロキシのハンドル
   /// @note 作成直後は表示・影ありで、ワールド行列は単位行列。
   ModelProxyHandle Create(int modelHandle);
@@ -190,4 +189,4 @@ private:
   uint32_t aliveCount_ = 0; ///< 生存しているプロキシの数
 };
 
-} // namespace RC
+} // namespace Chaso

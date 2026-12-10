@@ -7,6 +7,7 @@
 #include "Scene.h"
 #include "Game/Framework/TransitionDemo.h"
 #include "Game/Framework/StateMachine.h"
+#include "TagCodec.h"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -67,7 +68,7 @@ public:
 
   /// @brief 状態を初期化し、前回のタグを消す（OnCreate で呼ぶ）
   /// @param cam Camera エンティティ（nullptr なら状態だけ初期化）
-  void Reset(Entity *cam) {
+  void Reset(Chaso::Entity *cam) {
     fsm_.ChangeState<WaitIntroState>();
     fsm_.ApplyPending(*this);
     t_ = 0.0f;
@@ -83,7 +84,7 @@ public:
   /// @param tr     カメラの Transform
   /// @param waterY 水面の高さ
   /// @param dt     経過時間（秒）
-  void Update(Scene *scene, Entity &cam, const TransformComponent &tr, float waterY, float dt) {
+  void Update(Chaso::Scene *scene, Chaso::Entity &cam, const Chaso::TransformComponent &tr, float waterY, float dt) {
     if (!scene || fsm_.IsIn<DoneState>()) return;
 
     // 決着後の演出（クリアの海図 / 力尽きた演出）が始まったら手を引く（どの段階からでも起きる割り込み）
@@ -92,7 +93,7 @@ public:
       fade_ = 0.0f;
       fsm_.ChangeState<DoneState>();
       fsm_.ApplyPending(*this);
-      Log::Print("[ClearRunDemo] outro started, done");
+      Chaso::Log::Print("[ClearRunDemo] outro started, done");
       return;
     }
     cam.SetTag("demo_invincible", 1);
@@ -120,7 +121,7 @@ public:
 
   /// @brief 片付け（OnDestroy で呼ぶ）
   /// @param cam Camera エンティティ（nullptr ならタグは触らない）
-  void End(Entity *cam) {
+  void End(Chaso::Entity *cam) {
     if (cam) ClearTags(*cam);
     if (auto s = shark_.lock()) {
       if (!s->IsPendingDestroy()) s->Destroy();
@@ -135,7 +136,7 @@ public:
   /// @details エディタの保存で Camera にデモのタグが焼き付いていても、デモを流さないときに
   ///          無敵などが残らないよう、デモの種類に関係なく呼び出し側からも使えるようにしている。
   /// @param cam Camera エンティティ
-  static void ClearTags(Entity &cam) {
+  static void ClearTags(Chaso::Entity &cam) {
     for (const char *k : {"demo_invincible", "demo_look", "demo_look_yaw_mrad", "demo_look_pitch_mrad", "demo_fire",
                           "demo_rail_jump", "demo_rail_hold", "demo_skip_waves", "demo_weapon"}) {
       cam.ClearTag(k);
@@ -145,9 +146,9 @@ public:
 private:
   /// @brief 状態クラスが使う、このフレームの入力（Update の間だけ有効）
   struct Frame {
-    Scene *scene = nullptr;                ///< シーン
-    Entity *cam = nullptr;                 ///< Camera エンティティ
-    const TransformComponent *tr = nullptr; ///< カメラの Transform
+    Chaso::Scene *scene = nullptr;                ///< シーン
+    Chaso::Entity *cam = nullptr;                 ///< Camera エンティティ
+    const Chaso::TransformComponent *tr = nullptr; ///< カメラの Transform
     float waterY = 0.0f;                   ///< 水面の高さ
     float dt = 0.0f;                       ///< 経過時間（秒）
   };
@@ -162,7 +163,7 @@ private:
       o.t_ = 0.0f;
       if (o.frame_.cam->GetTagInt("intro_playing", 0) == 1) return;
       m.ChangeState<PlayState>();
-      Log::Print("[ClearRunDemo] play");
+      Chaso::Log::Print("[ClearRunDemo] play");
     }
     /// @brief 状態名
     const char *Name() const override { return "WaitIntro"; }
@@ -173,10 +174,10 @@ private:
   public:
     /// @brief 近くの敵を狙い、時間が来たら FadeOut へ
     void OnUpdate(ClearRun &o, StateMachine<ClearRun> &m, float) override {
-      Entity &cam = *o.frame_.cam;
-      const TransformComponent &tr = *o.frame_.tr;
+      Chaso::Entity &cam = *o.frame_.cam;
+      const Chaso::TransformComponent &tr = *o.frame_.tr;
       // 近くの敵へ照準を寄せて撃つ（いなければ正面）
-      RC::Vector3 target{};
+      Chaso::Vector3 target{};
       if (o.FindNearestEnemy(*o.frame_.scene, cam, tr, target)) {
         AimAt(cam, tr, target, true);
       } else {
@@ -209,7 +210,7 @@ private:
   public:
     /// @brief 照準を正面へ戻し、待ち終わったらサメを出して FadeIn へ
     void OnUpdate(ClearRun &o, StateMachine<ClearRun> &m, float) override {
-      Entity &cam = *o.frame_.cam;
+      Chaso::Entity &cam = *o.frame_.cam;
       o.fade_ = 1.0f;
       AimCenter(cam); // 暗いうちに正面へ戻しておく
       if (o.t_ >= kSkipBlackHold) {
@@ -226,7 +227,7 @@ private:
   public:
     /// @brief 明けを進め、サメが倒れたら AfterKill、明けきったら Fight へ
     void OnUpdate(ClearRun &o, StateMachine<ClearRun> &m, float dt) override {
-      Entity &cam = *o.frame_.cam;
+      Chaso::Entity &cam = *o.frame_.cam;
       o.fade_ = 1.0f - Smooth01(o.t_ / (std::max)(kSkipFadeIn, 1e-3f));
       if (o.UpdateFight(cam, *o.frame_.tr, dt)) {
         o.Enter<AfterKillState>(m, cam);
@@ -257,12 +258,12 @@ private:
   public:
     /// @brief 照準を正面へ戻し、待ち終わったらレールを再開して Finish へ
     void OnUpdate(ClearRun &o, StateMachine<ClearRun> &m, float) override {
-      Entity &cam = *o.frame_.cam;
+      Chaso::Entity &cam = *o.frame_.cam;
       AimCenter(cam);
       if (o.t_ >= kAfterKillDelay) {
         cam.ClearTag("demo_rail_hold"); // 終点へ向けてレールを再開
         o.Enter<FinishState>(m, cam);
-        Log::Print("[ClearRunDemo] shark down, rail resumes");
+        Chaso::Log::Print("[ClearRunDemo] shark down, rail resumes");
       }
     }
     /// @brief 状態名
@@ -310,35 +311,35 @@ private:
   /// @param machine 状態を管理しているステートマシン
   /// @param cam Camera エンティティ
   template <class S>
-  void Enter(StateMachine<ClearRun> &machine, Entity &cam) {
+  void Enter(StateMachine<ClearRun> &machine, Chaso::Entity &cam) {
     machine.ChangeState<S>();
     t_ = 0.0f;
     cam.SetTag("demo_fire", 0);
   }
 
   /// @brief 自機の正面（レールの基準の向き）のヨー角
-  static float BaseYaw(const Entity &cam, const TransformComponent &tr) {
-    return cam.HasTag("base_yaw_mrad") ? static_cast<float>(cam.GetTagInt("base_yaw_mrad", 0)) / 1000.0f
+  static float BaseYaw(const Chaso::Entity &cam, const Chaso::TransformComponent &tr) {
+    return cam.HasTag("base_yaw_mrad") ? TagCodec::FromMilli(cam.GetTagInt("base_yaw_mrad", 0))
                                        : tr.rotation.y;
   }
 
   /// @brief 照準を target へ寄せ、ずれが小さければ撃つ
   /// @param allowFire 撃ってよいか（false なら寄せるだけ）
-  static void AimAt(Entity &cam, const TransformComponent &tr, const RC::Vector3 &target, bool allowFire) {
+  static void AimAt(Chaso::Entity &cam, const Chaso::TransformComponent &tr, const Chaso::Vector3 &target, bool allowFire) {
     const float dx = target.x - tr.position.x, dy = target.y - tr.position.y, dz = target.z - tr.position.z;
     const float hl = std::sqrt(dx * dx + dz * dz);
     if (hl < 1e-3f) return;
     const float yaw = std::atan2(dx, dz);
     const float pitch = -std::atan2(dy, hl); // 正で下向き
     cam.SetTag("demo_look", 1);
-    cam.SetTag("demo_look_yaw_mrad", static_cast<int>(std::lround(yaw * 1000.0f)));
-    cam.SetTag("demo_look_pitch_mrad", static_cast<int>(std::lround(pitch * 1000.0f)));
+    cam.SetTag("demo_look_yaw_mrad", TagCodec::ToMilliRounded(yaw));
+    cam.SetTag("demo_look_pitch_mrad", TagCodec::ToMilliRounded(pitch));
     const float err = std::fabs(Wrap(yaw - tr.rotation.y)) + std::fabs(pitch - tr.rotation.x);
     cam.SetTag("demo_fire", (allowFire && err <= kAimTolerance) ? 1 : 0);
   }
 
   /// @brief 照準を正面へ戻し、撃つのをやめる
-  static void AimCenter(Entity &cam) {
+  static void AimCenter(Chaso::Entity &cam) {
     cam.SetTag("demo_look", 2);
     cam.SetTag("demo_fire", 0);
   }
@@ -346,17 +347,17 @@ private:
   /// @brief 序盤に狙う敵（生きていて近く、正面から大きく外れていない敵のうち最も近いもの）を探す
   /// @param out 狙う位置（コライダーの中心）
   /// @return 見つかったら true
-  bool FindNearestEnemy(Scene &scene, const Entity &cam, const TransformComponent &tr, RC::Vector3 &out) const {
+  bool FindNearestEnemy(Chaso::Scene &scene, const Chaso::Entity &cam, const Chaso::TransformComponent &tr, Chaso::Vector3 &out) const {
     const float baseYaw = BaseYaw(cam, tr);
     float best = kAimRange;
     bool found = false;
     for (const auto &e : scene.GetEntities()) {
       if (!e || !e->IsActive() || e->IsPendingDestroy()) continue;
       if (e->GetTagInt("is_enemy", 0) != 1 || e->HasTag("enemy_defeated")) continue;
-      const auto *etr = e->GetComponent<TransformComponent>();
+      const auto *etr = e->GetComponent<Chaso::TransformComponent>();
       if (!etr) continue;
-      RC::Vector3 p = etr->position;
-      if (const auto *col = e->GetComponent<ColliderComponent>()) {
+      Chaso::Vector3 p = etr->position;
+      if (const auto *col = e->GetComponent<Chaso::ColliderComponent>()) {
         p = {p.x + col->center.x * etr->scale.x, p.y + col->center.y * etr->scale.y, p.z + col->center.z * etr->scale.z};
       }
       const float dx = p.x - tr.position.x, dz = p.z - tr.position.z;
@@ -371,7 +372,7 @@ private:
   }
 
   /// @brief 暗転中の差し替え：敵とウェーブを片付け、レールを終点の手前へ移して止める
-  void JumpToFinal(Scene &scene, Entity &cam) {
+  void JumpToFinal(Chaso::Scene &scene, Chaso::Entity &cam) {
     // 生きている敵を消す（序盤の敵が終盤まで残ったり、サメへの弾を遮ったりしないように）
     int removed = 0;
     for (const auto &e : scene.GetEntities()) {
@@ -382,40 +383,40 @@ private:
       ++removed;
     }
     // 進行中のウェーブを黙って打ち切る（WAVE の表示も消える）
-    if (Entity *wm = scene.FindEntityByName("WaveManager")) wm->SetTag("wave_demo_abort", 1);
+    if (Chaso::Entity *wm = scene.FindEntityByName("WaveManager")) wm->SetTag("wave_demo_abort", 1);
     // レールを終点の手前へ。以降のウェーブ地点では止まらず、サメを倒すまでは進まない
     cam.SetTag("demo_skip_waves", 1);
     cam.SetTag("demo_rail_hold", 1);
     cam.SetTag("demo_rail_jump", static_cast<int>(kFinalRunDistance * 100.0f));
-    Log::Print("[ClearRunDemo] skip to final (removed " + std::to_string(removed) + " enemies)");
+    Chaso::Log::Print("[ClearRunDemo] skip to final (removed " + std::to_string(removed) + " enemies)");
   }
 
   /// @brief 前方の水面にサメを出す
   /// @details WaveSpawnerScript::SpawnOne と同じ組み立て（Transform・モデル・球コライダー・SharkEnemyScript）で、
   ///          設定値も 1 面のウェーブのサメと同じにしている。置いた高さが SharkEnemyScript の「水面」になり、
   ///          生成直後に diveDepth だけ潜ってから近づいてくる。
-  void SpawnShark(Scene &scene, const Entity &cam, const TransformComponent &tr, float waterY) {
+  void SpawnShark(Chaso::Scene &scene, const Chaso::Entity &cam, const Chaso::TransformComponent &tr, float waterY) {
     const float yaw = BaseYaw(cam, tr);
-    const RC::Vector3 f = {std::sin(yaw), 0.0f, std::cos(yaw)};
-    const RC::Vector3 r = {std::cos(yaw), 0.0f, -std::sin(yaw)};
-    const RC::Vector3 c = tr.position;
-    const RC::Vector3 start = {c.x + f.x * kSharkStartDistance + r.x * kSharkStartSide, waterY,
+    const Chaso::Vector3 f = {std::sin(yaw), 0.0f, std::cos(yaw)};
+    const Chaso::Vector3 r = {std::cos(yaw), 0.0f, -std::sin(yaw)};
+    const Chaso::Vector3 c = tr.position;
+    const Chaso::Vector3 start = {c.x + f.x * kSharkStartDistance + r.x * kSharkStartSide, waterY,
                                c.z + f.z * kSharkStartDistance + r.z * kSharkStartSide};
 
     auto e = scene.CreateEntity("WaveShark_demo");
     if (!e) return;
     e->SetTag("transient", 1); // エディタで保存しても JSON に残さない
-    auto &str = e->AddComponent<TransformComponent>();
+    auto &str = e->AddComponent<Chaso::TransformComponent>();
     str.position = start;
     str.scale = {kSharkScale, kSharkScale, kSharkScale};
     str.rotation = tr.rotation;
-    auto &mr = e->AddComponent<ModelRendererComponent>();
+    auto &mr = e->AddComponent<Chaso::ModelRendererComponent>();
     mr.modelPath = kSharkModel;
-    auto &col = e->AddComponent<ColliderComponent>();
-    col.shape = ColliderComponent::Shape::Sphere;
+    auto &col = e->AddComponent<Chaso::ColliderComponent>();
+    col.shape = Chaso::ColliderComponent::Shape::Sphere;
     col.radius = kSharkColliderRadius;
     col.isTrigger = false;
-    auto &nsc = e->AddComponent<NativeScriptComponent>();
+    auto &nsc = e->AddComponent<Chaso::NativeScriptComponent>();
     nsc.AddScript(kSharkScript);
     if (!nsc.scripts.empty()) {
       // スクリプト実体は次の Update で作られるので、pendingData で渡す（WaveSpawner と同じ）
@@ -429,7 +430,7 @@ private:
     shark_ = e;
     sharkWaterY_ = waterY;
     fightT_ = 0.0f;
-    Log::Print("[ClearRunDemo] shark spawned");
+    Chaso::Log::Print("[ClearRunDemo] shark spawned");
   }
 
   /// @brief サメへ照準を寄せ、水面近くまで浮いてきたら撃つ
@@ -437,22 +438,22 @@ private:
   /// @param tr カメラの Transform
   /// @param dt 経過時間（秒）
   /// @return サメが倒れた（消えた）なら true（呼び出し側の状態が AfterKill へ進む）
-  bool UpdateFight(Entity &cam, const TransformComponent &tr, float dt) {
+  bool UpdateFight(Chaso::Entity &cam, const Chaso::TransformComponent &tr, float dt) {
     auto s = shark_.lock();
     const bool gone = !s || s->IsPendingDestroy();
     if (gone || s->HasTag("enemy_defeated")) {
       return true;
     }
-    const auto *str = s->GetComponent<TransformComponent>();
+    const auto *str = s->GetComponent<Chaso::TransformComponent>();
     if (!str) return false;
     // 潜っている間も目で追い、浮いてきたら撃つ（水中へ撃っても水面で止まるだけなので）
-    const RC::Vector3 target = {str->position.x, str->position.y + 0.4f, str->position.z};
+    const Chaso::Vector3 target = {str->position.x, str->position.y + 0.4f, str->position.z};
     const bool ready = str->position.y >= sharkWaterY_ - kSharkReadyDepth;
     AimAt(cam, tr, target, ready && fade_ <= 0.05f);
     fightT_ += dt;
     if (fightT_ >= kFightTimeout) {
       s->SetTag("pending_damage", 999); // 当たらないまま時間切れ。強制的に倒す（保険）
-      Log::Print("[ClearRunDemo] fight timeout, forcing kill");
+      Chaso::Log::Print("[ClearRunDemo] fight timeout, forcing kill");
     }
     return false;
   }
@@ -463,7 +464,7 @@ private:
   float fightT_ = 0.0f; ///< サメが出そろって撃ち始めてからの経過（秒）
   float fade_ = 0.0f;   ///< 暗転の濃さ（0〜1）
   float sharkWaterY_ = 0.0f; ///< サメを出したときの水面の高さ（撃ち始めの判定に使う）
-  std::weak_ptr<Entity> shark_;
+  std::weak_ptr<Chaso::Entity> shark_;
 };
 
 } // namespace TransitionDemo

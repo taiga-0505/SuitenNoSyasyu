@@ -7,6 +7,7 @@
 #include <mfreadwrite.h>
 #include <vector>
 
+namespace Chaso {
 /// @class VideoRecorder
 /// @brief Media Foundation を利用した画面録画クラス
 /// @details バックバッファを読み戻し用バッファへコピーし、H.264（MP4）として ../media/video/ に書き出す。
@@ -96,3 +97,5 @@ private:
     /// @note R8G8B8A8 の場合は ARGB32（BGRA の並び）へ並べ替えてから書き出す。
     void WriteFrame(const void* data, UINT rowPitch);
 };
+
+} // namespace Chaso

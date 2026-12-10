@@ -2,8 +2,7 @@
 #include <cstdint>
 #include <d3d12.h>
 
-namespace RC {
-
+namespace Chaso {
 // =============================================================================
 // FFT オーシャン（Tessendorf 方式）
 // =============================================================================
@@ -69,4 +68,4 @@ D3D12_GPU_DESCRIPTOR_HANDLE GetFFTOceanDisplacementMap();
 /// @return GPU ディスクリプタハンドル
 D3D12_GPU_DESCRIPTOR_HANDLE GetFFTOceanDerivativeMap();
 
-} // namespace RC
+} // namespace Chaso

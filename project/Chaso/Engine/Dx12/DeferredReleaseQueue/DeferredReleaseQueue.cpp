@@ -3,6 +3,7 @@
 #include "Common/Log/Log.h"
 #include <format>
 
+namespace Chaso {
 // ============================================================================
 // 登録
 // ============================================================================
@@ -53,27 +54,27 @@ void DeferredReleaseQueue::EnqueueCallback(std::function<void()> fn, uint64_t fe
   callbacks_.push_back({std::move(fn), fenceValue});
 }
 
-DeferredReleaseQueue *DeferredReleaseQueue::s_global_ = nullptr;
-std::function<uint64_t()> DeferredReleaseQueue::s_nextFence_;
+DeferredReleaseQueue *DeferredReleaseQueue::global_ = nullptr;
+std::function<uint64_t()> DeferredReleaseQueue::nextFence_;
 
 void DeferredReleaseQueue::SetGlobal(DeferredReleaseQueue *queue,
                                      std::function<uint64_t()> nextFenceValue) {
-  s_global_ = queue;
-  s_nextFence_ = std::move(nextFenceValue);
+  global_ = queue;
+  nextFence_ = std::move(nextFenceValue);
 }
 
 void DeferredReleaseQueue::DeferRelease(Microsoft::WRL::ComPtr<ID3D12Resource> resource) {
   if (!resource) return;
-  if (s_global_ && s_nextFence_) {
-    s_global_->Enqueue(std::move(resource), s_nextFence_());
+  if (global_ && nextFence_) {
+    global_->Enqueue(std::move(resource), nextFence_());
   }
   // 未登録なら resource はここでスコープを抜けて解放される
 }
 
 void DeferredReleaseQueue::DeferCall(std::function<void()> fn) {
   if (!fn) return;
-  if (s_global_ && s_nextFence_) {
-    s_global_->EnqueueCallback(std::move(fn), s_nextFence_());
+  if (global_ && nextFence_) {
+    global_->EnqueueCallback(std::move(fn), nextFence_());
   } else {
     fn();
   }
@@ -100,3 +101,5 @@ void DeferredReleaseQueue::FlushAll() {
     queue_.clear();
   }
 }
+
+} // namespace Chaso

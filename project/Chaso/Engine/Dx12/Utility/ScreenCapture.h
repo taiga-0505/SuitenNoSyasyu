@@ -3,6 +3,7 @@
 #include <wrl/client.h>
 #include <string>
 
+namespace Chaso {
 /// @class ScreenCapture
 /// @brief スクリーンショット撮影機能を提供するユーティリティクラス
 class ScreenCapture {
@@ -56,3 +57,5 @@ private:
     /// @return 「YYYYMMDD_hhmmss」形式のファイル名（拡張子なし）
     static std::string GenerateTimestampFileName();
 };
+
+} // namespace Chaso

@@ -7,6 +7,7 @@
 #include <cmath>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 // ============================================================================
 // RigidbodyComponent / PhysicsSettings
 // ----------------------------------------------------------------------------
@@ -31,7 +32,7 @@
 /// @struct PhysicsSettings
 /// @brief 物理全体の設定（シングルトン）
 struct PhysicsSettings {
-  RC::Vector3 gravity = {0.0f, -9.81f, 0.0f}; ///< 重力加速度（m/s^2）
+  Chaso::Vector3 gravity = {0.0f, -9.81f, 0.0f}; ///< 重力加速度（m/s^2）
   float maxStep = 1.0f / 60.0f;  ///< 1 回の積分で進める最大の時間（秒）
   int maxSubSteps = 8;           ///< 1 フレームの最大分割数（これを超える分は 1 回あたりの幅を広げる）
   float bounceThreshold = 0.5f;  ///< これより遅い衝突は跳ねさせない（m/s。置いた物が細かく震えるのを防ぐ）
@@ -59,7 +60,7 @@ public:
   bool useGravity = true;       ///< 重力の影響を受けるか
   bool isKinematic = false;     ///< true なら物理で位置を更新しない（押し出されもしない）
   float mass = 1.0f;            ///< 質量（kg）。0 以下は 1 として扱う
-  RC::Vector3 velocity = {0.0f, 0.0f, 0.0f}; ///< 現在の速度
+  Chaso::Vector3 velocity = {0.0f, 0.0f, 0.0f}; ///< 現在の速度
 
   float gravityScale = 1.0f;    ///< 重力の倍率（0.5 でふわっと、2 で重く）
   float linearDamping = 0.0f;   ///< 空気抵抗（1 秒あたりの減速の強さ。0 で減速しない）
@@ -80,7 +81,7 @@ public:
   /// @brief 力を加える
   /// @param f    力（ワールド座標）
   /// @param mode 力の種類
-  void AddForce(const RC::Vector3 &f, ForceMode mode = ForceMode::Force) {
+  void AddForce(const Chaso::Vector3 &f, ForceMode mode = ForceMode::Force) {
     if (isKinematic) return;
     switch (mode) {
     case ForceMode::Force: {
@@ -124,10 +125,10 @@ public:
     steps = std::clamp(steps, 1, (std::max)(1, ps.maxSubSteps));
     const float h = deltaTime / static_cast<float>(steps);
 
-    const RC::Vector3 g = useGravity
-        ? RC::Vector3{ps.gravity.x * gravityScale, ps.gravity.y * gravityScale, ps.gravity.z * gravityScale}
-        : RC::Vector3{0.0f, 0.0f, 0.0f};
-    const RC::Vector3 a = {g.x + accel_.x, g.y + accel_.y, g.z + accel_.z};
+    const Chaso::Vector3 g = useGravity
+        ? Chaso::Vector3{ps.gravity.x * gravityScale, ps.gravity.y * gravityScale, ps.gravity.z * gravityScale}
+        : Chaso::Vector3{0.0f, 0.0f, 0.0f};
+    const Chaso::Vector3 a = {g.x + accel_.x, g.y + accel_.y, g.z + accel_.z};
 
     for (int i = 0; i < steps; ++i) {
       // 半陰的オイラー法（速度を先に更新してから位置を進める）
@@ -187,5 +188,7 @@ private:
     velocity = {velocity.x * k, velocity.y * k, velocity.z * k};
   }
 
-  RC::Vector3 accel_ = {0.0f, 0.0f, 0.0f}; ///< このフレームに溜まった加速度（Force / Acceleration）
+  Chaso::Vector3 accel_ = {0.0f, 0.0f, 0.0f}; ///< このフレームに溜まった加速度（Force / Acceleration）
 };
+
+} // namespace Chaso

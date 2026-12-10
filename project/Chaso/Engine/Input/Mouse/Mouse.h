@@ -1,6 +1,7 @@
 #pragma once
 #include "../InputCommon.h"
 
+namespace Chaso {
 /// @class Mouse
 /// @brief DirectInput を使用したマウス入力を管理するクラス
 /// @details 各マウスボタンの押下・トリガー・リリース判定に加え、移動量（X, Y）やスクロールホイール（Z）の差分値を取得できる。
@@ -49,3 +50,5 @@ private:
     DIMOUSESTATE state_ = {};    ///< 現在のマウス状態
     DIMOUSESTATE preState_ = {}; ///< 1 フレーム前のマウス状態
 };
+
+} // namespace Chaso

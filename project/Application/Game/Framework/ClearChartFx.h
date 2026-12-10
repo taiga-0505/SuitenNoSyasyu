@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 
+#include "UiLayout.h"
 #if RC_ENABLE_IMGUI
 #include "imgui/imgui.h"
 #endif
@@ -106,7 +107,7 @@ public:
     UnloadFonts();
     fontScale_ = (std::min)(screenW / kDesignW, screenH / kDesignH);
     if (fontScale_ <= 0.0f) fontScale_ = 1.0f;
-    auto load = [&](float px) { return RC::LoadFont(path, std::round(px * fontScale_), 1024); };
+    auto load = [&](float px) { return Chaso::LoadFont(path, std::round(px * fontScale_), 1024); };
     headingFont_ = load(kHeadingPx);
     nameFont_ = load(kNamePx);
     nodeFont_ = load(kNodePx);
@@ -116,7 +117,7 @@ public:
   /// @brief LoadFonts で読み込んだフォントを解放する
   void UnloadFonts() {
     auto unload = [](int &h) {
-      if (h >= 0) RC::UnloadFont(h);
+      if (h >= 0) Chaso::UnloadFont(h);
       h = -1;
     };
     unload(headingFont_);
@@ -186,15 +187,11 @@ public:
     const Params &p = *p_;
 
     // 1280x720 基準 → 実画面（縦横の小さいほうに合わせ、余りは均等に空ける。セレクトと同じ）
-    L_.s = (std::min)(screenW / kDesignW, screenH / kDesignH);
-    if (L_.s <= 0.0f) L_.s = 1.0f;
-    L_.ox = (screenW - kDesignW * L_.s) * 0.5f;
-    L_.oy = (screenH - kDesignH * L_.s) * 0.5f;
-    L_.fs = (fontScale_ > 0.0f) ? (L_.s / fontScale_) : 1.0f;
+    L_ = UiLayout::Layout::Fit(screenW, screenH, fontScale_);
 
     // 背後を暗くする
     const float dim = p.dimAlpha * Smooth01(t_ / 0.35f);
-    if (dim > 0.0f) RC::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {0.02f, 0.03f, 0.06f, dim});
+    if (dim > 0.0f) Chaso::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {0.02f, 0.03f, 0.06f, dim});
 
     // 海図パネル（中央から上下に開く）→ 中身 → 見出しと情報パネル
     const float open = Chaso::Ease::Evaluate(Chaso::EaseType::OutCubic, (t_ - TUnroll0()) / (std::max)(p.unroll, 1e-3f));
@@ -214,7 +211,7 @@ public:
 
     // 白へ飛ばす
     const float w = WhiteAlpha();
-    if (w > 0.0f) RC::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {kWhite.x, kWhite.y, kWhite.z, w});
+    if (w > 0.0f) Chaso::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {kWhite.x, kWhite.y, kWhite.z, w});
   }
 
 private:
@@ -270,53 +267,51 @@ private:
   static constexpr float kNodePx = 26.0f;
   static constexpr float kLabelPx = 22.0f;
 
-  static constexpr RC::Vector4 kPanel = {0.05f, 0.06f, 0.09f, 0.78f};    ///< セレクトの panelColor
-  static constexpr RC::Vector4 kAccent = {0.42f, 0.76f, 0.88f, 1.0f};    ///< セレクトの accentColor（浅葱）
-  static constexpr RC::Vector4 kSelected = {0.12f, 0.27f, 0.50f, 0.96f}; ///< セレクトの selectedColor
-  static constexpr RC::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
-  static constexpr RC::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
-  static constexpr RC::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};
-  static constexpr RC::Vector4 kGold = {0.88f, 0.74f, 0.38f, 1.0f};
-  static constexpr RC::Vector4 kSea = {0.06f, 0.22f, 0.38f, 0.55f};
-  static constexpr RC::Vector4 kRock = {0.16f, 0.14f, 0.13f, 0.95f};
-  static constexpr RC::Vector4 kRockEdge = {0.42f, 0.37f, 0.32f, 1.0f};
-  static constexpr RC::Vector4 kOctopus = {0.95f, 0.45f, 0.36f, 1.0f}; ///< タコ（暗いパネルの上で目立つ珊瑚色）
-  static constexpr RC::Vector4 kSun = {0.98f, 0.62f, 0.30f, 1.0f};     ///< 最終面の朝日
-  static constexpr RC::Vector4 kWhite = {0.97f, 0.98f, 1.0f, 1.0f};    ///< SceneManager の kAscendScreenColor と同じ
+  static constexpr Chaso::Vector4 kPanel = {0.05f, 0.06f, 0.09f, 0.78f};    ///< セレクトの panelColor
+  static constexpr Chaso::Vector4 kAccent = {0.42f, 0.76f, 0.88f, 1.0f};    ///< セレクトの accentColor（浅葱）
+  static constexpr Chaso::Vector4 kSelected = {0.12f, 0.27f, 0.50f, 0.96f}; ///< セレクトの selectedColor
+  static constexpr Chaso::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
+  static constexpr Chaso::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
+  static constexpr Chaso::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};
+  static constexpr Chaso::Vector4 kGold = {0.88f, 0.74f, 0.38f, 1.0f};
+  static constexpr Chaso::Vector4 kSea = {0.06f, 0.22f, 0.38f, 0.55f};
+  static constexpr Chaso::Vector4 kRock = {0.16f, 0.14f, 0.13f, 0.95f};
+  static constexpr Chaso::Vector4 kRockEdge = {0.42f, 0.37f, 0.32f, 1.0f};
+  static constexpr Chaso::Vector4 kOctopus = {0.95f, 0.45f, 0.36f, 1.0f}; ///< タコ（暗いパネルの上で目立つ珊瑚色）
+  static constexpr Chaso::Vector4 kSun = {0.98f, 0.62f, 0.30f, 1.0f};     ///< 最終面の朝日
+  static constexpr Chaso::Vector4 kWhite = {0.97f, 0.98f, 1.0f, 1.0f};    ///< SceneManager の kAscendScreenColor と同じ
 
-  /// @brief 実画面への変換係数（Draw のたびに決める）
-  struct Layout {
-    float s = 1.0f, ox = 0.0f, oy = 0.0f, fs = 1.0f;
-  };
+  /// @brief 基準座標を実画面座標へ変換するための倍率とオフセット（UiLayout.h）
+  using Layout = UiLayout::Layout;
   mutable Layout L_;
   mutable float ca_ = 0.0f; ///< いま描いている部品の不透明度（パネル枠は 1、中身はフェード量）
 
   float X(float x) const { return L_.ox + x * L_.s; }
   float Y(float y) const { return L_.oy + y * L_.s; }
   float S(float v) const { return v * L_.s; }
-  RC::Vector2 P(float x, float y) const { return {X(x), Y(y)}; }
-  RC::Vector2 P(const RC::Vector2 &v) const { return P(v.x, v.y); }
-  static RC::Vector4 A(const RC::Vector4 &c, float a) { return {c.x, c.y, c.z, c.w * a}; }
+  Chaso::Vector2 P(float x, float y) const { return {X(x), Y(y)}; }
+  Chaso::Vector2 P(const Chaso::Vector2 &v) const { return P(v.x, v.y); }
+  static Chaso::Vector4 A(const Chaso::Vector4 &c, float a) { return {c.x, c.y, c.z, c.w * a}; }
   /// @brief 不透明度を掛け、さらにいまの部品のフェード量（ca_）を掛けた色
-  RC::Vector4 C(const RC::Vector4 &c, float a = 1.0f) const { return {c.x, c.y, c.z, c.w * a * ca_}; }
+  Chaso::Vector4 C(const Chaso::Vector4 &c, float a = 1.0f) const { return {c.x, c.y, c.z, c.w * a * ca_}; }
 
   static float Clamp01(float v) { return (std::clamp)(v, 0.0f, 1.0f); }
   static float Smooth01(float v) {
     v = Clamp01(v);
     return v * v * (3.0f - 2.0f * v);
   }
-  static RC::Vector2 Lerp(const RC::Vector2 &a, const RC::Vector2 &b, float t) {
+  static Chaso::Vector2 Lerp(const Chaso::Vector2 &a, const Chaso::Vector2 &b, float t) {
     return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t};
   }
 
   /// @brief 面 i の丸の中心（基準座標。StageSelectScript::NodePos と同じ式）
-  RC::Vector2 NodePos(int i) const {
+  Chaso::Vector2 NodePos(int i) const {
     const float span = (kChartR - kChartL) - 240.0f;
     const float x = kChartL + 120.0f + span * static_cast<float>(i) / (StageProgress::kStageCount - 1);
     return {x, StageProgress::Info(i).underwater ? kBelowY : kAboveY};
   }
   /// @brief 最終面の航路の行き先（洞窟を抜けた先の朝日。5 面の右、海図の右端の手前）
-  RC::Vector2 SunPos() const { return {kChartR - 46.0f, kSurfaceY - 22.0f}; }
+  Chaso::Vector2 SunPos() const { return {kChartR - 46.0f, kSurfaceY - 22.0f}; }
 
   // ------------------------------------------------------------------
   // 航路の種類（ポリモーフィズム）
@@ -406,14 +401,14 @@ private:
 
     /// @brief タコ（航路の先頭を進む）。丸と番号を隠さないよう、丸の縁の外から縁の手前までを進む
     void DrawTraveler(const Sequence &s, float u) const override {
-      RC::Vector2 a, c;
+      Chaso::Vector2 a, c;
       InkSegment(s, a, c);
       const float dx = c.x - a.x, dy = c.y - a.y;
       const float len = (std::max)(std::sqrt(dx * dx + dy * dy), 1e-3f);
-      const RC::Vector2 dir = {dx / len, dy / len};
+      const Chaso::Vector2 dir = {dx / len, dy / len};
       const float margin = (std::min)(kNodeR + 12.0f, len * 0.4f);
-      const RC::Vector2 from = {a.x + dir.x * margin, a.y + dir.y * margin};
-      const RC::Vector2 to = TravelerEnd(c, dir, margin);
+      const Chaso::Vector2 from = {a.x + dir.x * margin, a.y + dir.y * margin};
+      const Chaso::Vector2 to = TravelerEnd(c, dir, margin);
       s.DrawOctopus(Lerp(from, to, u));
     }
 
@@ -432,14 +427,14 @@ private:
       if (k > 0.0f) {
         const float ty = s.Y(T + 112.0f);
         const std::string next = NextRouteText();
-        s.Text(s.labelFont_, next, left, ty + s.S(4.0f), s.C(kInk, k), TextAlign::Left, 0.85f);
+        s.Text(s.labelFont_, next, left, ty + s.S(4.0f), s.C(kInk, k), Chaso::TextAlign::Left, 0.85f);
         if (ShowsUnlockTag() && s.unlocked_) {
           const float tx = left + s.TextW(s.labelFont_, next, 0.85f) + s.S(14.0f);
           const float w = s.TextW(s.labelFont_, "解放", 0.85f) + s.S(24.0f);
           const float h = s.LineH(s.labelFont_, 0.85f) + s.S(8.0f);
-          RC::DrawBox({tx, ty}, {tx + w, ty + h}, s.C(kGold, 0.25f * k));
-          RC::DrawBox({tx, ty}, {tx + w, ty + h}, s.C(kGold, 0.9f * k), kWire);
-          s.Text(s.labelFont_, "解放", tx + w * 0.5f, ty + s.S(4.0f), s.C(kInk, k), TextAlign::Center, 0.85f);
+          Chaso::DrawBox({tx, ty}, {tx + w, ty + h}, s.C(kGold, 0.25f * k));
+          Chaso::DrawBox({tx, ty}, {tx + w, ty + h}, s.C(kGold, 0.9f * k), Chaso::kWire);
+          s.Text(s.labelFont_, "解放", tx + w * 0.5f, ty + s.S(4.0f), s.C(kInk, k), Chaso::TextAlign::Center, 0.85f);
         }
       }
     }
@@ -450,20 +445,20 @@ private:
     /// @param s 演出本体
     /// @param a 始点の出力先（クリアした面の丸）
     /// @param b 終点の出力先（InkEnd）
-    void InkSegment(const Sequence &s, RC::Vector2 &a, RC::Vector2 &b) const {
+    void InkSegment(const Sequence &s, Chaso::Vector2 &a, Chaso::Vector2 &b) const {
       a = s.NodePos(index_);
       b = InkEnd(s);
     }
     /// @brief 今回の航路の終点
     /// @param s 演出本体
     /// @return 次の面の丸の中心
-    virtual RC::Vector2 InkEnd(const Sequence &s) const { return s.NodePos(index_ + 1); }
+    virtual Chaso::Vector2 InkEnd(const Sequence &s) const { return s.NodePos(index_ + 1); }
     /// @brief タコが止まる位置
     /// @param c 航路の終点
     /// @param dir 航路の向き（単位ベクトル）
     /// @param margin 丸の縁から空ける距離
     /// @return 次の面の丸の手前（縁の外）
-    virtual RC::Vector2 TravelerEnd(const RC::Vector2 &c, const RC::Vector2 &dir, float margin) const {
+    virtual Chaso::Vector2 TravelerEnd(const Chaso::Vector2 &c, const Chaso::Vector2 &dir, float margin) const {
       return {c.x - dir.x * margin, c.y - dir.y * margin};
     }
     /// @brief 情報パネルの「次の航路」の文言
@@ -495,7 +490,7 @@ private:
     int NextIndex() const override { return -1; }
     /// @brief 朝日までの破線と浅葱の航路、朝日を描く
     void DrawDestination(const Sequence &s, float u) const override {
-      RC::Vector2 a, c;
+      Chaso::Vector2 a, c;
       InkSegment(s, a, c);
       s.DrawDashed(a, c);
       s.DrawRoute(a, c, u);
@@ -504,9 +499,9 @@ private:
 
   protected:
     /// @brief 朝日の手前
-    RC::Vector2 InkEnd(const Sequence &s) const override { return RC::Vector2{s.SunPos().x - 22.0f, kAboveY}; }
+    Chaso::Vector2 InkEnd(const Sequence &s) const override { return Chaso::Vector2{s.SunPos().x - 22.0f, kAboveY}; }
     /// @brief 朝日まで進みきる
-    RC::Vector2 TravelerEnd(const RC::Vector2 &c, const RC::Vector2 &dir, float margin) const override {
+    Chaso::Vector2 TravelerEnd(const Chaso::Vector2 &c, const Chaso::Vector2 &dir, float margin) const override {
       (void)dir;
       (void)margin;
       return c;
@@ -528,19 +523,19 @@ private:
   }
 
   /// @brief 右下に 1px ずらした影付きで文字を描く（セレクトの Text と同じ）
-  void Text(int font, const std::string &s, float x, float y, const RC::Vector4 &c,
-            TextAlign align = TextAlign::Left, float scale = 1.0f) const {
+  void Text(int font, const std::string &s, float x, float y, const Chaso::Vector4 &c,
+            Chaso::TextAlign align = Chaso::TextAlign::Left, float scale = 1.0f) const {
     if (font < 0 || s.empty()) return;
     const float sc = scale * L_.fs;
     const float sh = (std::max)(1.0f, S(1.0f));
-    RC::DrawString(font, s, {x + sh, y + sh}, {0.0f, 0.02f, 0.05f, 0.55f * c.w}, sc, align);
-    RC::DrawString(font, s, {x, y}, c, sc, align);
+    Chaso::DrawString(font, s, {x + sh, y + sh}, {0.0f, 0.02f, 0.05f, 0.55f * c.w}, sc, align);
+    Chaso::DrawString(font, s, {x, y}, c, sc, align);
   }
   float LineH(int font, float scale = 1.0f) const {
-    return (font >= 0) ? RC::GetFontLineHeight(font, scale * L_.fs) : S(kLabelPx) * scale;
+    return (font >= 0) ? Chaso::GetFontLineHeight(font, scale * L_.fs) : S(kLabelPx) * scale;
   }
   float TextW(int font, const std::string &s, float scale = 1.0f) const {
-    return (font >= 0) ? RC::MeasureString(font, s, scale * L_.fs).x : 0.0f;
+    return (font >= 0) ? Chaso::MeasureString(font, s, scale * L_.fs).x : 0.0f;
   }
 
   // ------------------------------------------------------------------
@@ -549,22 +544,22 @@ private:
 
   /// @brief パネルの下地・内側の細枠・四隅の L 字飾り（StageSelectScript::DrawFrame と同じ）
   void DrawFrame(float l, float t, float r, float b) const {
-    const RC::Vector2 tl = P(l, t), br = P(r, b);
-    RC::DrawBox(tl, br, C(kPanel));
+    const Chaso::Vector2 tl = P(l, t), br = P(r, b);
+    Chaso::DrawBox(tl, br, C(kPanel));
     const float in1 = S(6.0f);
     if (br.y - tl.y > in1 * 2.0f) {
-      RC::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, C(kInk, 0.4f), kWire);
+      Chaso::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, C(kInk, 0.4f), Chaso::kWire);
     }
     const float arm = (std::min)(S(22.0f), (br.y - tl.y) * 0.5f), th = (std::max)(1.0f, S(2.0f)), o = S(2.0f);
-    const RC::Vector4 c = C(kAccent, 0.9f);
-    RC::DrawLine({tl.x + o, tl.y + o}, {tl.x + o + S(22.0f), tl.y + o}, c, th);
-    RC::DrawLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
-    RC::DrawLine({br.x - o, tl.y + o}, {br.x - o - S(22.0f), tl.y + o}, c, th);
-    RC::DrawLine({br.x - o, tl.y + o}, {br.x - o, tl.y + o + arm}, c, th);
-    RC::DrawLine({tl.x + o, br.y - o}, {tl.x + o + S(22.0f), br.y - o}, c, th);
-    RC::DrawLine({tl.x + o, br.y - o}, {tl.x + o, br.y - o - arm}, c, th);
-    RC::DrawLine({br.x - o, br.y - o}, {br.x - o - S(22.0f), br.y - o}, c, th);
-    RC::DrawLine({br.x - o, br.y - o}, {br.x - o, br.y - o - arm}, c, th);
+    const Chaso::Vector4 c = C(kAccent, 0.9f);
+    Chaso::DrawLine({tl.x + o, tl.y + o}, {tl.x + o + S(22.0f), tl.y + o}, c, th);
+    Chaso::DrawLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
+    Chaso::DrawLine({br.x - o, tl.y + o}, {br.x - o - S(22.0f), tl.y + o}, c, th);
+    Chaso::DrawLine({br.x - o, tl.y + o}, {br.x - o, tl.y + o + arm}, c, th);
+    Chaso::DrawLine({tl.x + o, br.y - o}, {tl.x + o + S(22.0f), br.y - o}, c, th);
+    Chaso::DrawLine({tl.x + o, br.y - o}, {tl.x + o, br.y - o - arm}, c, th);
+    Chaso::DrawLine({br.x - o, br.y - o}, {br.x - o - S(22.0f), br.y - o}, c, th);
+    Chaso::DrawLine({br.x - o, br.y - o}, {br.x - o, br.y - o - arm}, c, th);
   }
 
   /// @brief 画面上部の見出し（第 N 面 ○○ 踏破 / 欧文。セレクトの「航路選択」と同じ位置・飾り）
@@ -574,14 +569,14 @@ private:
     const float cx = X(kDesignW * 0.5f);
     const float top = Y(30.0f + 8.0f * (1.0f - ca_)); // 少し下から浮かび上がる
     const float hh = LineH(headingFont_);
-    Text(headingFont_, title, cx, top, C(kInk), TextAlign::Center);
+    Text(headingFont_, title, cx, top, C(kInk), Chaso::TextAlign::Center);
     const float halfW = TextW(headingFont_, title) * 0.5f + S(28.0f);
     const float ruleY = top + hh * 0.56f, ruleLen = S(150.0f), th = (std::max)(1.0f, S(1.0f));
-    RC::DrawLine({cx - halfW - ruleLen, ruleY}, {cx - halfW, ruleY}, C(kInk, 0.5f), th);
-    RC::DrawLine({cx + halfW, ruleY}, {cx + halfW + ruleLen, ruleY}, C(kInk, 0.5f), th);
-    RC::DrawCircle({cx - halfW - ruleLen, ruleY}, S(2.5f), C(kInk, 0.6f));
-    RC::DrawCircle({cx + halfW + ruleLen, ruleY}, S(2.5f), C(kInk, 0.6f));
-    Text(labelFont_, sub, cx, top + hh - S(2.0f), C(kMuted, 0.85f), TextAlign::Center, 0.75f);
+    Chaso::DrawLine({cx - halfW - ruleLen, ruleY}, {cx - halfW, ruleY}, C(kInk, 0.5f), th);
+    Chaso::DrawLine({cx + halfW, ruleY}, {cx + halfW + ruleLen, ruleY}, C(kInk, 0.5f), th);
+    Chaso::DrawCircle({cx - halfW - ruleLen, ruleY}, S(2.5f), C(kInk, 0.6f));
+    Chaso::DrawCircle({cx + halfW + ruleLen, ruleY}, S(2.5f), C(kInk, 0.6f));
+    Text(labelFont_, sub, cx, top + hh - S(2.0f), C(kMuted, 0.85f), Chaso::TextAlign::Center, 0.75f);
   }
 
   /// @brief 海図（海中・洞窟・水面・航路・各面の丸・タコ）
@@ -591,7 +586,7 @@ private:
     const float l = kChartL + pad, r = kChartR - pad, b = kChartB - pad;
 
     // 海中（水面より下を薄い藍で）
-    RC::DrawBox(P(l, kSurfaceY), P(r, b), C(kSea));
+    Chaso::DrawBox(P(l, kSurfaceY), P(r, b), C(kSea));
     DrawCave();
 
     // 水面の線（ゆっくり揺れる波線）
@@ -602,17 +597,17 @@ private:
         const float x0 = l + (r - l) * k / seg, x1 = l + (r - l) * (k + 1) / seg;
         const float y0 = kSurfaceY + 2.0f * std::sin(x0 * 0.05f + t_ * 1.6f);
         const float y1 = kSurfaceY + 2.0f * std::sin(x1 * 0.05f + t_ * 1.6f);
-        RC::DrawLine(P(x0, y0), P(x1, y1), C(kAccent, 0.75f), th);
+        Chaso::DrawLine(P(x0, y0), P(x1, y1), C(kAccent, 0.75f), th);
       }
-      Text(labelFont_, "水面", X(l + 10.0f), Y(kSurfaceY - 26.0f), C(kMuted, 0.8f), TextAlign::Left, 0.75f);
-      Text(labelFont_, "海中", X(l + 10.0f), Y(b - 26.0f), C(kMuted, 0.6f), TextAlign::Left, 0.75f);
+      Text(labelFont_, "水面", X(l + 10.0f), Y(kSurfaceY - 26.0f), C(kMuted, 0.8f), Chaso::TextAlign::Left, 0.75f);
+      Text(labelFont_, "海中", X(l + 10.0f), Y(b - 26.0f), C(kMuted, 0.6f), Chaso::TextAlign::Left, 0.75f);
     }
 
     // 航路。過去にクリアした区間は浅葱、まだの区間は鼠の破線（セレクトと同じ）。
     // 今回の区間は破線の上に浅葱が伸びていく
     const float u = route_->InkProgress(*this);
     for (int i = 0; i + 1 < StageProgress::kStageCount; ++i) {
-      const RC::Vector2 a = NodePos(i), c = NodePos(i + 1);
+      const Chaso::Vector2 a = NodePos(i), c = NodePos(i + 1);
       if (i == stage_) {
         DrawDashed(a, c);
         DrawRoute(a, c, u);
@@ -631,7 +626,7 @@ private:
     const float pulse = 0.5f + 0.5f * std::sin(t_ * (6.28318530718f / 1.4f));
     const int nextIdx = route_->NextIndex();
     for (int i = 0; i < StageProgress::kStageCount; ++i) {
-      const RC::Vector2 c = NodePos(i);
+      const Chaso::Vector2 c = NodePos(i);
       const bool isNext = (i == nextIdx);
       // 今回はじめて開いた面は、航路が着くまで未解放のまま見せる（MarkCleared で解放済みになっているため）
       const bool unlocked = (isNext && unlocked_) ? (arrive > 0.0f) : prog.IsUnlocked(i);
@@ -642,18 +637,18 @@ private:
       const float rad = kNodeR * (0.82f + 0.18f * sel);
 
       if (sel > 0.0f) {
-        RC::DrawCircle(P(c), S(rad + 9.0f + 3.0f * pulse), C(kAccent, (0.25f + 0.2f * pulse) * sel));
+        Chaso::DrawCircle(P(c), S(rad + 9.0f + 3.0f * pulse), C(kAccent, (0.25f + 0.2f * pulse) * sel));
       }
       if (isNext && unlocked_ && arrive > 0.0f) {
-        RC::DrawCircle(P(c), S(rad + 16.0f + 6.0f * pulse), C(kGold, 0.2f + 0.25f * pulse * arrive), kWire);
+        Chaso::DrawCircle(P(c), S(rad + 16.0f + 6.0f * pulse), C(kGold, 0.2f + 0.25f * pulse * arrive), Chaso::kWire);
       }
-      RC::DrawCircle(P(c), S(rad), unlocked ? C(kInk) : C(kDim, 0.9f));
-      const RC::Vector4 base = {kPanel.x, kPanel.y, kPanel.z, 1.0f};
-      RC::DrawCircle(P(c), S(rad - 3.5f), unlocked ? C(Mix(base, kSelected, sel)) : C({0.08f, 0.09f, 0.11f, 1.0f}));
+      Chaso::DrawCircle(P(c), S(rad), unlocked ? C(kInk) : C(kDim, 0.9f));
+      const Chaso::Vector4 base = {kPanel.x, kPanel.y, kPanel.z, 1.0f};
+      Chaso::DrawCircle(P(c), S(rad - 3.5f), unlocked ? C(Mix(base, kSelected, sel)) : C({0.08f, 0.09f, 0.11f, 1.0f}));
 
       if (unlocked) {
         Text(nodeFont_, std::to_string(i + 1), X(c.x), Y(c.y) - LineH(nodeFont_) * 0.5f,
-             C(Mix(kMuted, kInk, sel)), TextAlign::Center);
+             C(Mix(kMuted, kInk, sel)), Chaso::TextAlign::Center);
       } else {
         DrawLock(c);
       }
@@ -663,16 +658,16 @@ private:
         if (i == stage_) k = Clamp01((t_ - TStamp()) / kStampTime);
         if (k > 0.0f) {
           const float pop = 1.0f + 0.8f * (1.0f - k);
-          const RC::Vector2 m = {c.x + rad * 0.72f, c.y - rad * 0.72f};
-          RC::DrawCircle(P(m), S(7.0f * pop), C(kGold, k));
-          RC::DrawCircle(P(m), S(3.0f * pop), C(base, k));
+          const Chaso::Vector2 m = {c.x + rad * 0.72f, c.y - rad * 0.72f};
+          Chaso::DrawCircle(P(m), S(7.0f * pop), C(kGold, k));
+          Chaso::DrawCircle(P(m), S(3.0f * pop), C(base, k));
         }
       }
       // 名前（水上は丸の上、水中は丸の下）
       const StageProgress::StageInfo &info = StageProgress::Info(i);
       const float ny = info.underwater ? (c.y + kNodeR + 12.0f) : (c.y - kNodeR - 12.0f - kLabelPx);
       Text(labelFont_, unlocked ? info.title : "???", X(c.x), Y(ny),
-           C(sel > 0.5f ? kInk : kMuted, unlocked ? 1.0f : 0.6f), TextAlign::Center, 0.85f);
+           C(sel > 0.5f ? kInk : kMuted, unlocked ? 1.0f : 0.6f), Chaso::TextAlign::Center, 0.85f);
     }
 
     // タコ（航路の先頭を進む）。ステージ外では出さない（Route に任せる）
@@ -691,92 +686,92 @@ private:
     const float x0 = NodePos(first).x - 78.0f, x1 = NodePos(last).x + 78.0f;
     const float edge = (std::max)(1.0f, S(1.0f));
 
-    RC::DrawBox(P(x0, kRoofBase), P(x1, kFloorBase), C({0.0f, 0.0f, 0.0f, 0.28f}));
-    RC::DrawBox(P(x0, kRoofT), P(x1, kRoofBase), C(kRock));
-    RC::DrawBox(P(x0, kFloorBase), P(x1, kFloorB), C(kRock));
+    Chaso::DrawBox(P(x0, kRoofBase), P(x1, kFloorBase), C({0.0f, 0.0f, 0.0f, 0.28f}));
+    Chaso::DrawBox(P(x0, kRoofT), P(x1, kRoofBase), C(kRock));
+    Chaso::DrawBox(P(x0, kFloorBase), P(x1, kFloorB), C(kRock));
     const int teeth = 18;
     const float w = (x1 - x0) / teeth;
     for (int k = 0; k < teeth; ++k) {
       const float a = x0 + w * k, c = a + w, m = (a + c) * 0.5f;
       const float drop = kToothMax * (0.4f + 0.6f * std::fabs(std::sin(k * 2.3f)));
-      RC::DrawTriangle(P(a, kRoofBase), P(m, kRoofBase + drop), P(c, kRoofBase), C(kRock));
-      RC::DrawLine(P(a, kRoofBase), P(m, kRoofBase + drop), C(kRockEdge, 0.7f), edge);
-      RC::DrawLine(P(m, kRoofBase + drop), P(c, kRoofBase), C(kRockEdge, 0.7f), edge);
+      Chaso::DrawTriangle(P(a, kRoofBase), P(m, kRoofBase + drop), P(c, kRoofBase), C(kRock));
+      Chaso::DrawLine(P(a, kRoofBase), P(m, kRoofBase + drop), C(kRockEdge, 0.7f), edge);
+      Chaso::DrawLine(P(m, kRoofBase + drop), P(c, kRoofBase), C(kRockEdge, 0.7f), edge);
       const float rise = kToothMax * (0.4f + 0.6f * std::fabs(std::cos(k * 1.7f)));
-      RC::DrawTriangle(P(a, kFloorBase), P(c, kFloorBase), P(m, kFloorBase - rise), C(kRock));
-      RC::DrawLine(P(a, kFloorBase), P(m, kFloorBase - rise), C(kRockEdge, 0.7f), edge);
-      RC::DrawLine(P(m, kFloorBase - rise), P(c, kFloorBase), C(kRockEdge, 0.7f), edge);
+      Chaso::DrawTriangle(P(a, kFloorBase), P(c, kFloorBase), P(m, kFloorBase - rise), C(kRock));
+      Chaso::DrawLine(P(a, kFloorBase), P(m, kFloorBase - rise), C(kRockEdge, 0.7f), edge);
+      Chaso::DrawLine(P(m, kFloorBase - rise), P(c, kFloorBase), C(kRockEdge, 0.7f), edge);
     }
     const float th = (std::max)(1.0f, S(2.0f));
-    RC::DrawLine(P(x0, kRoofT), P(x0, kRoofBase), C(kRockEdge, 0.9f), th);
-    RC::DrawLine(P(x1, kRoofT), P(x1, kRoofBase), C(kRockEdge, 0.9f), th);
-    RC::DrawLine(P(x0, kFloorBase), P(x0, kFloorB), C(kRockEdge, 0.9f), th);
-    RC::DrawLine(P(x1, kFloorBase), P(x1, kFloorB), C(kRockEdge, 0.9f), th);
+    Chaso::DrawLine(P(x0, kRoofT), P(x0, kRoofBase), C(kRockEdge, 0.9f), th);
+    Chaso::DrawLine(P(x1, kRoofT), P(x1, kRoofBase), C(kRockEdge, 0.9f), th);
+    Chaso::DrawLine(P(x0, kFloorBase), P(x0, kFloorB), C(kRockEdge, 0.9f), th);
+    Chaso::DrawLine(P(x1, kFloorBase), P(x1, kFloorB), C(kRockEdge, 0.9f), th);
     const float sc = 0.75f;
     const float ly = Y((kRoofT + kRoofBase) * 0.5f) - LineH(labelFont_, sc) * 0.5f;
-    Text(labelFont_, "洞窟  CAVE", X((x0 + x1) * 0.5f), ly, C(kMuted, 0.9f), TextAlign::Center, sc);
+    Text(labelFont_, "洞窟  CAVE", X((x0 + x1) * 0.5f), ly, C(kMuted, 0.9f), Chaso::TextAlign::Center, sc);
   }
 
   /// @brief 通った区間の浅葱の線（u までを引き、先端に光の玉）
-  void DrawRoute(const RC::Vector2 &a, const RC::Vector2 &b, float u) const {
+  void DrawRoute(const Chaso::Vector2 &a, const Chaso::Vector2 &b, float u) const {
     if (u <= 0.0f) return;
-    const RC::Vector2 e = Lerp(a, b, u);
-    RC::DrawLine(P(a), P(e), C(kAccent), (std::max)(1.0f, S(4.0f)));
+    const Chaso::Vector2 e = Lerp(a, b, u);
+    Chaso::DrawLine(P(a), P(e), C(kAccent), (std::max)(1.0f, S(4.0f)));
     if (u < 1.0f) {
-      RC::DrawCircle(P(e), S(9.0f), C(kAccent, 0.25f), kFill, S(6.0f));
-      RC::DrawCircle(P(e), S(3.5f), C(kInk));
+      Chaso::DrawCircle(P(e), S(9.0f), C(kAccent, 0.25f), Chaso::kFill, S(6.0f));
+      Chaso::DrawCircle(P(e), S(3.5f), C(kInk));
     }
   }
 
   /// @brief まだ通っていない区間の破線（セレクトと同じ）
-  void DrawDashed(const RC::Vector2 &a, const RC::Vector2 &b) const {
+  void DrawDashed(const Chaso::Vector2 &a, const Chaso::Vector2 &b) const {
     const int dashes = 10;
     const float th = (std::max)(1.0f, S(2.0f));
     for (int k = 0; k < dashes; k += 2) {
       const float t0 = static_cast<float>(k) / dashes, t1 = static_cast<float>(k + 1) / dashes;
-      RC::DrawLine(P(Lerp(a, b, t0)), P(Lerp(a, b, t1)), C(kDim, 0.9f), th);
+      Chaso::DrawLine(P(Lerp(a, b, t0)), P(Lerp(a, b, t1)), C(kDim, 0.9f), th);
     }
   }
 
   /// @brief 未解放の面の丸の中の錠前（セレクトと同じ）
-  void DrawLock(const RC::Vector2 &c) const {
-    const RC::Vector4 col = C(kDim);
+  void DrawLock(const Chaso::Vector2 &c) const {
+    const Chaso::Vector4 col = C(kDim);
     const float bw = 11.0f, bh = 9.0f;
-    RC::DrawBox(P(c.x - bw, c.y - 1.0f), P(c.x + bw, c.y - 1.0f + bh * 2.0f), col);
-    RC::DrawCircle(P(c.x, c.y - 1.0f), S(8.0f), col, kWire);
-    RC::DrawCircle(P(c.x, c.y + 7.0f), S(2.5f), C({0.08f, 0.09f, 0.11f, 1.0f}));
+    Chaso::DrawBox(P(c.x - bw, c.y - 1.0f), P(c.x + bw, c.y - 1.0f + bh * 2.0f), col);
+    Chaso::DrawCircle(P(c.x, c.y - 1.0f), S(8.0f), col, Chaso::kWire);
+    Chaso::DrawCircle(P(c.x, c.y + 7.0f), S(2.5f), C({0.08f, 0.09f, 0.11f, 1.0f}));
   }
 
   /// @brief 航路の先頭を進むタコ（丸い頭・目・揺れる足）
   /// @param pos 足の付け根の位置（基準座標）
-  void DrawOctopus(const RC::Vector2 &pos) const {
-    const RC::Vector4 body = C(kOctopus);
+  void DrawOctopus(const Chaso::Vector2 &pos) const {
+    const Chaso::Vector4 body = C(kOctopus);
     const float th = (std::max)(1.0f, S(2.4f));
     for (int k = 0; k < 5; ++k) {
       const float x = pos.x - 8.0f + 4.0f * k;
       const float sway = 2.5f * std::sin(t_ * 9.0f + k * 1.3f);
-      RC::DrawLine(P(x, pos.y - 4.0f), P(x + sway, pos.y + 8.0f), body, th);
+      Chaso::DrawLine(P(x, pos.y - 4.0f), P(x + sway, pos.y + 8.0f), body, th);
     }
-    RC::DrawCircle(P(pos.x, pos.y - 12.0f), S(11.0f), body);
-    RC::DrawCircle(P(pos.x - 4.0f, pos.y - 12.0f), S(2.6f), C(kInk));
-    RC::DrawCircle(P(pos.x + 4.0f, pos.y - 12.0f), S(2.6f), C(kInk));
-    RC::DrawCircle(P(pos.x - 4.0f, pos.y - 11.5f), S(1.3f), C({0.05f, 0.06f, 0.09f, 1.0f}));
-    RC::DrawCircle(P(pos.x + 4.0f, pos.y - 11.5f), S(1.3f), C({0.05f, 0.06f, 0.09f, 1.0f}));
+    Chaso::DrawCircle(P(pos.x, pos.y - 12.0f), S(11.0f), body);
+    Chaso::DrawCircle(P(pos.x - 4.0f, pos.y - 12.0f), S(2.6f), C(kInk));
+    Chaso::DrawCircle(P(pos.x + 4.0f, pos.y - 12.0f), S(2.6f), C(kInk));
+    Chaso::DrawCircle(P(pos.x - 4.0f, pos.y - 11.5f), S(1.3f), C({0.05f, 0.06f, 0.09f, 1.0f}));
+    Chaso::DrawCircle(P(pos.x + 4.0f, pos.y - 11.5f), S(1.3f), C({0.05f, 0.06f, 0.09f, 1.0f}));
   }
 
   /// @brief 最終面の行き先の朝日（昇る日と光の筋）
   /// @param k 現れ具合（0〜1。航路が着く前から薄く見せておく）
   void DrawSun(float k) const {
-    const RC::Vector2 c = SunPos();
+    const Chaso::Vector2 c = SunPos();
     const float faint = 0.3f + 0.7f * k;
     const float th = (std::max)(1.0f, S(2.0f));
     for (int r = 0; r < 8; ++r) {
       const float ang = 3.14159265f * (0.05f + 0.9f * r / 7.0f); // 上半分に扇状
       const float ca = std::cos(ang), sa = std::sin(ang);
       const float r1 = 28.0f + 6.0f * k;
-      RC::DrawLine(P(c.x + ca * 20.0f, c.y - sa * 20.0f), P(c.x + ca * r1, c.y - sa * r1), C(kSun, 0.8f * faint), th);
+      Chaso::DrawLine(P(c.x + ca * 20.0f, c.y - sa * 20.0f), P(c.x + ca * r1, c.y - sa * r1), C(kSun, 0.8f * faint), th);
     }
-    RC::DrawCircle(P(c), S(15.0f), C(kSun, faint));
+    Chaso::DrawCircle(P(c), S(15.0f), C(kSun, faint));
   }
 
   /// @brief 下段の情報パネル（今回の面・次の航路・「踏破」・得点。セレクトの情報パネルと同じ並び）
@@ -799,16 +794,16 @@ private:
       const float h = LineH(labelFont_, sc) + S(6.0f * sc);
       const float cx = right - TextW(labelFont_, mark) * 0.5f - S(10.0f);
       const float cy = Y(T + 26.0f) + LineH(labelFont_) * 0.5f;
-      RC::DrawBox({cx - w * 0.5f, cy - h * 0.5f}, {cx + w * 0.5f, cy + h * 0.5f}, C(kGold, 0.18f * k));
-      RC::DrawBox({cx - w * 0.5f, cy - h * 0.5f}, {cx + w * 0.5f, cy + h * 0.5f}, C(kGold, 0.9f * k), kWire);
-      Text(labelFont_, mark, cx, cy - LineH(labelFont_, sc) * 0.5f, C(kGold, k), TextAlign::Center, sc);
+      Chaso::DrawBox({cx - w * 0.5f, cy - h * 0.5f}, {cx + w * 0.5f, cy + h * 0.5f}, C(kGold, 0.18f * k));
+      Chaso::DrawBox({cx - w * 0.5f, cy - h * 0.5f}, {cx + w * 0.5f, cy + h * 0.5f}, C(kGold, 0.9f * k), Chaso::kWire);
+      Text(labelFont_, mark, cx, cy - LineH(labelFont_, sc) * 0.5f, C(kGold, k), Chaso::TextAlign::Center, sc);
     }
-    Text(labelFont_, "今回の得点", right, Y(T + 70.0f), C(kMuted), TextAlign::Right, 0.85f);
-    Text(nameFont_, std::to_string(score_), right, Y(T + 96.0f), C(kInk), TextAlign::Right);
+    Text(labelFont_, "今回の得点", right, Y(T + 70.0f), C(kMuted), Chaso::TextAlign::Right, 0.85f);
+    Text(nameFont_, std::to_string(score_), right, Y(T + 96.0f), C(kInk), Chaso::TextAlign::Right);
     if (route_->ShowsBest()) {
       const std::string best = "最高 " + std::to_string(best_);
       Text(labelFont_, best, right - TextW(nameFont_, std::to_string(score_)) - S(18.0f),
-           Y(T + 96.0f) + LineH(nameFont_) - LineH(labelFont_, 0.75f) - S(6.0f), C(kMuted, 0.8f), TextAlign::Right,
+           Y(T + 96.0f) + LineH(nameFont_) - LineH(labelFont_, 0.75f) - S(6.0f), C(kMuted, 0.8f), Chaso::TextAlign::Right,
            0.75f);
     }
   }
@@ -817,11 +812,11 @@ private:
   void DrawHint() const {
     if (!p_ || !p_->skippable) return;
     Text(labelFont_, "SPACE / Enter　早送り", X(kDesignW * 0.5f), Y(kInfoB + 30.0f), C(kMuted, 0.85f),
-         TextAlign::Center, 0.85f);
+         Chaso::TextAlign::Center, 0.85f);
   }
 
   /// @brief 2 色を混ぜる
-  static RC::Vector4 Mix(const RC::Vector4 &a, const RC::Vector4 &b, float t) {
+  static Chaso::Vector4 Mix(const Chaso::Vector4 &a, const Chaso::Vector4 &b, float t) {
     return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t};
   }
 

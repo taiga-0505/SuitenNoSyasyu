@@ -14,18 +14,18 @@
 #include <vector>
 
 /// @class InstancingStressTestScript
-/// @brief VirtualEntity（RC::CreateModelProxy）を大量に並べて、描画負荷を確かめるための検証用スクリプト
+/// @brief VirtualEntity（Chaso::CreateModelProxy）を大量に並べて、描画負荷を確かめるための検証用スクリプト
 /// @details
 ///   空のエンティティに付けると、そのエンティティの位置を中心に count 個のモデルを格子状に並べる。
 ///   Entity は 1 つも増やさず、ModelProxyPool に登録するだけなので、
 ///   1 万個置いても Update / 当たり判定のコストは増えない。
-///   描画は DataDrivenScene が各パスで呼ぶ RC::DrawModelProxies() が
+///   描画は DataDrivenScene が各パスで呼ぶ Chaso::DrawModelProxies() が
 ///   BVH による視錐台カリング → インスタンス描画でまとめて行う。
 ///
 ///   animatedRatio > 0 にすると、その割合のプロキシを毎フレーム上下に動かす
 ///   （行列が変わった物だけ BVH を更新する「差分更新」の負荷確認用）。
 ///   Inspector に前フレームの統計（受付数・カリング数・バッチ数・ドローコール数）を表示する。
-class InstancingStressTestScript : public ScriptableEntity {
+class InstancingStressTestScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 設定値（モデル・個数・間隔・動かす割合）を JSON に書き出す
   /// @return 設定値を持つ JSON オブジェクト
@@ -46,8 +46,8 @@ public:
   /// @brief Inspector に前フレームの描画統計と設定値の編集 UI・再構築ボタンを表示する
   void OnImGui() override {
 #if RC_ENABLE_IMGUI
-    ImGui::Text("Proxies: %u", RC::GetModelProxyCount());
-    const auto st = RC::GetModelInstancingStats();
+    ImGui::Text("Proxies: %u", Chaso::GetModelProxyCount());
+    const auto st = Chaso::GetModelInstancingStats();
     // 前フレームの値。Drawn / Batches / Draw calls は全パス（メイン＋影）の合計
     ImGui::Text("Camera: %u visible / %u culled (of %u)", st.proxyMainVisible,
                 st.proxyTotal - (std::min)(st.proxyTotal, st.proxyMainVisible), st.proxyTotal);
@@ -79,9 +79,9 @@ protected:
     // 位相を index ごとに 0.1 ずつずらし、全部が同時に動かないようにする（振幅 0.5m）
     const size_t n = static_cast<size_t>(static_cast<float>(proxies_.size()) * animatedRatio_);
     for (size_t i = 0; i < n && i < proxies_.size(); ++i) {
-      Transform t = base_[i];
+      Chaso::Transform t = base_[i];
       t.translation.y += std::sin(time_ * 2.0f + static_cast<float>(i) * 0.1f) * 0.5f;
-      RC::SetModelProxyTransform(proxies_[i], t);
+      Chaso::SetModelProxyTransform(proxies_[i], t);
     }
   }
 
@@ -95,11 +95,11 @@ private:
     Release();
     if (count_ <= 0) return;
 
-    modelHandle_ = RC::LoadModel(modelPath_);
+    modelHandle_ = Chaso::LoadModel(modelPath_);
     if (modelHandle_ < 0) return;
 
-    RC::Vector3 center = {0.0f, 0.0f, 0.0f};
-    if (auto *tr = GetComponent<TransformComponent>()) center = tr->position;
+    Chaso::Vector3 center = {0.0f, 0.0f, 0.0f};
+    if (auto *tr = GetComponent<Chaso::TransformComponent>()) center = tr->position;
 
     // ceil(√count_) 列の正方形の格子に、エンティティの位置を中心として並べる。
     // 向きは index ごとに 0.37rad ずつ回して、全部が同じ向きにならないようにする
@@ -110,15 +110,15 @@ private:
     for (int i = 0; i < count_; ++i) {
       const int x = i % side;
       const int z = i / side;
-      Transform t{};
+      Chaso::Transform t{};
       t.scale = {1.0f, 1.0f, 1.0f};
       t.rotation = {0.0f, static_cast<float>(i) * 0.37f, 0.0f};
       t.translation = {center.x + static_cast<float>(x) * spacing_ - half, center.y,
                        center.z + static_cast<float>(z) * spacing_ - half};
-      const RC::ModelProxyHandle h = RC::CreateModelProxy(modelHandle_);
-      RC::SetModelProxyTransform(h, t);
+      const Chaso::ModelProxyHandle h = Chaso::CreateModelProxy(modelHandle_);
+      Chaso::SetModelProxyTransform(h, t);
       // 色違いでも同じバッチにまとまることを確かめるため、少しずつ色を変える
-      RC::SetModelProxyColor(h, {0.6f + 0.4f * static_cast<float>(x % 5) / 4.0f,
+      Chaso::SetModelProxyColor(h, {0.6f + 0.4f * static_cast<float>(x % 5) / 4.0f,
                                  0.6f + 0.4f * static_cast<float>(z % 7) / 6.0f, 1.0f, 1.0f});
       proxies_.push_back(h);
       base_.push_back(t);
@@ -127,11 +127,11 @@ private:
 
   /// @brief 作ったプロキシと基準 Transform・読み込んだモデルを解放する
   void Release() {
-    for (const auto &h : proxies_) RC::DestroyModelProxy(h);
+    for (const auto &h : proxies_) Chaso::DestroyModelProxy(h);
     proxies_.clear();
     base_.clear();
     if (modelHandle_ >= 0) {
-      RC::UnloadModel(modelHandle_);
+      Chaso::UnloadModel(modelHandle_);
       modelHandle_ = -1;
     }
   }
@@ -143,8 +143,8 @@ private:
   float animatedRatio_ = 0.0f; ///< 毎フレーム動かす割合 (0〜1)
 
   // --- 実行時の状態 ---
-  std::vector<RC::ModelProxyHandle> proxies_; ///< 作ったプロキシ
-  std::vector<Transform> base_;               ///< 各プロキシの基準 Transform（上下動の基準）
+  std::vector<Chaso::ModelProxyHandle> proxies_; ///< 作ったプロキシ
+  std::vector<Chaso::Transform> base_;               ///< 各プロキシの基準 Transform（上下動の基準）
   int modelHandle_ = -1;                      ///< 読み込んだモデル（未読込なら -1）
   float time_ = 0.0f;                         ///< 経過時間（秒。上下動の位相に使う）
 };

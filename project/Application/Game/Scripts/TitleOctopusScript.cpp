@@ -37,7 +37,7 @@
 //       カーソル          … TitleMouseRippleScript が書く（目で追う・驚く・寄ってくる）
 //   - 見た目は modelPath（既定 Resources/model/octopus/octopus.glb）のスキン付きモデル 1 体。
 //     胴・顔・目・黒目・足の節（8 本 × 6 節）はモデルの骨（head / mantle / eye_* / pupil_* / leg{t}_{k}）で、
-//     下のふるまいで求めた各部位の姿勢を RC::SetModelJointOverride で骨へ書き込む（足は文字の形に沿わせるため
+//     下のふるまいで求めた各部位の姿勢を Chaso::SetModelJointOverride で骨へ書き込む（足は文字の形に沿わせるため
 //     クリップではなくスクリプトで決める）。modelPath を空にすると以前のプリミティブの組み合わせに戻る：
 //       胴（後ろに伸びた楕円球）＋ 顔 ＋ 目 2 つ ＋ 黒目 2 つ ＋ 足 8 本（球を 6 つずつ連ねる）。
 //     墨はエンティティを作らず OnRender3D で水面より後に半透明で描く（水面の泡判定に巻き込まれないように）
@@ -73,12 +73,12 @@ using namespace PartPose;
 
 /// @brief 今の Transform を PrimitiveMesh の描画側へ即座に写す（1 フレーム遅れて見えないように）
 /// @param e 対象のエンティティ
-inline void SyncRender(Entity &e) {
-  auto *tr = e.GetComponent<TransformComponent>();
+inline void SyncRender(Chaso::Entity &e) {
+  auto *tr = e.GetComponent<Chaso::TransformComponent>();
   if (!tr) return;
-  if (auto *pm = e.GetComponent<PrimitiveMeshComponent>()) {
+  if (auto *pm = e.GetComponent<Chaso::PrimitiveMeshComponent>()) {
     if (pm->meshHandle >= 0) {
-      if (auto *p = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *p = tr->ToTransform();
+      if (auto *p = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *p = tr->ToTransform();
     }
   }
 }
@@ -103,7 +103,7 @@ inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 /// @class TitleOctopusScript
 /// @brief タイトル画面に、プリミティブで組んだタコを出す（顔を出す・カーソルに反応する・文字にしがみつく）
 /// @details JSON (scriptDataList) で設定できる項目は Serialize の中身を参照。
-class TitleOctopusScript : public ScriptableEntity {
+class TitleOctopusScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 状態を「隠れている」で始める（OnCreate 前にインスペクタへ出しても状態名が出るように）
   TitleOctopusScript();
@@ -139,14 +139,14 @@ private:
   /// @brief タコのモデル（空ならプリミティブの組み合わせで代用）。色はモデルのテクスチャで決まる
   std::string modelPath = "Resources/model/octopus/octopus.glb";
   // 以下の色はプリミティブで代用するときだけ使う
-  RC::Vector4 bodyColor = {0.93f, 0.40f, 0.33f, 1.0f};
-  RC::Vector4 eyeColor = {0.98f, 0.98f, 0.96f, 1.0f};
-  RC::Vector4 pupilColor = {0.05f, 0.05f, 0.07f, 1.0f};
+  Chaso::Vector4 bodyColor = {0.93f, 0.40f, 0.33f, 1.0f};
+  Chaso::Vector4 eyeColor = {0.98f, 0.98f, 0.96f, 1.0f};
+  Chaso::Vector4 pupilColor = {0.05f, 0.05f, 0.07f, 1.0f};
   // ---- 墨 ----
   bool inkEnabled = true;
   float inkSize = 2.6f;            ///< 広がりきったときの半径（m）
   float inkLife = 2.5f;            ///< 消えるまでの秒数
-  RC::Vector4 inkColor = {0.04f, 0.03f, 0.07f, 0.85f};
+  Chaso::Vector4 inkColor = {0.04f, 0.03f, 0.07f, 0.85f};
 
 public:
   /// @brief 全設定を JSON にする
@@ -272,8 +272,8 @@ protected:
     fsm_.ChangeState<HiddenState>();
     fsm_.ApplyPending(*this);
     // 墨：単位立方体を薄く潰して丸い透かしテクスチャを貼り、水面より後に半透明で描く（OnRender3D）
-    inkModel_ = RC::LoadModel(kInkModelPath);
-    inkTex_ = RC::LoadTex(kInkTexPath);
+    inkModel_ = Chaso::LoadModel(kInkModelPath);
+    inkTex_ = Chaso::LoadTex(kInkTexPath);
     inkModelUnlit_ = false;
   }
 
@@ -281,9 +281,9 @@ protected:
   /// @details 以前は墨を水面すれすれの円柱エンティティで描いていたが、不透明で深度を書くため
   ///          水面シェーダが「岸辺の泡」と判定して円柱の範囲が白く塗られていた（白い丸の正体）。
   void OnRender3D() override {
-    if (!inkActive_ || inkModel_ < 0 || !RC::IsModelReady(inkModel_)) return;
+    if (!inkActive_ || inkModel_ < 0 || !Chaso::IsModelReady(inkModel_)) return;
     if (!inkModelUnlit_) {
-      RC::SetModelLightingMode(inkModel_, LightingMode::None);
+      Chaso::SetModelLightingMode(inkModel_, Chaso::LightingMode::None);
       inkModelUnlit_ = true;
     }
     const float life = (std::max)(inkLife, 0.1f);
@@ -300,26 +300,26 @@ protected:
       const float r = TitleOctopusDetail::Lerp(p.r0, p.r1, grow);
       // テクスチャの円（α 0.5 で切り抜き）は四角の幅の約 0.66 倍なので、半径 r の円になるよう広げる
       const float w = r * 2.0f / 0.66f;
-      Transform tr;
+      Chaso::Transform tr;
       tr.scale = {w, 0.004f, w};
       tr.rotation = {0.0f, p.spin + 0.3f * u, 0.0f};
       tr.translation = {p.pos.x + p.vel.x * grow, waterY_ + 0.04f + 0.003f * static_cast<float>(i),
                         p.pos.z + p.vel.z * grow};
       (p.core ? inkCore_ : inkOuter_).push_back(tr);
     }
-    RC::Vector4 c = inkColor;
+    Chaso::Vector4 c = inkColor;
     c.w = (std::min)(inkColor.w * fade, 0.99f); // α = 1 だと不透明の PSO で描かれる
-    if (c.w > 0.01f && !inkCore_.empty()) RC::DrawModelBatchColored(inkModel_, inkCore_, c, inkTex_, true);
+    if (c.w > 0.01f && !inkCore_.empty()) Chaso::DrawModelBatchColored(inkModel_, inkCore_, c, inkTex_, true);
     c.w = (std::min)(inkColor.w * 0.55f * fade, 0.99f);
-    if (c.w > 0.01f && !inkOuter_.empty()) RC::DrawModelBatchColored(inkModel_, inkOuter_, c, inkTex_, true);
+    if (c.w > 0.01f && !inkOuter_.empty()) Chaso::DrawModelBatchColored(inkModel_, inkOuter_, c, inkTex_, true);
   }
 
   /// @brief 再生中だけ、部位を少しずつ作り、状態を進めて姿勢を書く
   /// @param deltaTime 前フレームからの経過秒
   void OnUpdate(float deltaTime) override {
-    SceneContext *ctx = GetSceneContext();
-    if (!ctx || !ctx->isPlaying()) return;
-    Scene *scene = GetScene();
+    Chaso::SceneContext *ctx = GetSceneContext();
+    if (!ctx || !ctx->IsPlaying()) return;
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
     BuildSome(scene);
     if (static_cast<int>(parts_.size()) < kPartCount) return;
@@ -355,7 +355,7 @@ protected:
     parts_.clear();
     if (auto m = model_.lock()) m->Destroy();
     model_.reset();
-    if (inkModel_ >= 0) RC::UnloadModel(inkModel_);
+    if (inkModel_ >= 0) Chaso::UnloadModel(inkModel_);
     inkModel_ = -1;
     inkActive_ = false;
     if (auto f = folder_.lock()) f->Destroy();
@@ -369,8 +369,8 @@ private:
   /// @brief 部位 1 つ（エンティティと、胴に対する置き方）
   /// @details モデルで描くときは entity を持たず、joint（モデルの骨）へ姿勢を書き込む。
   struct Part {
-    std::weak_ptr<Entity> entity;
-    RC::Vector3 size{1, 1, 1}; ///< scale 1 のときの Transform.scale
+    std::weak_ptr<Chaso::Entity> entity;
+    Chaso::Vector3 size{1, 1, 1}; ///< scale 1 のときの Transform.scale
     std::string joint;         ///< モデルの骨の名前（モデルで描くとき）
     Mat3 restRot = PartPose::Identity(); ///< モデルの rest でこの部位が向いている向き（胴のローカル）
     bool leg = false;          ///< 足の節か（足は伸び縮みの scale を骨に掛けない）
@@ -397,7 +397,7 @@ private:
   struct HeadPartSpec {
     const char *entityName; ///< プリミティブで描くときのエンティティ名
     const char *joint;      ///< モデルの骨の名前
-    RC::Vector3 size;       ///< scale 1 のときの大きさ
+    Chaso::Vector3 size;       ///< scale 1 のときの大きさ
     PartColor color;        ///< 色
     float restPitch;        ///< rest の X 軸回転（ラジアン。0 なら回さない）
   };
@@ -428,14 +428,14 @@ private:
   // JSON ヘルパー
   // ------------------------------------------------------------------
 
-  static nlohmann::json J4(const RC::Vector4 &v) { return {v.x, v.y, v.z, v.w}; }
+  static nlohmann::json J4(const Chaso::Vector4 &v) { return {v.x, v.y, v.z, v.w}; }
   static void ReadF(const nlohmann::json &j, const char *key, float &out) {
     if (j.contains(key) && j[key].is_number()) out = j[key].get<float>();
   }
   static void ReadB(const nlohmann::json &j, const char *key, bool &out) {
     if (j.contains(key) && j[key].is_boolean()) out = j[key].get<bool>();
   }
-  static void ReadV4(const nlohmann::json &j, const char *key, RC::Vector4 &out) {
+  static void ReadV4(const nlohmann::json &j, const char *key, Chaso::Vector4 &out) {
     if (!j.contains(key) || !j[key].is_array() || j[key].size() < 4) return;
     const auto &c = j[key];
     out = {c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>()};
@@ -456,11 +456,11 @@ private:
   /// @param scene 対象のシーン
   /// @param outY 静水面の高さ（水面エンティティのワールド Y）
   /// @return 水面があれば true
-  static bool FindWaterBaseY(Scene *scene, float &outY) {
+  static bool FindWaterBaseY(Chaso::Scene *scene, float &outY) {
     for (const auto &e : scene->GetEntities()) {
       if (!e) continue;
-      if (!e->GetComponent<WaterComponent>()) continue;
-      auto *tr = e->GetComponent<TransformComponent>();
+      if (!e->GetComponent<Chaso::WaterComponent>()) continue;
+      auto *tr = e->GetComponent<Chaso::TransformComponent>();
       outY = tr ? tr->position.y : 0.0f;
       return true;
     }
@@ -473,8 +473,8 @@ private:
   /// @return 高さ
   float WaterHeight(float x, float z) const {
     if (!hasWater_) return waterY_;
-    float h = waterY_ + RC::SampleWaterWaveHeight(x, z); // 描画と同じ GPU の水面（読み戻し）
-    h += RC::SampleInteractiveWaterHeight(x, z);
+    float h = waterY_ + Chaso::SampleWaterWaveHeight(x, z); // 描画と同じ GPU の水面（読み戻し）
+    h += Chaso::SampleInteractiveWaterHeight(x, z);
     return h;
   }
 
@@ -485,14 +485,14 @@ private:
   /// @param hw 半幅
   /// @param hh 半高さ
   /// @return カメラが見つかれば true
-  bool ViewRect(Scene *scene, float &cx, float &cz, float &hw, float &hh) const {
+  bool ViewRect(Chaso::Scene *scene, float &cx, float &cz, float &hw, float &hh) const {
     for (const auto &e : scene->GetEntities()) {
       if (!e || !e->IsActive()) continue;
-      auto *cam = e->GetComponent<CameraComponent>();
-      auto *tr = e->GetComponent<TransformComponent>();
+      auto *cam = e->GetComponent<Chaso::CameraComponent>();
+      auto *tr = e->GetComponent<Chaso::TransformComponent>();
       if (!cam || !cam->isMain || !tr) continue;
       float aspect = 16.0f / 9.0f;
-      auto &rc = RC::GetRenderContext();
+      auto &rc = Chaso::GetRenderContext();
       if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->height > 0) {
         aspect = static_cast<float>(rc.Ctx()->app->width) / static_cast<float>(rc.Ctx()->app->height);
       }
@@ -512,7 +512,7 @@ private:
   /// @return 重なっていれば true
   static bool NearLetters(float x, float z, float r) {
     const TitleBlackboard::State &bb = TitleBlackboard::Get();
-    RC::Vector3 n{};
+    Chaso::Vector3 n{};
     float depth = 0.0f;
     for (const auto &L : bb.Letters()) {
       if (L.visible && TitleBlackboard::CircleVsLetter(L, x, z, r, n, depth)) return true;
@@ -530,7 +530,7 @@ private:
   /// @brief 部位を kBuildPerFrame 個ずつ作る（フォルダは最初に 1 つ）
   /// @details モデルで描くときはモデルのエンティティを 1 つ作り、部位は骨の名前などのデータだけなので一度に揃える。
   /// @param scene 対象のシーン
-  void BuildSome(Scene *scene) {
+  void BuildSome(Chaso::Scene *scene) {
     if (static_cast<int>(parts_.size()) >= kPartCount) return;
     if (!folder_.lock()) {
       auto folder = scene->CreateEntity("TitleOctopus_Parts");
@@ -542,18 +542,18 @@ private:
     }
     const bool useModel = !modelPath.empty();
     if (useModel && !model_.lock()) model_ = MakeModel(scene);
-    const RC::Vector4 skinDark = {bodyColor.x * 0.85f, bodyColor.y * 0.8f, bodyColor.z * 0.8f, bodyColor.w};
+    const Chaso::Vector4 skinDark = {bodyColor.x * 0.85f, bodyColor.y * 0.8f, bodyColor.z * 0.8f, bodyColor.w};
     const int perFrame = useModel ? kPartCount : kBuildPerFrame;
     for (int n = 0; n < perFrame; ++n) {
       const int i = static_cast<int>(parts_.size());
       if (i >= kPartCount) return;
       Part p;
-      std::shared_ptr<Entity> e;
+      std::shared_ptr<Chaso::Entity> e;
       // 作った後の部位はすべて同じ PlacePart で扱うので、部位ごとの違いはデータ（大きさ・骨の名前・色）で表す。
       if (i < kTentacleStart) {
         // 頭まわり：データ表から引く
         const HeadPartSpec &spec = kHeadParts[i];
-        if (!useModel) e = MakePrimitive(scene, spec.entityName, PrimitiveType::Sphere, ColorOf(spec.color));
+        if (!useModel) e = MakePrimitive(scene, spec.entityName, Chaso::PrimitiveType::Sphere, ColorOf(spec.color));
         p.size = spec.size;
         p.joint = spec.joint;
         if (spec.restPitch != 0.0f) p.restRot = PartPose::RotX(spec.restPitch);
@@ -563,7 +563,7 @@ private:
         const int t = (i - kTentacleStart) / kSegments;
         const float r = 0.15f - 0.018f * static_cast<float>(k);
         if (!useModel) {
-          e = MakePrimitive(scene, "TitleOctopus_Leg", PrimitiveType::Sphere, (t % 2 == 0) ? bodyColor : skinDark);
+          e = MakePrimitive(scene, "TitleOctopus_Leg", Chaso::PrimitiveType::Sphere, (t % 2 == 0) ? bodyColor : skinDark);
         }
         p.size = {r, r * 0.75f, r};
         p.joint = "leg" + std::to_string(t) + "_" + std::to_string(k);
@@ -579,8 +579,8 @@ private:
   /// @brief 部位の色の種類から実際の色を返す
   /// @param c 色の種類
   /// @return Inspector で設定された色
-  const RC::Vector4 &ColorOf(PartColor c) const {
-    const RC::Vector4 *colors[] = {&bodyColor, &eyeColor, &pupilColor}; // PartColor と同じ並び
+  const Chaso::Vector4 &ColorOf(PartColor c) const {
+    const Chaso::Vector4 *colors[] = {&bodyColor, &eyeColor, &pupilColor}; // PartColor と同じ並び
     return *colors[static_cast<int>(c)];
   }
 
@@ -590,16 +590,16 @@ private:
   /// @param type 形状
   /// @param color 色
   /// @return 作ったエンティティ（失敗したら nullptr）
-  std::shared_ptr<Entity> MakePrimitive(Scene *scene, const std::string &name, PrimitiveType type,
-                                        const RC::Vector4 &color) {
+  std::shared_ptr<Chaso::Entity> MakePrimitive(Chaso::Scene *scene, const std::string &name, Chaso::PrimitiveType type,
+                                        const Chaso::Vector4 &color) {
     auto e = scene->CreateEntity(name);
     if (!e) return nullptr;
     if (auto f = folder_.lock()) e->SetParentGuid(f->Guid());
     e->SetTag("transient", 1); // シーン保存に含めない
-    auto &tr = e->AddComponent<TransformComponent>();
+    auto &tr = e->AddComponent<Chaso::TransformComponent>();
     tr.position = {0.0f, -500.0f, 0.0f};
     tr.scale = {0.01f, 0.01f, 0.01f};
-    auto &pm = e->AddComponent<PrimitiveMeshComponent>();
+    auto &pm = e->AddComponent<Chaso::PrimitiveMeshComponent>();
     pm.type = type;
     pm.color = color;
     pm.shininess = 24.0f;
@@ -613,17 +613,17 @@ private:
   ///          待機のクリップを 1 本再生しておく（敵のタコと同じクリップ。上書きしない骨は無いので見た目には出ない）。
   /// @param scene 対象のシーン
   /// @return 作ったエンティティ（失敗したら nullptr）
-  std::shared_ptr<Entity> MakeModel(Scene *scene) {
+  std::shared_ptr<Chaso::Entity> MakeModel(Chaso::Scene *scene) {
     auto e = scene->CreateEntity("TitleOctopus_Model");
     if (!e) return nullptr;
     if (auto f = folder_.lock()) e->SetParentGuid(f->Guid());
     e->SetTag("transient", 1); // シーン保存に含めない
-    auto &tr = e->AddComponent<TransformComponent>();
+    auto &tr = e->AddComponent<Chaso::TransformComponent>();
     tr.position = {0.0f, -500.0f, 0.0f};
     tr.scale = {scale, scale, scale};
-    auto &mr = e->AddComponent<ModelRendererComponent>();
+    auto &mr = e->AddComponent<Chaso::ModelRendererComponent>();
     mr.modelPath = modelPath;
-    auto &anim = e->AddComponent<AnimationComponent>();
+    auto &anim = e->AddComponent<Chaso::AnimationComponent>();
     anim.clips = {{"Idle", "", 0, true, 1.0f}};
     anim.defaultClip = "Idle";
     scene->InitDynamicEntityRuntime(*e);
@@ -646,20 +646,20 @@ private:
   /// @brief モデルの置き場所（胴の原点と向き）を決める。部位の姿勢はこれを基準に骨へ書く
   /// @param origin 足の付け根の高さの胴の原点（ワールド）
   /// @param body 胴の向き（ワールド）
-  void PlaceModel(const RC::Vector3 &origin, const Mat3 &body) {
+  void PlaceModel(const Chaso::Vector3 &origin, const Mat3 &body) {
     modelOrigin_ = origin;
     modelBody_ = body;
     auto m = model_.lock();
     if (!m) return;
-    auto *tr = m->GetComponent<TransformComponent>();
+    auto *tr = m->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     tr->position = origin;
     tr->rotation = PartPose::ToEngineEuler(body);
     tr->scale = {scale, scale, scale};
     // 描画側へ即座に写す（Transform の同期は次フレーム冒頭なので、そのままだと 1 フレーム遅れる）
-    if (auto *mr = m->GetComponent<ModelRendererComponent>()) {
+    if (auto *mr = m->GetComponent<Chaso::ModelRendererComponent>()) {
       if (mr->HasModel()) {
-        if (auto *mt = RC::GetModelTransformPtr(mr->modelHandle)) *mt = tr->ToTransform();
+        if (auto *mt = Chaso::GetModelTransformPtr(mr->modelHandle)) *mt = tr->ToTransform();
       }
     }
   }
@@ -668,8 +668,8 @@ private:
   void FlushModelPose() {
     auto m = model_.lock();
     if (!m) return;
-    if (auto *mr = m->GetComponent<ModelRendererComponent>()) {
-      if (mr->HasModel() && RC::IsModelReady(mr->modelHandle)) RC::UpdateModelAnimation(mr->modelHandle, 0.0f);
+    if (auto *mr = m->GetComponent<Chaso::ModelRendererComponent>()) {
+      if (mr->HasModel() && Chaso::IsModelReady(mr->modelHandle)) Chaso::UpdateModelAnimation(mr->modelHandle, 0.0f);
     }
   }
 
@@ -680,23 +680,23 @@ private:
   /// @param pos ワールド位置
   /// @param rot ワールド回転
   /// @param scl 大きさの倍率（size × scale にさらに掛ける。伸び縮み用）
-  void PlacePart(const Part &p, const RC::Vector3 &pos, const Mat3 &rot, const RC::Vector3 &scl) {
+  void PlacePart(const Part &p, const Chaso::Vector3 &pos, const Mat3 &rot, const Chaso::Vector3 &scl) {
     if (auto m = model_.lock()) {
-      auto *mr = m->GetComponent<ModelRendererComponent>();
+      auto *mr = m->GetComponent<Chaso::ModelRendererComponent>();
       if (!mr || !mr->HasModel()) return;
       const Mat3 inv = PartPose::Transpose(modelBody_);
       const float s = (std::max)(scale, 1e-3f);
-      const RC::Vector3 d = {pos.x - modelOrigin_.x, pos.y - modelOrigin_.y, pos.z - modelOrigin_.z};
-      const RC::Vector3 local = PartPose::ScaleV(PartPose::Apply(d, inv), 1.0f / s);
+      const Chaso::Vector3 d = {pos.x - modelOrigin_.x, pos.y - modelOrigin_.y, pos.z - modelOrigin_.z};
+      const Chaso::Vector3 local = PartPose::ScaleV(PartPose::Apply(d, inv), 1.0f / s);
       // rest の向きを打ち消してから、胴の中での向きにする（行ベクトル規約なので左から順に効く）
       const Mat3 jointRot = PartPose::MatMul(PartPose::Transpose(p.restRot), PartPose::MatMul(rot, inv));
-      const RC::Vector3 jointScale = p.leg ? RC::Vector3{1.0f, 1.0f, 1.0f} : scl;
-      RC::SetModelJointOverride(mr->modelHandle, p.joint, local, PartPose::ToQuaternion(jointRot), jointScale);
+      const Chaso::Vector3 jointScale = p.leg ? Chaso::Vector3{1.0f, 1.0f, 1.0f} : scl;
+      Chaso::SetModelJointOverride(mr->modelHandle, p.joint, local, PartPose::ToQuaternion(jointRot), jointScale);
       return;
     }
     auto e = p.entity.lock();
     if (!e) return;
-    auto *tr = e->GetComponent<TransformComponent>();
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     tr->position = pos;
     tr->rotation = PartPose::ToEngineEuler(rot);
@@ -712,7 +712,7 @@ private:
   /// @param machine 遷移を予約するステートマシン
   /// @param scene 対象のシーン
   /// @return 始められたら true
-  bool TryStartPeek(Machine &machine, Scene *scene) {
+  bool TryStartPeek(Machine &machine, Chaso::Scene *scene) {
     float cx, cz, hw, hh;
     if (!ViewRect(scene, cx, cz, hw, hh)) return false;
     const float margin = 2.5f * scale + 1.0f;
@@ -744,7 +744,7 @@ private:
   /// @param machine 遷移を予約するステートマシン
   /// @param scene 対象のシーン
   /// @return 始められたら true
-  bool TryStartCling(Machine &machine, Scene *scene) {
+  bool TryStartCling(Machine &machine, Chaso::Scene *scene) {
     const TitleBlackboard::State &bb = TitleBlackboard::Get();
     if (bb.Letters().empty()) return false;
     float cx, cz, hw, hh;
@@ -761,14 +761,14 @@ private:
       float lx = 0.0f, lz = 0.0f, ox = 0.0f, oz = 0.0f, outDist = 0.0f;
       if (!FindClingSpot(L, lx, lz, ox, oz, outDist)) continue;
       // 縁の外の水面が画面内で、他の文字・メニューにかぶらないか
-      RC::Vector3 attach, water, outward;
+      Chaso::Vector3 attach, water, outward;
       outDist_ = outDist;
       LetterFrame(L, lx, lz, ox, oz, attach, water, outward);
       if (std::fabs(water.x - cx) > hw - 1.0f || std::fabs(water.z - cz) > hh - 1.0f) continue;
       bool blocked = false;
       for (int k = 0; k < static_cast<int>(bb.Letters().size()) && !blocked; ++k) {
         if (k == li || !bb.Letters()[k].visible) continue;
-        RC::Vector3 n{};
+        Chaso::Vector3 n{};
         float depth = 0.0f;
         blocked = TitleBlackboard::CircleVsLetter(bb.Letters()[k], water.x, water.z, 1.0f * scale, n, depth);
       }
@@ -871,8 +871,8 @@ private:
   /// @param attach しがみつく点（ワールド。y は文字の上面）
   /// @param water 縁の外の水面の点（ワールド。y は水面）
   /// @param outward 外向き（ワールド xz）
-  void LetterFrame(const TitleBlackboard::Letter &L, float lx, float lz, float ox, float oz, RC::Vector3 &attach,
-                   RC::Vector3 &water, RC::Vector3 &outward) const {
+  void LetterFrame(const TitleBlackboard::Letter &L, float lx, float lz, float ox, float oz, Chaso::Vector3 &attach,
+                   Chaso::Vector3 &water, Chaso::Vector3 &outward) const {
     // 文字のローカル X → ワールド (cos, 0, -sin)、ローカル Z（文字の上）→ (sin, 0, cos)
     const float c = std::cos(L.yaw), s = std::sin(L.yaw);
     attach = {L.center.x + lx * c + lz * s, 0.0f, L.center.z - lx * s + lz * c};
@@ -951,7 +951,7 @@ private:
       fleeing_ = true;
       const TitleBlackboard::Letter *L = CurrentLetter();
       if (L) {
-        RC::Vector3 attach, water, outward;
+        Chaso::Vector3 attach, water, outward;
         LetterFrame(*L, attachLx_, attachLz_, outLx_, outLz_, attach, water, outward);
         fleeDir_ = outward;
       }
@@ -994,7 +994,7 @@ private:
   void LookAtCursorWhileOnLetter(float dt) {
     const TitleBlackboard::Letter *L = CurrentLetter();
     if (!L) return;
-    RC::Vector3 attach, water, outward;
+    Chaso::Vector3 attach, water, outward;
     LetterFrame(*L, attachLx_, attachLz_, outLx_, outLz_, attach, water, outward);
     const float inwardYaw = std::atan2(-outward.x, -outward.z);
     float want = inwardYaw + 0.35f * std::sin(time_ * 0.6f);
@@ -1046,15 +1046,15 @@ private:
   void Splash(float x, float z, float power) {
     const int n = std::clamp(static_cast<int>(8.0f * power + 0.5f), 0, 24);
     for (int i = 0; i < n; ++i) {
-      RC::EffectParticleSpawn sp;
-      sp.kind = RC::EffectParticleKind::Wake;
+      Chaso::EffectParticleSpawn sp;
+      sp.kind = Chaso::EffectParticleKind::Wake;
       sp.position = {x + Rand(-0.3f, 0.3f) * scale, waterY_ + 0.05f, z + Rand(-0.3f, 0.3f) * scale};
       sp.scale = Rand(0.06f, 0.12f) * scale;
       sp.color = {0.88f, 0.94f, 1.0f, 0.9f};
-      RC::SpawnEffectParticle(sp);
+      Chaso::SpawnEffectParticle(sp);
     }
-    RC::AddWaveSourceAtWorld(x, z, 0.018f * scale, -0.18f * power);
-    RC::AddCrestFoamSourceAtWorld(x, z, 0.01f * scale, 0.6f * power);
+    Chaso::AddWaveSourceAtWorld(x, z, 0.018f * scale, -0.18f * power);
+    Chaso::AddCrestFoamSourceAtWorld(x, z, 0.01f * scale, 0.6f * power);
   }
 
   /// @brief 墨を吐く（水面に黒い雲が、いくつかの塊に分かれてもくもくと広がって薄れる）
@@ -1117,17 +1117,17 @@ private:
     swim_ = (std::max)(0.0f, swim_ - dt * 1.5f);
     const float breath = 0.04f * std::sin(time_ * 2.2f);
     const float sq = std::clamp(squash_ + breath, -0.6f, 0.8f);
-    const RC::Vector3 stretch = {1.0f - 0.35f * sq, 1.0f + 0.5f * sq, 1.0f - 0.35f * sq};
+    const Chaso::Vector3 stretch = {1.0f - 0.35f * sq, 1.0f + 0.5f * sq, 1.0f - 0.35f * sq};
 
     // ---- 胴の位置と傾き ----
-    RC::Vector3 origin{}; // 足の付け根の高さ（胴のローカル原点）
+    Chaso::Vector3 origin{}; // 足の付け根の高さ（胴のローカル原点）
     Mat3 tilt = Identity();
     const TitleBlackboard::Letter *L = nullptr;
     const OctopusState *curState = CurrentState();
     const bool onLetterStates = curState && curState->IsOnLetter(); // Climbing / Clinging / Leaving
     if (onLetterStates) L = CurrentLetter();
     if (L) {
-      RC::Vector3 attach, water, outward;
+      Chaso::Vector3 attach, water, outward;
       LetterFrame(*L, attachLx_, attachLz_, outLx_, outLz_, attach, water, outward);
       // 驚いて飛び降りるときは外へ大きく跳ぶ
       const float jumpOut = fastLeave_ && fsm_.IsIn<LeavingState>() ? 1.0f : 0.0f;
@@ -1156,8 +1156,8 @@ private:
     PlaceModel(origin, body); // モデルで描くときは、ここを基準に部位の姿勢を骨へ書く
 
     // ---- 胴（後ろへ持ち上がった楕円球）・顔・目・黒目 ----
-    auto at = [&](const RC::Vector3 &local) {
-      const RC::Vector3 l = {local.x * scale * stretch.x, local.y * scale * stretch.y, local.z * scale * stretch.z};
+    auto at = [&](const Chaso::Vector3 &local) {
+      const Chaso::Vector3 l = {local.x * scale * stretch.x, local.y * scale * stretch.y, local.z * scale * stretch.z};
       return AddV(origin, Apply(l, body));
     };
     // RotX(+) で後ろ（-Z）側が持ち上がる
@@ -1195,7 +1195,7 @@ private:
     const float follow = legSnap_ ? 1.0f : 1.0f - std::exp(-dt * 18.0f);
     const float lc = L ? std::cos(L->yaw) : 1.0f, ls = L ? std::sin(L->yaw) : 0.0f;
     for (int t = 0; t < kTentacles; ++t) {
-      std::array<RC::Vector3, kSegments> P{};
+      std::array<Chaso::Vector3, kSegments> P{};
       if (holdGrip && gripFrozen_) {
         float prevY = origin.y;
         for (int k = 0; k < kSegments; ++k) {
@@ -1270,7 +1270,7 @@ private:
               // 壁から外へ押し出す（垂れた足が縁取りの側面にめり込まないように）
               const float clear = r + 0.04f;
               if (d < clear) {
-                const RC::Vector3 o = TitleBlackboard::LetterOutward(*L, x, z);
+                const Chaso::Vector3 o = TitleBlackboard::LetterOutward(*L, x, z);
                 x += o.x * (clear - d);
                 z += o.z * (clear - d);
               }
@@ -1297,14 +1297,14 @@ private:
       }
 
       // 胴からの相対位置をなめらかに追わせてから置く。向き・傾きは隣の節との差から決める
-      RC::Vector3 prev = origin;
+      Chaso::Vector3 prev = origin;
       for (int k = 0; k < kSegments; ++k) {
-        RC::Vector3 &off = legOff_[t][k];
-        const RC::Vector3 want = {P[k].x - origin.x, P[k].y - origin.y, P[k].z - origin.z};
+        Chaso::Vector3 &off = legOff_[t][k];
+        const Chaso::Vector3 want = {P[k].x - origin.x, P[k].y - origin.y, P[k].z - origin.z};
         off.x += (want.x - off.x) * follow;
         off.y += (want.y - off.y) * follow;
         off.z += (want.z - off.z) * follow;
-        const RC::Vector3 cur = AddV(origin, off);
+        const Chaso::Vector3 cur = AddV(origin, off);
         const Part &p = parts_[kTentacleStart + t * kSegments + k];
         const float r = p.size.x * scale;
         const float dx = cur.x - prev.x, dz = cur.z - prev.z;
@@ -1342,7 +1342,7 @@ private:
 
   /// @brief ImGui のボタンで頼まれた動きをその場で行う
   /// @param scene 対象のシーン
-  void HandleDebugRequest(Scene *scene) {
+  void HandleDebugRequest(Chaso::Scene *scene) {
     const int req = debugRequest_;
     debugRequest_ = 0;
     if (req == 3) {
@@ -1431,7 +1431,7 @@ private:
       }
       o.timer_ -= dt;
       if (o.timer_ > 0.0f) return;
-      Scene *scene = o.GetScene();
+      Chaso::Scene *scene = o.GetScene();
       const bool wantCling = o.Rand01() < o.clingChance;
       if ((wantCling && o.TryStartCling(machine, scene)) || o.TryStartPeek(machine, scene) ||
           (!wantCling && o.TryStartCling(machine, scene))) {
@@ -1538,7 +1538,7 @@ private:
       // ときどき小さな波紋（呼吸）
       o.rippleTimer_ -= dt;
       if (o.rippleTimer_ <= 0.0f) {
-        RC::AddWaveSourceAtWorld(o.pos_.x, o.pos_.z, 0.01f, -0.03f);
+        Chaso::AddWaveSourceAtWorld(o.pos_.x, o.pos_.z, 0.01f, -0.03f);
         o.rippleTimer_ = o.Rand(0.7f, 1.1f);
       }
       if (Elapsed() >= Duration()) o.StartDive(machine, false);
@@ -1620,7 +1620,7 @@ private:
       o.climb_ = 1.0f;
       const TitleBlackboard::State &bb = TitleBlackboard::Get();
       if (bb.CursorValid()) {
-        RC::Vector3 attach, water, outward;
+        Chaso::Vector3 attach, water, outward;
         o.LetterFrame(*L, o.attachLx_, o.attachLz_, o.outLx_, o.outLz_, attach, water, outward);
         const float dx = bb.CursorPos().x - attach.x, dz = bb.CursorPos().z - attach.z;
         const float d = std::sqrt(dx * dx + dz * dz);
@@ -1662,7 +1662,7 @@ private:
       if (o.climb_ <= 0.0f) {
         // 水面へ着いた：そこから潜る（位置は縁の外の水面。水しぶきは StartDive が出す）
         if (L) {
-          RC::Vector3 attach, water, outward;
+          Chaso::Vector3 attach, water, outward;
           o.LetterFrame(*L, o.attachLx_, o.attachLz_, o.outLx_, o.outLz_, attach, water, outward);
           o.pos_ = {water.x, 0.0f, water.z};
         }
@@ -1722,7 +1722,7 @@ private:
         swimVel_ = o.fleeing_ ? o.swimSpeed * 1.4f : o.swimSpeed * 0.25f;
         if (o.fleeing_) o.yaw_ = std::atan2(-o.fleeDir_.x, -o.fleeDir_.z); // 外套膜（顔の反対側）を進む向きへ
         o.Splash(o.pos_.x, o.pos_.z, o.fleeing_ ? 0.7f : 0.4f);
-        RC::AddWaveSourceAtWorld(o.pos_.x, o.pos_.z, 0.02f * o.scale, -0.12f);
+        Chaso::AddWaveSourceAtWorld(o.pos_.x, o.pos_.z, 0.02f * o.scale, -0.12f);
       }
       const float swimT = Elapsed() - plungeDur_;
       const float dur = (std::max)(Duration() - plungeDur_, 0.1f);
@@ -1782,10 +1782,10 @@ private:
   // ------------------------------------------------------------------
 
   std::vector<Part> parts_;
-  std::weak_ptr<Entity> model_;             ///< タコのモデル（modelPath が空なら作らない）
-  RC::Vector3 modelOrigin_{};               ///< モデルを置いた胴の原点（PlaceModel）
+  std::weak_ptr<Chaso::Entity> model_;             ///< タコのモデル（modelPath が空なら作らない）
+  Chaso::Vector3 modelOrigin_{};               ///< モデルを置いた胴の原点（PlaceModel）
   Mat3 modelBody_ = PartPose::Identity();   ///< モデルを置いた胴の向き（PlaceModel）
-  std::weak_ptr<Entity> folder_;
+  std::weak_ptr<Chaso::Entity> folder_;
   bool visible_ = true; ///< SetVisible の現在値（最初の SetVisible(false) で全部を隠すため true から始める）
 
   Machine fsm_;              ///< ふるまいの状態（Hidden / Rising / Peeking / Climbing / Clinging / Leaving / Diving）
@@ -1799,7 +1799,7 @@ private:
   float waterY_ = 0.0f;
 
   // 胴
-  RC::Vector3 pos_{};      ///< 水面にいるときの位置（xz）
+  Chaso::Vector3 pos_{};      ///< 水面にいるときの位置（xz）
   float yaw_ = 0.0f;       ///< 顔の向き（rad）
   float baseYaw_ = 0.0f;   ///< 見回すときの基準の向き
   float sink_ = 1.8f;      ///< 水面からの深さ（m、scale 1。0 で水面）
@@ -1811,7 +1811,7 @@ private:
   float cursorStill_ = 0.0f; ///< カーソルが近くでじっとしている秒数
   float rippleTimer_ = 0.0f;
   bool fleeing_ = false;     ///< 驚いて逃げている
-  RC::Vector3 fleeDir_{0.0f, 0.0f, 1.0f};
+  Chaso::Vector3 fleeDir_{0.0f, 0.0f, 1.0f};
   // 水中（泡の帯より深い所）
   bool deep_ = false;        ///< 泡の帯より深い所にいる（波に乗らない・足を束ねる）
   float jet_ = 0.0f;         ///< 足を後ろへ束ねる強さ（0〜1。ジェット推進の姿勢）
@@ -1827,7 +1827,7 @@ private:
   };
   std::array<std::array<LegGrip, kSegments>, kTentacles> grip_{};
   bool gripFrozen_ = false;  ///< grip_ を決めたか（しがみつきに入った最初のフレームで決める）
-  std::array<std::array<RC::Vector3, kSegments>, kTentacles> legOff_{}; ///< 胴からの相対位置（なめらかに追う）
+  std::array<std::array<Chaso::Vector3, kSegments>, kTentacles> legOff_{}; ///< 胴からの相対位置（なめらかに追う）
   bool legSnap_ = true;      ///< 次のフレームは足をなめらかにせず目標へ合わせる（出現・瞬間移動の直後）
 
   // しがみつき
@@ -1843,8 +1843,8 @@ private:
   // 墨
   /// @brief 墨の塊 1 つ
   struct InkPuff {
-    RC::Vector3 pos{};   ///< 吐いた位置（xz）
-    RC::Vector3 vel{};   ///< 広がりきるまでに流れる量（xz、m）
+    Chaso::Vector3 pos{};   ///< 吐いた位置（xz）
+    Chaso::Vector3 vel{};   ///< 広がりきるまでに流れる量（xz、m）
     float r0 = 0.2f;     ///< 吐いた直後の半径（m）
     float r1 = 1.0f;     ///< 広がりきった半径（m）
     float delay = 0.0f;  ///< 吐いてから現れるまでの秒数
@@ -1859,8 +1859,8 @@ private:
   bool inkActive_ = false;
   float inkT_ = 0.0f;
   std::array<InkPuff, 9> inkPuffs_{};
-  std::vector<Transform> inkCore_;  ///< 描画用（毎フレーム詰め直す）
-  std::vector<Transform> inkOuter_;
+  std::vector<Chaso::Transform> inkCore_;  ///< 描画用（毎フレーム詰め直す）
+  std::vector<Chaso::Transform> inkOuter_;
 
   // デバッグ
   int debugRequest_ = 0;     ///< 1: Peek / 2: Cling / 3: Startle

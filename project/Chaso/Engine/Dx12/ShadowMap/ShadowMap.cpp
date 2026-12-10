@@ -2,6 +2,7 @@
 #include "../Dx12Core.h"
 #include <stdexcept>
 
+namespace Chaso {
 ShadowMap::ShadowMap() {}
 
 ShadowMap::~ShadowMap() {
@@ -113,3 +114,5 @@ void ShadowMap::TransitionToSRV(ID3D12GraphicsCommandList* cmd) {
   barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
   cmd->ResourceBarrier(1, &barrier);
 }
+
+} // namespace Chaso

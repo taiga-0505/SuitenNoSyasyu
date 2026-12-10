@@ -2,8 +2,7 @@
 #include "Skydome/Skydome.h"
 #include "Texture/TextureManager/TextureManager.h"
 
-namespace RC {
-
+namespace Chaso {
 SkydomeManager::~SkydomeManager() = default;
 
 void SkydomeManager::Init(ID3D12Device *device, TextureManager *texman) {
@@ -108,4 +107,4 @@ void SkydomeManager::ApplyTexture(int handle, int overrideTexHandle) {
   skydomes_[handle].ptr->SetTexture(texman_->GetSrv(useTex));
 }
 
-} // namespace RC
+} // namespace Chaso

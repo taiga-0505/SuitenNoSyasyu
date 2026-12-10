@@ -4,6 +4,7 @@
 #include "Controller/Controller.h"
 #include <cassert>
 
+namespace Chaso {
 Input* Input::instance_ = nullptr;
 
 Input::Input(HWND hwnd) {
@@ -131,3 +132,5 @@ void Input::GetGameMousePosition(float& outX, float& outY) const {
         }
     }
 }
+
+} // namespace Chaso

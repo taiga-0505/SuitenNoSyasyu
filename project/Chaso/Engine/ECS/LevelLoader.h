@@ -17,18 +17,19 @@
 #include "ECS/LightComponent.h"
 #include "ECS/CameraComponent.h"
 
+namespace Chaso {
 /// @struct PlayerSpawnData
 /// @brief レベルデータの PlayerSpawn（プレイヤーの出現位置）
 struct PlayerSpawnData {
-  RC::Vector3 translation = {0.0f, 0.0f, 0.0f}; ///< 位置
-  RC::Vector3 rotation = {0.0f, 0.0f, 0.0f};    ///< 回転（オイラー角、ラジアン）
+  Chaso::Vector3 translation = {0.0f, 0.0f, 0.0f}; ///< 位置
+  Chaso::Vector3 rotation = {0.0f, 0.0f, 0.0f};    ///< 回転（オイラー角、ラジアン）
 };
 
 /// @struct EnemySpawnData
 /// @brief レベルデータの EnemySpawn（敵の出現位置）
 struct EnemySpawnData {
-  RC::Vector3 translation = {0.0f, 0.0f, 0.0f}; ///< 位置
-  RC::Vector3 rotation = {0.0f, 0.0f, 0.0f};    ///< 回転（オイラー角、ラジアン）
+  Chaso::Vector3 translation = {0.0f, 0.0f, 0.0f}; ///< 位置
+  Chaso::Vector3 rotation = {0.0f, 0.0f, 0.0f};    ///< 回転（オイラー角、ラジアン）
   std::string fileName;                         ///< レベルデータの file_name（無ければ空）
 };
 
@@ -208,7 +209,7 @@ private:
   /// @param outTranslation 位置の書き込み先
   /// @param outRotation    回転（ラジアン）の書き込み先
   void ReadSpawnTransform(const nlohmann::json& object,
-                          RC::Vector3& outTranslation, RC::Vector3& outRotation) {
+                          Chaso::Vector3& outTranslation, Chaso::Vector3& outRotation) {
     if (!object.contains("transform")) return;
     const auto& tr = object["transform"];
     if (tr.contains("translation")) {
@@ -232,7 +233,7 @@ private:
   ///          Blender の回転からライトの向きが復元できる。
   /// @param rotRad オイラー角（ラジアン）
   /// @return 前方ベクトル（単位ベクトル）
-  static RC::Vector3 DirectionFromEuler(const RC::Vector3& rotRad) {
+  static Chaso::Vector3 DirectionFromEuler(const Chaso::Vector3& rotRad) {
     const float cp = std::cos(rotRad.x);
     return {
       std::sin(rotRad.y) * cp,
@@ -245,7 +246,7 @@ private:
   /// @param j        color 配列
   /// @param fallback 配列でない、または要素が 3 未満のときに返す値
   /// @return 読み込んだ色（RGB だけなら a = 1）
-  static RC::Vector4 ReadColor(const nlohmann::json& j, const RC::Vector4& fallback) {
+  static Chaso::Vector4 ReadColor(const nlohmann::json& j, const Chaso::Vector4& fallback) {
     if (!j.is_array() || j.size() < 3) return fallback;
     return {
       j[0].get<float>(), j[1].get<float>(), j[2].get<float>(),
@@ -274,16 +275,16 @@ private:
     ApplyTransform(object, transform);
 
     // 向き：direction が明示されていればそれを使い、無ければ回転から導出する
-    RC::Vector3 direction = DirectionFromEuler(transform.rotation);
+    Chaso::Vector3 direction = DirectionFromEuler(transform.rotation);
     if (object.contains("direction") && object["direction"].size() == 3) {
       direction.x = object["direction"][0].get<float>();
       direction.y = object["direction"][1].get<float>();
       direction.z = object["direction"][2].get<float>();
     }
 
-    const RC::Vector4 color =
+    const Chaso::Vector4 color =
         object.contains("color") ? ReadColor(object["color"], {1.0f, 1.0f, 1.0f, 1.0f})
-                                 : RC::Vector4{1.0f, 1.0f, 1.0f, 1.0f};
+                                 : Chaso::Vector4{1.0f, 1.0f, 1.0f, 1.0f};
     // Blender は energy(W)、エンジンは intensity。桁が違うのでレベル側で調整する前提。
     float intensity = 1.0f;
     if (object.contains("intensity")) intensity = object["intensity"].get<float>();
@@ -455,3 +456,5 @@ private:
     ParseChildren(object, entity->Guid());
   }
 };
+
+} // namespace Chaso

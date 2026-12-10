@@ -7,16 +7,17 @@
 #include <string>
 #include <vector>
 
+namespace Chaso {
 /// @brief オブジェクトの基本変換情報（スケール、回転、並進）
 struct Transform {
-  RC::Vector3 scale;       ///< スケール
-  RC::Vector3 rotation;    ///< 回転角（ラジアン）
-  RC::Vector3 translation; ///< 座標（並進）
+  Chaso::Vector3 scale;       ///< スケール
+  Chaso::Vector3 rotation;    ///< 回転角（ラジアン）
+  Chaso::Vector3 translation; ///< 座標（並進）
 
   /// @brief 移動ベクトルを座標に加算する
   /// @param velocity 加算する移動量
   /// @return 自身の参照
-  Transform &operator+=(const RC::Vector3 &velocity) {
+  Transform &operator+=(const Chaso::Vector3 &velocity) {
     this->translation.x += velocity.x;
     this->translation.y += velocity.y;
     this->translation.z += velocity.z;
@@ -26,13 +27,13 @@ struct Transform {
 
 /// @brief GPU 転送用のカメラデータ構造体
 struct CameraForGPU {
-  RC::Vector3 worldPosition; ///< カメラのワールド座標位置
+  Chaso::Vector3 worldPosition; ///< カメラのワールド座標位置
 };
 
 /// @brief 軸に平行な境界ボックス（AABB）
 struct AABB {
-  RC::Vector3 min = {-1.0f, -1.0f, -1.0f}; ///< 最小座標
-  RC::Vector3 max = {1.0f, 1.0f, 1.0f};    ///< 最大座標
+  Chaso::Vector3 min = {-1.0f, -1.0f, -1.0f}; ///< 最小座標
+  Chaso::Vector3 max = {1.0f, 1.0f, 1.0f};    ///< 最大座標
 };
 
 /// @brief 矩形領域（2D 座標等に使用）
@@ -51,38 +52,38 @@ struct Emitter {
   float frequencyTime; ///< 放出間隔タイマー用経過時間
 
   // 一括制御パラメータ
-  RC::Vector3 globalScale = {1.0f, 1.0f, 1.0f};    ///< パーティクル全体のスケール倍率
-  RC::Vector4 globalColor = {1.0f, 1.0f, 1.0f, 1.0f}; ///< パーティクル全体の色
+  Chaso::Vector3 globalScale = {1.0f, 1.0f, 1.0f};    ///< パーティクル全体のスケール倍率
+  Chaso::Vector4 globalColor = {1.0f, 1.0f, 1.0f, 1.0f}; ///< パーティクル全体の色
   float timeScale = 1.0f;                          ///< パーティクル全体の時間軸倍率
 };
 
 /// @brief 加速度フィールド（空間内の特定領域に加速度を与える）
 struct AccelerationField {
-  RC::Vector3 acceleration; ///< 加速度ベクトル
+  Chaso::Vector3 acceleration; ///< 加速度ベクトル
   AABB area;                ///< 加速度が適用される範囲
 };
 
 /// @brief パーティクルの個別データ
 struct ParticleData {
   Transform transform; ///< パーティクルの位置・回転・スケール
-  RC::Vector3 velocity; ///< 速度ベクトル
-  RC::Vector4 color;    ///< パーティクルの色（RGBA）
+  Chaso::Vector3 velocity; ///< 速度ベクトル
+  Chaso::Vector4 color;    ///< パーティクルの色（RGBA）
   float lifeTime;       ///< 生存時間（秒）
   float currentTime;    ///< 現在の経過時間（秒）
 };
 
 /// @brief 線分データ（デバッグ描画等に使用）
 struct Segment {
-  RC::Vector3 origin = {0.0f, 0.0f, 0.0f}; ///< 始点
-  RC::Vector3 diff = {1.0f, 1.0f, 1.0f};   ///< 終点への差分ベクトル
+  Chaso::Vector3 origin = {0.0f, 0.0f, 0.0f}; ///< 始点
+  Chaso::Vector3 diff = {1.0f, 1.0f, 1.0f};   ///< 終点への差分ベクトル
   uint32_t color = 0x000000FF;            ///< 色（RGBA8）
 };
 
 /// @brief 頂点データ構造体
 struct VertexData {
-  RC::Vector4 position; ///< 頂点座標（x, y, z, w）
-  RC::Vector2 texcoord; ///< テクスチャ座標（u, v）
-  RC::Vector3 normal;   ///< 法線ベクトル
+  Chaso::Vector4 position; ///< 頂点座標（x, y, z, w）
+  Chaso::Vector2 texcoord; ///< テクスチャ座標（u, v）
+  Chaso::Vector3 normal;   ///< 法線ベクトル
   // === スキニング ===
   int32_t boneIndices[4] = {0, 0, 0, 0}; ///< 影響するボーンのインデックス（最大 4）
   float   boneWeights[4] = {0, 0, 0, 0}; ///< 各ボーンのウェイト（合計 1.0）
@@ -97,15 +98,15 @@ struct MaterialData {
 /// @details Euler 回転ではなく Quaternion で回転を保持する。
 ///          アニメーション補間やスケルトンのジョイント管理に使用する。
 struct QuaternionTransform {
-  RC::Vector3 scale;       ///< スケール
-  RC::Quaternion rotate;   ///< 回転（Quaternion）
-  RC::Vector3 translate;   ///< 並進
+  Chaso::Vector3 scale;       ///< スケール
+  Chaso::Quaternion rotate;   ///< 回転（Quaternion）
+  Chaso::Vector3 translate;   ///< 並進
 };
 
 /// @brief モデル内のノード構造体（階層構造管理用）
 struct Node {
   QuaternionTransform transform;     ///< SRT 変換情報（Quaternion 回転）
-  RC::Matrix4x4 localMatrix;         ///< 親ノードからの相対変換行列
+  Chaso::Matrix4x4 localMatrix;         ///< 親ノードからの相対変換行列
   std::string name;                  ///< ノード名
   std::vector<uint32_t> meshIndices; ///< このノードが参照するメッシュのインデックス
   std::vector<Node> children;        ///< 子ノードの配列
@@ -116,8 +117,8 @@ struct Node {
 ///          parent の Index は必ず自身より若い値になるため、配列先頭から順に処理できる。
 struct Joint {
   QuaternionTransform transform;          ///< 親ジョイント基準の SRT
-  RC::Matrix4x4 localMatrix;              ///< transform から作った親基準の変換行列
-  RC::Matrix4x4 skeletonSpaceMatrix;      ///< スケルトン空間での変換行列
+  Chaso::Matrix4x4 localMatrix;              ///< transform から作った親基準の変換行列
+  Chaso::Matrix4x4 skeletonSpaceMatrix;      ///< スケルトン空間での変換行列
   std::string name;                       ///< 名前
   std::vector<int32_t> children;          ///< 子 Joint の Index のリスト。いなければ空
   int32_t index;                          ///< 自身の Index
@@ -143,53 +144,53 @@ struct ModelData {
 
 /// @brief 3D オブジェクト用マテリアル設定（GPU 転送用）
 struct Material {
-  RC::Vector4 color;                    ///< 基本色（RGBA）
+  Chaso::Vector4 color;                    ///< 基本色（RGBA）
   int lightingMode;                     ///< ライティングモード（0: なし、1: Lambert、2: Half Lambert）
   float shininess;                      ///< 光沢度
   float environmentCoefficient = 0.0f;  ///< 環境マップ映り込み係数（0.0〜1.0）
   int useNormalMap = 0;                 ///< 1 なら法線マップを使用
   int useRoughnessMap = 0;              ///< 1 ならラフネスマップを使用
   float padding[3];                     ///< パディング（16byte アラインメント用）
-  RC::Matrix4x4 uvTransform;            ///< UV 座標の変換行列
+  Chaso::Matrix4x4 uvTransform;            ///< UV 座標の変換行列
 };
 
 /// @brief スプライト用マテリアル設定
 struct SpriteMaterial {
-  RC::Vector4 color;         ///< 色（RGBA）
-  RC::Matrix4x4 uvTransform; ///< UV 変換行列
+  Chaso::Vector4 color;         ///< 色（RGBA）
+  Chaso::Matrix4x4 uvTransform; ///< UV 変換行列
 };
 
 /// @brief GPU 転送用の座標変換行列データ（b0 番）
 struct TransformationMatrix {
-  RC::Matrix4x4 WVP;                    ///< World-View-Projection 行列
-  RC::Matrix4x4 World;                  ///< World 行列
-  RC::Matrix4x4 worldInverseTranspose;  ///< World 行列の逆転置（法線変換用）
+  Chaso::Matrix4x4 WVP;                    ///< World-View-Projection 行列
+  Chaso::Matrix4x4 World;                  ///< World 行列
+  Chaso::Matrix4x4 worldInverseTranspose;  ///< World 行列の逆転置（法線変換用）
 };
 
 /// @brief GPU 転送用のパーティクルインスタンシングデータ
 struct ParticleForGPU {
-  RC::Matrix4x4 WVP;   ///< World-View-Projection 行列
-  RC::Matrix4x4 World; ///< World 行列
-  RC::Vector4 color;   ///< 色（RGBA）
+  Chaso::Matrix4x4 WVP;   ///< World-View-Projection 行列
+  Chaso::Matrix4x4 World; ///< World 行列
+  Chaso::Vector4 color;   ///< 色（RGBA）
 };
 
 /// @brief GPU Particle 用の粒子データ（HLSL の Particle 構造体と共通レイアウト）
 /// @details Compute Shader で初期化・更新し、Vertex Shader で参照するデータ。
 ///          DEFAULT ヒープに配置される。
 struct ParticleCS {
-  RC::Vector3 translate;   ///< 位置
+  Chaso::Vector3 translate;   ///< 位置
   float pad0;              ///< パディング（16byte アラインメント）
-  RC::Vector3 scale;       ///< スケール
+  Chaso::Vector3 scale;       ///< スケール
   float lifeTime;          ///< 生存時間（秒）
-  RC::Vector3 velocity;    ///< 速度ベクトル
+  Chaso::Vector3 velocity;    ///< 速度ベクトル
   float currentTime;       ///< 経過時間（秒）
-  RC::Vector4 color;       ///< 色（RGBA）
+  Chaso::Vector4 color;       ///< 色（RGBA）
 };
 
 /// @brief GPU Particle 描画用のビュー定数バッファ（VS b0）
 struct GPUParticlePerView {
-  RC::Matrix4x4 viewProjection;  ///< View-Projection 行列
-  RC::Matrix4x4 billboardMatrix; ///< ビルボード回転行列
+  Chaso::Matrix4x4 viewProjection;  ///< View-Projection 行列
+  Chaso::Matrix4x4 billboardMatrix; ///< ビルボード回転行列
 };
 
 /// @brief エミッタ形状の種類
@@ -218,42 +219,42 @@ struct GPUParticlePerFrame {
   uint32_t emitterShape; ///< エミッタ形状（EmitterShape）
 
   // --- 速度（16 bytes） ---
-  RC::Vector3 baseVelocity;   ///< 基本速度ベクトル
+  Chaso::Vector3 baseVelocity;   ///< 基本速度ベクトル
   float velocityVariance;     ///< 速度のランダム分散
 
   // --- エミッタ形状パラメータ（16 bytes） ---
   float shapeRadius;     ///< Sphere/Cone の半径
   float coneAngle;       ///< Cone の半角（ラジアン）
-  RC::Vector2 shapePad;  ///< パディング（ParticleType::Electric だけ x=殻の丸み, y=殻のマージン として使う）
+  Chaso::Vector2 shapePad;  ///< パディング（ParticleType::Electric だけ x=殻の丸み, y=殻のマージン として使う）
 
   // --- 開始色（16 bytes） ---
-  RC::Vector4 startColor;    ///< パーティクル開始色（RGBA）
+  Chaso::Vector4 startColor;    ///< パーティクル開始色（RGBA）
 
   // --- 終了色（16 bytes） ---
-  RC::Vector4 endColor;      ///< パーティクル終了色（RGBA）
+  Chaso::Vector4 endColor;      ///< パーティクル終了色（RGBA）
 
   // --- エミッタ位置（16 bytes） ---
-  RC::Vector3 emitterPosition; ///< エミッタのワールド座標
+  Chaso::Vector3 emitterPosition; ///< エミッタのワールド座標
   uint32_t emitCount;          ///< 1 フレームの射出数
 
   // --- Box 形状サイズ（16 bytes） ---
-  RC::Vector3 shapeBoxSize;  ///< Box 形状のサイズ（xyz）
+  Chaso::Vector3 shapeBoxSize;  ///< Box 形状のサイズ（xyz）
   float shapeBoxPad;         ///< パディング（ParticleType::Electric だけ殻の Y 軸回転（rad）として使う）
 };
 
 /// @brief 平行光源データ
 struct DirectionalLight {
-  RC::Vector4 color;     ///< 光の色（RGBA）
-  RC::Vector3 direction; ///< 光の方向
+  Chaso::Vector4 color;     ///< 光の色（RGBA）
+  Chaso::Vector3 direction; ///< 光の方向
   float intensity;       ///< 光の強度
-  RC::Vector3 ambientColor; ///< 環境光の色。ライトが当たっていない面にも base * ambientColor * ambientIntensity が足される
+  Chaso::Vector3 ambientColor; ///< 環境光の色。ライトが当たっていない面にも base * ambientColor * ambientIntensity が足される
   float ambientIntensity;   ///< 環境光の強さ（0 でライトの当たった所以外は真っ暗）
 };
 
 /// @brief 点光源データ
 struct PointLight {
-  RC::Vector4 color;    ///< 光の色（RGBA）
-  RC::Vector3 position; ///< 光の座標
+  Chaso::Vector4 color;    ///< 光の色（RGBA）
+  Chaso::Vector3 position; ///< 光の座標
   float intensity;      ///< 光の強度
   float radius;         ///< 影響半径
   float decay;          ///< 減衰率
@@ -263,10 +264,10 @@ struct PointLight {
 
 /// @brief スポットライトデータ
 struct SpotLight {
-  RC::Vector4 color;     ///< 光の色（RGBA）
-  RC::Vector3 position;  ///< 光の座標
+  Chaso::Vector4 color;     ///< 光の色（RGBA）
+  Chaso::Vector3 position;  ///< 光の座標
   float intensity;       ///< 光の強度
-  RC::Vector3 direction; ///< 光の方向
+  Chaso::Vector3 direction; ///< 光の方向
   float distance;        ///< 影響距離
   float decay;           ///< 減衰率
   float cosAngle;        ///< スポットライトの照射角のコサイン
@@ -276,14 +277,14 @@ struct SpotLight {
 
 /// @brief 面光源（Area Light）データ
 struct AreaLight {
-  RC::Vector4 color;    ///< 光の色（RGBA）
-  RC::Vector3 position; ///< 中心座標
+  Chaso::Vector4 color;    ///< 光の色（RGBA）
+  Chaso::Vector3 position; ///< 中心座標
   float intensity;      ///< 光の強度
 
-  RC::Vector3 right; ///< 面の右方向ベクトル
+  Chaso::Vector3 right; ///< 面の右方向ベクトル
   float halfWidth;   ///< 幅の半分
 
-  RC::Vector3 up;   ///< 面の上方向ベクトル
+  Chaso::Vector3 up;   ///< 面の上方向ベクトル
   float halfHeight; ///< 高さの半分
 
   float range;       ///< 影響距離
@@ -328,12 +329,12 @@ static_assert(sizeof(AreaLightsCB) <= 65536, "AreaLightsCB exceeds the 64KB cons
 
 /// @brief シャドウマップ用のパラメータ（b6 番）
 struct ShadowParams {
-  RC::Matrix4x4 lightViewProjection; ///< 光源からの ViewProjection 行列
-  RC::Vector3 lightDirection;        ///< 光源の方向
+  Chaso::Matrix4x4 lightViewProjection; ///< 光源からの ViewProjection 行列
+  Chaso::Vector3 lightDirection;        ///< 光源の方向
   float bias;                        ///< シャドウバイアス（自己影回避用）
-  RC::Vector4 color;                 ///< 影の色（RGB: 色、A: 濃さ）
+  Chaso::Vector4 color;                 ///< 影の色（RGB: 色、A: 濃さ）
   uint32_t shadowMapEnabled;         ///< シャドウマップが有効か（0: 無効、1: 有効）
-  RC::Vector2 shadowMapTexelSize = {1.0f / 2048.0f, 1.0f / 2048.0f}; ///< 1 テクセルの UV サイズ（RenderContext が実サイズで上書きする）
+  Chaso::Vector2 shadowMapTexelSize = {1.0f / 2048.0f, 1.0f / 2048.0f}; ///< 1 テクセルの UV サイズ（RenderContext が実サイズで上書きする）
   float pcfRadius = 1.0f;            ///< PCF のタップ間隔（テクセル単位。0 以下で 1 タップ＝PCF 無効）
 };
 
@@ -356,12 +357,12 @@ static_assert(kSpotShadowTilesX * kSpotShadowTilesY >= kMaxSpotShadows,
 ///          遮蔽物（壁）が垂直であることを利用して水平方向の遮蔽もこの 1 枚で判定する
 ///          （シェーダの SampleOmniShadowDown を参照）。
 struct SpotShadowEntry {
-  RC::Matrix4x4 lightViewProjection; ///< ライト視点の ViewProjection 行列
+  Chaso::Matrix4x4 lightViewProjection; ///< ライト視点の ViewProjection 行列
   float nearZ = 0.1f;                ///< ライト視点の near（線形深度への復元用）
   float farZ = 1.0f;                 ///< ライト視点の far（= ライトの到達距離）
   float tanHalfFov = 1.0f;           ///< 照射半角の tan（距離に応じたテクセルのワールドサイズ算出用）
   float padding = 0.0f;              ///< パディング
-  RC::Vector3 lightPosition;         ///< ライトのワールド座標（真下向きモードのサンプル位置補正に使う）
+  Chaso::Vector3 lightPosition;         ///< ライトのワールド座標（真下向きモードのサンプル位置補正に使う）
   float padding2 = 0.0f;             ///< パディング
 };
 
@@ -373,7 +374,7 @@ struct SpotShadowCB {
   uint32_t tilesX = kSpotShadowTilesX; ///< アトラスの横タイル数
   uint32_t tilesY = kSpotShadowTilesY; ///< アトラスの縦タイル数
   float tileSizePx = float(kSpotShadowTileSize); ///< タイル 1 枚の解像度（px）。RenderContext が実サイズで上書きする
-  RC::Vector2 atlasTexelSize = {1.0f / 2048.0f, 1.0f / 2048.0f}; ///< アトラス 1 テクセルの UV サイズ。RenderContext が実サイズで上書きする
+  Chaso::Vector2 atlasTexelSize = {1.0f / 2048.0f, 1.0f / 2048.0f}; ///< アトラス 1 テクセルの UV サイズ。RenderContext が実サイズで上書きする
   float bias = 0.03f;                  ///< 定数バイアス（ワールド単位の線形距離）。シャドウアクネ対策
   float slopeBias = 1.5f;              ///< 斜面バイアス（テクセルのワールドサイズ × tanθ に掛ける係数）
   float pcfRadius = 1.0f;              ///< PCF のタップ間隔（テクセル単位。0 以下で 1 タップ）
@@ -381,7 +382,7 @@ struct SpotShadowCB {
 };
 
 /// @brief ライティングの計算方式
-enum LightingMode {
+enum class LightingMode {
   None = 0,        ///< ライティングなし
   Lambert = 1,     ///< ランバート反射
   HalfLambert = 2, ///< ハーフランバート反射
@@ -398,7 +399,7 @@ enum class ViewShadingMode {
 };
 
 /// @brief 2D 図形の描画塗りつぶしモード
-enum kFillMode {
+enum FillMode {
   kFill = 0, ///< 塗りつぶしあり
   kWire = 1, ///< 枠線のみ（塗りつぶしなし）
 };
@@ -412,7 +413,9 @@ enum class TextAlign {
 
 /// @brief 文字列描画の頂点（Font パイプライン用）
 struct FontVertex {
-  RC::Vector4 position; ///< スクリーン座標（ピクセル、z=0, w=1）
-  RC::Vector2 texcoord; ///< アトラス UV
-  RC::Vector4 color;    ///< 頂点カラー（RGBA）
+  Chaso::Vector4 position; ///< スクリーン座標（ピクセル、z=0, w=1）
+  Chaso::Vector2 texcoord; ///< アトラス UV
+  Chaso::Vector4 color;    ///< 頂点カラー（RGBA）
 };
+
+} // namespace Chaso

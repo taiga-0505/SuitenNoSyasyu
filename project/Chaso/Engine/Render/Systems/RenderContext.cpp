@@ -15,8 +15,7 @@
 #include <cassert>
 #include <format>
 
-namespace RC {
-
+namespace Chaso {
 // 前方宣言の型を unique_ptr で持つため、コンストラクタ／デストラクタはここでだけ定義する
 RenderContext::RenderContext() = default;
 RenderContext::~RenderContext() = default;
@@ -1064,7 +1063,7 @@ void RenderContext::PushPrimitive3DCommand(bool depth, uint32_t start,
 
   if (!commandQueue3D_.empty()) {
     auto &last = commandQueue3D_.back();
-    if (last.type == RenderCommand3D::Primitive && last.primDepth == depth &&
+    if (last.type == RenderCommand3D::Type::Primitive && last.primDepth == depth &&
         last.sortKey == sortKey) {
       last.primCount += count;
       return;
@@ -1072,7 +1071,7 @@ void RenderContext::PushPrimitive3DCommand(bool depth, uint32_t start,
   }
 
   RenderCommand3D cmd;
-  cmd.type = RenderCommand3D::Primitive;
+  cmd.type = RenderCommand3D::Type::Primitive;
   cmd.sortKey = sortKey;
   cmd.primDepth = depth;
   cmd.primStart = start;
@@ -1152,7 +1151,7 @@ void RenderContext::Execute3DCommands() {
       uint32_t depth24 = static_cast<uint32_t>(cmd.sortKey & 0x00FFFFFF);
       std::string layerStr = (layer == 0) ? "Opaque" : (layer == 1) ? "Translucent" : (layer == 2) ? "Glass" : (layer == 3) ? "Overlay" : "Unknown";
 
-      if (cmd.type == RenderCommand3D::Primitive) {
+      if (cmd.type == RenderCommand3D::Type::Primitive) {
         Log::Print(std::format("  [{}] Primitive (Depth:{}) - Layer: {}({}), Depth24: {}, PSO: {:04X}, Tex: {:04X}",
             i, cmd.primDepth, layer, layerStr, depth24, psoHash, texHash));
       } else {
@@ -1203,19 +1202,19 @@ void RenderContext::Execute3DCommands() {
   // 2) キューに積まれたコマンドを順に実行
   for (auto &cmd : commandQueue3D_) {
     // シャドウ／マスクパス中はプリミティブ描画（デバッグ線など）をスキップし、メインパスへ持ち越す
-    if (cmd.type == RenderCommand3D::Primitive && geometryOnlyPass) {
+    if (cmd.type == RenderCommand3D::Type::Primitive && geometryOnlyPass) {
       deferredCommands3D_.push_back(std::move(cmd));
       continue;
     }
 
     // 履歴に追加
-    if (cmd.type == RenderCommand3D::Primitive) {
+    if (cmd.type == RenderCommand3D::Type::Primitive) {
       AddCommandHistory("Primitive3D", -1, cmd.sortKey);
     } else {
       AddCommandHistory(cmd.debugName ? cmd.debugName : "Unknown", cmd.debugIndex, cmd.sortKey);
     }
 
-    if (cmd.type == RenderCommand3D::Primitive) {
+    if (cmd.type == RenderCommand3D::Type::Primitive) {
       if (prim3D_) {
         const std::string_view psoName = cmd.primDepth ? "primitive3d" : "primitive3d_nodepth";
         if (BindPipeline(psoName)) {
@@ -1278,4 +1277,4 @@ void RenderContext::WaitAllLoads() {
   }
 }
 
-} // namespace RC
+} // namespace Chaso

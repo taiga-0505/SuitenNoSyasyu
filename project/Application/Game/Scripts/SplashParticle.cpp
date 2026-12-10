@@ -26,7 +26,7 @@
 ///            3. 初回だけ初期スケール（縮小の基準）を記録し、OnCaptureStart を呼ぶ
 ///            4. 寿命を進め、切れたらプールへ返す
 ///            5. OnUpdateParticle で種類ごとの動きをする
-class PooledParticleScript : public ScriptableEntity {
+class PooledParticleScript : public Chaso::ScriptableEntity {
 protected:
     /// @brief 経過時間を 0 に戻し、種類ごとの初期化（OnSpawn）を行う
     void OnCreate() final {
@@ -37,7 +37,7 @@ protected:
     /// @brief 再利用の検出・寿命の管理・種類ごとの更新を決まった順で行う
     /// @param deltaTime 前フレームからの経過時間（秒）
     void OnUpdate(float deltaTime) final {
-        Entity* self = GetEntity();
+        Chaso::Entity* self = GetEntity();
         // プールから再利用された場合は初期化し直す
         if (self && self->GetTagInt("reused", 0) == 1) {
             OnCreate();
@@ -48,7 +48,7 @@ protected:
 
         if (markedForDestroy_) return;
 
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (!tr) return;
 
         // 初回に初期スケールを記録（縮小の基準にする）
@@ -74,19 +74,19 @@ protected:
 
     /// @brief 初回の更新で、初期スケールの記録と同時に呼ばれる（既定は何もしない）
     /// @param tr 粒の Transform
-    virtual void OnCaptureStart(const TransformComponent& tr) { (void)tr; }
+    virtual void OnCaptureStart(const Chaso::TransformComponent& tr) { (void)tr; }
 
     /// @brief 寿命内の 1 フレームぶんの動き（移動・縮小・フェード）
     /// @param tr 粒の Transform
     /// @param deltaTime 前フレームからの経過時間（秒）
-    virtual void OnUpdateParticle(TransformComponent& tr, float deltaTime) = 0;
+    virtual void OnUpdateParticle(Chaso::TransformComponent& tr, float deltaTime) = 0;
 
     /// @brief 消滅処理（破棄せず非アクティブ化してプールに戻す）
     void ReturnToPool() {
         if (markedForDestroy_) return;
         markedForDestroy_ = true;
 
-        Entity* self = GetEntity();
+        Chaso::Entity* self = GetEntity();
         if (self) {
             self->SetActive(false);
         }
@@ -112,7 +112,7 @@ protected:
     /// @return 衝撃係数（タグが無ければ 1.0、エンティティが無ければ 1.0）
     float ReadImpactFactor() const {
         float impactFactor = 1.0f;
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             int scaleTag = self->GetTagInt("impact_factor", 100);
             impactFactor = static_cast<float>(scaleTag) / 100.0f;
         }
@@ -151,7 +151,7 @@ protected:
     /// @brief 重力付きで移動させ、時間経過で縮小・フェードし、水中に沈んだら消す
     /// @param tr 粒の Transform
     /// @param deltaTime 前フレームからの経過時間（秒）
-    void OnUpdateParticle(TransformComponent& tr, float deltaTime) override {
+    void OnUpdateParticle(Chaso::TransformComponent& tr, float deltaTime) override {
         // 重力
         velY_ -= 12.0f * deltaTime;
 
@@ -173,9 +173,9 @@ protected:
         tr.scale = { scale, scale, scale };
 
         // 経過割合に応じてアルファを下げる
-        auto* pm = GetComponent<PrimitiveMeshComponent>();
+        auto* pm = GetComponent<Chaso::PrimitiveMeshComponent>();
         if (pm && pm->meshHandle >= 0) {
-            if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+            if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
                 mat->color.w = (1.0f - t) * 0.85f;
             }
         }
@@ -207,7 +207,7 @@ protected:
     /// @brief 重力付きで移動させ、水面でバウンドさせながら縮小・フェードする
     /// @param tr 粒の Transform
     /// @param deltaTime 前フレームからの経過時間（秒）
-    void OnUpdateParticle(TransformComponent& tr, float deltaTime) override {
+    void OnUpdateParticle(Chaso::TransformComponent& tr, float deltaTime) override {
         // 重力と移動
         velY_ -= 15.0f * deltaTime;
         tr.position.x += velX_ * deltaTime;
@@ -229,12 +229,12 @@ protected:
         tr.scale = { currentScale, currentScale, currentScale };
 
         // メッシュのアルファを下げ、メッシュ側のトランスフォームも Transform に同期する
-        auto* pm = GetComponent<PrimitiveMeshComponent>();
+        auto* pm = GetComponent<Chaso::PrimitiveMeshComponent>();
         if (pm && pm->meshHandle >= 0) {
-            if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+            if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
                 mat->color.w = (1.0f - t) * 0.9f;
             }
-            if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
+            if (auto* pmTr = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
                 pmTr->scale = tr.scale;
                 pmTr->translation = tr.position;
             }
@@ -265,12 +265,12 @@ protected:
 
     /// @brief 初回に根元の高さを記録する（基準の幅は基底クラスが記録する）
     /// @param tr 粒の Transform
-    void OnCaptureStart(const TransformComponent& tr) override { startY_ = tr.position.y; }
+    void OnCaptureStart(const Chaso::TransformComponent& tr) override { startY_ = tr.position.y; }
 
     /// @brief 水柱を伸ばしつつ幅を変化させ、終盤でフェード・UV スクロールする
     /// @param tr 粒の Transform
     /// @param deltaTime 前フレームからの経過時間（秒）
-    void OnUpdateParticle(TransformComponent& tr, float deltaTime) override {
+    void OnUpdateParticle(Chaso::TransformComponent& tr, float deltaTime) override {
         float t = Progress();
 
         // 高さは ease-out（1-(1-t)^4）で、最初に一気に伸びてから最大高さに近づく
@@ -286,9 +286,9 @@ protected:
         // 円柱メッシュは中心が原点なので、高さの半分だけ上げると底面が startY_ に留まる
         tr.position.y = startY_ + currentHeight * 0.5f;
 
-        auto* pm = GetComponent<PrimitiveMeshComponent>();
+        auto* pm = GetComponent<Chaso::PrimitiveMeshComponent>();
         if (pm && pm->meshHandle >= 0) {
-            if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+            if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
                 // 経過 70% 以降で線形にフェードアウト
                 float alpha = 1.0f;
                 if (t > 0.7f) {
@@ -300,7 +300,7 @@ protected:
                 mat->uvTransform.m[3][1] -= deltaTime * 3.0f;
             }
             // メッシュ側のトランスフォームを Transform に同期
-            if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
+            if (auto* pmTr = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
                 pmTr->scale = tr.scale;
                 pmTr->translation = tr.position;
                 pmTr->rotation = tr.rotation;
@@ -333,7 +333,7 @@ protected:
     /// @brief 横に揺れながら上昇させ、終盤で縮めて弾ける表現をする
     /// @param tr 粒の Transform
     /// @param deltaTime 前フレームからの経過時間（秒）
-    void OnUpdateParticle(TransformComponent& tr, float deltaTime) override {
+    void OnUpdateParticle(Chaso::TransformComponent& tr, float deltaTime) override {
         // 水平方向の揺らぎ（sin で振動する係数を、速度と直交する向きに掛けて加える）
         float wobble = std::sin(Elapsed() * 10.0f) * 0.5f;
 
@@ -350,14 +350,14 @@ protected:
         if (scale < 0.01f) scale = 0.01f;
         tr.scale = { scale, scale, scale };
 
-        auto* pm = GetComponent<PrimitiveMeshComponent>();
+        auto* pm = GetComponent<Chaso::PrimitiveMeshComponent>();
         if (pm && pm->meshHandle >= 0) {
-            if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+            if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
                 // 泡は白っぽく、透明度を高めにする
                 mat->color = { 0.8f, 0.9f, 1.0f, (1.0f - t) * 0.6f };
             }
             // メッシュ側のトランスフォームを Transform に同期
-            if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
+            if (auto* pmTr = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
                 pmTr->scale = tr.scale;
                 pmTr->translation = tr.position;
             }
@@ -375,19 +375,19 @@ REGISTER_SCRIPT(BubbleParticle)
 /// @brief GPU パーティクルで泡を一度だけバースト放出し、一定時間後に自身を破棄するエミッタースクリプト
 /// @details 1 粒ずつのパーティクルとは違い、プールへ返さずに破棄する・粒を自分で動かさない、
 ///          という点で PooledParticleScript とは is-a が成り立たないので、別の流れのまま残している。
-class GPUBubbleEmitter : public ScriptableEntity {
+class GPUBubbleEmitter : public Chaso::ScriptableEntity {
 protected:
     /// @brief GPUParticleComponent のパーティクルシステムを泡用の設定（球形エミッタ・浮上・白→透明）にする
     void OnCreate() override {
         elapsed_ = 0.0f;
         lifetime_ = 2.0f; // 2秒間エミッターとして存在
 
-        if (Entity* self = GetEntity()) {
-            if (auto* gpu = self->GetComponent<GPUParticleComponent>()) {
+        if (Chaso::Entity* self = GetEntity()) {
+            if (auto* gpu = self->GetComponent<Chaso::GPUParticleComponent>()) {
                 if (gpu->particleSystem) {
                     gpu->particleSystem->SetMaxParticles(1024);
-                    gpu->particleSystem->SetParticleType(ParticleType::Explosion);
-                    gpu->particleSystem->SetBlendMode(kBlendModeNormal);
+                    gpu->particleSystem->SetParticleType(Chaso::ParticleType::Explosion);
+                    gpu->particleSystem->SetBlendMode(Chaso::kBlendModeNormal);
                     gpu->particleSystem->minScale_ = 0.5f;
                     gpu->particleSystem->maxScale_ = 1.5f;
                     // 色付きの泡など、基本は白
@@ -399,7 +399,7 @@ protected:
                     gpu->particleSystem->gravity_ = -3.0f; // 上に向かって浮上
                     gpu->particleSystem->baseVelocity_ = {0.0f, 2.0f, 0.0f};
                     gpu->particleSystem->velocityVariance_ = 0.5f;
-                    gpu->particleSystem->emitterShape_ = EmitterShape::Sphere;
+                    gpu->particleSystem->emitterShape_ = Chaso::EmitterShape::Sphere;
                     gpu->particleSystem->shapeRadius_ = 1.0f;
                 }
             }
@@ -415,8 +415,8 @@ protected:
 
         // 生成後すぐに emitCount を 0 にして放出を止める（バースト放出のシミュレート）
         if (elapsed_ > 0.1f) {
-            if (Entity* self = GetEntity()) {
-                if (auto* gpu = self->GetComponent<GPUParticleComponent>()) {
+            if (Chaso::Entity* self = GetEntity()) {
+                if (auto* gpu = self->GetComponent<Chaso::GPUParticleComponent>()) {
                     if (gpu->particleSystem) {
                         gpu->particleSystem->SetEmitCount(0);
                     }
@@ -427,7 +427,7 @@ protected:
         // 放出済みの粒が消えきる頃（寿命）にエンティティごと破棄する（他の粒と違いプールしない）
         if (elapsed_ >= lifetime_) {
             markedForDestroy_ = true;
-            if (Entity* self = GetEntity()) {
+            if (Chaso::Entity* self = GetEntity()) {
                 self->Destroy();
             }
         }

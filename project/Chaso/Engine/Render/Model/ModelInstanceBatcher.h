@@ -9,18 +9,18 @@
 //   3) インスタンス描画（1 バッチ = DrawItem 数ぶんの DrawIndexedInstanced）
 // に変換する。
 //
-// 以前の RC::DrawModel は 1 オブジェクトごとに std::function のコマンドを積み、
+// 以前の Chaso::DrawModel は 1 オブジェクトごとに std::function のコマンドを積み、
 // 定数バッファを 256byte 確保して DrawIndexedInstanced(..., 1, ...) を 1 回呼んでいた。
 // 影パスは最大 34 回あるので、1 万個なら最悪 34 万ドローになっていた。
 // これを「バッチ数 × DrawItem 数」まで減らす。
 //
 // 流れ:
-//   RC::DrawModelInstanced(handle, tex) ─┐  Submit（要求を溜めるだけ）
-//   RC::DrawModelProxies()              ─┤  RequestProxies（VirtualEntity を描く印）
+//   Chaso::DrawModelInstanced(handle, tex) ─┐  Submit（要求を溜めるだけ）
+//   Chaso::DrawModelProxies()              ─┤  RequestProxies（VirtualEntity を描く印）
 //                                         ▼
 //   RenderContext::Execute3DCommands の先頭で Flush（そのパスの行列でカリング → まとめ → コマンド化）
 //
-// 制約（当てはまらない物は RC::DrawModelInstanced が自動で従来の DrawModel に回す）:
+// 制約（当てはまらない物は Chaso::DrawModelInstanced が自動で従来の DrawModel に回す）:
 //   - 不透明のみ（マテリアル色 α < 1、ブレンドモード指定中は従来経路）
 //   - スキニングモデルは対象外
 //   - プロキシ（VirtualEntity）は不透明・非スキニングのテンプレートだけ描く
@@ -28,16 +28,16 @@
 
 #include "Math/BoundingBox.h"
 #include "Math/MathTypes.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <cstdint>
 #include <functional>
 #include <unordered_map>
 #include <vector>
 
+namespace Chaso {
 class ModelObject;
 class ModelMesh;
 
-namespace RC {
 
 class RenderContext;
 class ModelProxyPool;
@@ -64,7 +64,7 @@ public:
   /// @param m           描くモデル（DrawModelInstanced が条件を確認済み）
   /// @param modelHandle デバッグ表示用のハンドル
   /// @param texHandle   テクスチャ上書き（-1 = mtl のテクスチャ）
-  void Submit(::ModelObject *m, int modelHandle, int texHandle);
+  void Submit(::Chaso::ModelObject *m, int modelHandle, int texHandle);
 
   /// @brief このパスで ModelProxyPool（VirtualEntity）を描く
   void RequestProxies() { proxiesRequested_ = true; }
@@ -95,7 +95,7 @@ private:
   /// @details ワールド行列と色は「呼んだ時点」の値を控える（DrawModel がラムダに world を
   ///          キャプチャしていたのと同じ）。同じハンドルを位置を変えて何度も描いても正しく描ける。
   struct Submission {
-    ::ModelObject *model = nullptr; ///< 描くモデル
+    ::Chaso::ModelObject *model = nullptr; ///< 描くモデル
     int modelHandle = -1;           ///< デバッグ表示用のハンドル
     int texHandle = -1;             ///< テクスチャ上書き（-1 = mtl のテクスチャ）
     Matrix4x4 world{};             ///< 呼んだ時点のワールド行列
@@ -106,7 +106,7 @@ private:
   /// @struct BatchKey
   /// @brief まとめ判定のキー（全フィールド一致で同じバッチ）
   struct BatchKey {
-    const ::ModelMesh *mesh = nullptr; ///< 共有メッシュ
+    const ::Chaso::ModelMesh *mesh = nullptr; ///< 共有メッシュ
     uint64_t texture = 0;              ///< テクスチャ上書き SRV（0 = mtl）
     uint64_t normalMap = 0;            ///< 法線マップ SRV
     uint64_t roughnessMap = 0;         ///< ラフネスマップ SRV
@@ -142,7 +142,7 @@ private:
   /// @struct Batch
   /// @brief 1 バッチ
   struct Batch {
-    ::ModelObject *leader = nullptr; ///< テクスチャ・メッシュ・ライトを借りる代表
+    ::Chaso::ModelObject *leader = nullptr; ///< テクスチャ・メッシュ・ライトを借りる代表
     int leaderHandle = -1;           ///< デバッグ表示用
     uint64_t textureOverride = 0;    ///< 描画直前に leader へ設定し直すテクスチャ上書き（0 = mtl）
     Material material{};             ///< このバッチ用のマテリアル（color は白）
@@ -154,7 +154,7 @@ private:
   /// @param m           対象のモデル（ライティングモード・shininess を書き換えることがある）
   /// @param outMaterial バッチ用に解決したマテリアルの書き込み先（color は白）
   /// @return まとめ判定のキー
-  BatchKey MakeKey_(RenderContext &ctx, ::ModelObject &m, Material &outMaterial) const;
+  BatchKey MakeKey_(RenderContext &ctx, ::Chaso::ModelObject &m, Material &outMaterial) const;
 
   /// @brief キーに対応するバッチを取得する（無ければ作る）
   /// @param key          まとめ判定のキー
@@ -162,7 +162,7 @@ private:
   /// @param leaderHandle 新しく作る場合の代表モデルのハンドル（デバッグ表示用）
   /// @param material     新しく作る場合のマテリアル
   /// @return 対応するバッチ
-  Batch &FindOrAddBatch_(const BatchKey &key, ::ModelObject *leader, int leaderHandle,
+  Batch &FindOrAddBatch_(const BatchKey &key, ::Chaso::ModelObject *leader, int leaderHandle,
                          const Material &material);
 
   /// @brief 1 バッチ分のインスタンスデータを書き、描画コマンドを積む
@@ -190,4 +190,4 @@ private:
   Stats lastStats_{}; ///< 前フレームの統計（確定済み）
 };
 
-} // namespace RC
+} // namespace Chaso

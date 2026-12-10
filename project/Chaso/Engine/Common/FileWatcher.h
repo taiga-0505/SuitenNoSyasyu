@@ -27,7 +27,6 @@
 #include <vector>
 
 namespace Chaso {
-
 /// @class FileWatcher
 /// @brief 更新日時を見比べてファイルの書き換えを知らせる
 class FileWatcher {

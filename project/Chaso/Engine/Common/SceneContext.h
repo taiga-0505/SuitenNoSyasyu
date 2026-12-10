@@ -11,13 +11,14 @@
 #include <functional>
 #include <string>
 
+namespace Chaso {
 class Dx12Core;
 class Input;
 class ImGuiManager;
 class PipelineManager;
 class PostProcess;
 struct AppConfig;
-namespace RC { class CameraController; }
+ class CameraController; 
 
 /// @enum PlayState
 /// @brief ゲームの再生状態を表す列挙型
@@ -74,7 +75,7 @@ struct SceneContext {
   ImGuiManager *imgui = nullptr;         ///< ImGui 管理
   PipelineManager *pipelineManager = nullptr; ///< パイプライン管理
   PostProcess *postProcess = nullptr;     ///< ポストプロセス管理
-  RC::CameraController *camera = nullptr; ///< エディタカメラ（SceneManager が所有）
+  Chaso::CameraController *camera = nullptr; ///< エディタカメラ（SceneManager が所有）
   float deltaTime = 1.0f / 60.0f;        ///< 前フレームからの経過時間（秒）
 
   /// @brief シーン遷移を要求するコールバック（SceneManager::Init で結線される）
@@ -112,14 +113,16 @@ struct SceneContext {
 
   /// @brief 再生中かどうか判定する（エディタの再生状態。ゲーム内ポーズは見ない）
   /// @return playState が Playing なら true
-  bool isPlaying() const {
+  bool IsPlaying() const {
     return playState == PlayState::Playing;
   }
 
   /// @brief ゲームの時間が進んでいるか（再生中 かつ ゲーム内ポーズでない）
   /// @details 敵・弾・レール・アニメーションなど「ゲームの進行」はこちらで判定する。
   /// @return 再生中かつ gamePaused が false なら true
-  bool isSimulating() const {
-    return isPlaying() && !gamePaused;
+  bool IsSimulating() const {
+    return IsPlaying() && !gamePaused;
   }
 };
+
+} // namespace Chaso

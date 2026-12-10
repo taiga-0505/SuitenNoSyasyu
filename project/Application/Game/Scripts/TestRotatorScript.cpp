@@ -4,7 +4,7 @@
 #include <iostream>
 
 /// @brief サンプル用: 毎フレーム回転するスクリプト
-class TestRotatorScript : public ScriptableEntity {
+class TestRotatorScript : public Chaso::ScriptableEntity {
 protected:
     /// @brief アタッチされたことをコンソールへ出力する
     void OnCreate() override {
@@ -14,7 +14,7 @@ protected:
     /// @brief Y 軸まわりに毎秒約 1 ラジアン回転させる
     /// @param deltaTime 前フレームからの経過時間（秒）
     void OnUpdate(float deltaTime) override {
-        if (auto* tr = GetComponent<TransformComponent>()) {
+        if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
             tr->rotation.y += 1.0f * deltaTime;
         }
     }

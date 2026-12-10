@@ -8,6 +8,7 @@
 #include <format>
 #include <fstream>
 
+namespace Chaso {
 void PipelineManager::Init(ID3D12Device *device, DXGI_FORMAT rtvFmt,
                            DXGI_FORMAT dsvFmt, DXGI_FORMAT outputFmt) {
   // ====================
@@ -53,7 +54,7 @@ GraphicsPipeline *PipelineManager::Create(const std::string &key,
   assert(!desc.psPath.empty());
 
   // キャッシュヒットチェック
-  const std::string cacheKey = makePsoCacheKey_(key, desc);
+  const std::string cacheKey = MakePsoCacheKey_(key, desc);
   D3D12_CACHED_PIPELINE_STATE cachedPSO = {};
   if (auto it = psoCache_.find(cacheKey); it != psoCache_.end()) {
     // ファイルの更新日時を確認
@@ -135,7 +136,7 @@ GraphicsPipeline *PipelineManager::Create(const std::string &key,
                            key, logger.ConvertString(desc.psPath), ps.Log()));
   }
 
-  return createFromBlobs_(key, desc, vs.Blob(), ps.Blob(), cachedPSO);
+  return CreateFromBlobs_(key, desc, vs.Blob(), ps.Blob(), cachedPSO);
 }
 
 
@@ -291,7 +292,7 @@ bool PipelineManager::RebuildCompute(const std::string &key) {
   return true;
 }
 
-std::wstring PipelineManager::normalizePathForCompare_(const std::filesystem::path &p) {
+std::wstring PipelineManager::NormalizePathForCompare_(const std::filesystem::path &p) {
   std::wstring s = p.lexically_normal().generic_wstring();
   while (s.rfind(L"./", 0) == 0) s.erase(0, 2);
   for (auto &c : s) c = static_cast<wchar_t>(std::towlower(c));
@@ -299,7 +300,7 @@ std::wstring PipelineManager::normalizePathForCompare_(const std::filesystem::pa
 }
 
 size_t PipelineManager::ReloadShaderFile(const std::filesystem::path &changedFile) {
-  const std::wstring changed = normalizePathForCompare_(changedFile);
+  const std::wstring changed = NormalizePathForCompare_(changedFile);
   std::wstring ext = changedFile.extension().wstring();
   for (auto &c : ext) c = static_cast<wchar_t>(std::towlower(c));
   const bool isHeader = (ext == L".hlsli");
@@ -307,14 +308,14 @@ size_t PipelineManager::ReloadShaderFile(const std::filesystem::path &changedFil
   size_t tried = 0;
   size_t ok = 0;
   for (auto &[key, entry] : pipelines_) {
-    if (isHeader || normalizePathForCompare_(entry.desc.vsPath) == changed ||
-        normalizePathForCompare_(entry.desc.psPath) == changed) {
+    if (isHeader || NormalizePathForCompare_(entry.desc.vsPath) == changed ||
+        NormalizePathForCompare_(entry.desc.psPath) == changed) {
       ++tried;
       if (Rebuild(key)) ++ok;
     }
   }
   for (auto &[key, entry] : computePipelines_) {
-    if (isHeader || normalizePathForCompare_(entry.csPath) == changed) {
+    if (isHeader || NormalizePathForCompare_(entry.csPath) == changed) {
       ++tried;
       if (RebuildCompute(key)) ++ok;
     }
@@ -336,7 +337,7 @@ void PipelineManager::RebuildAll() {
   }
 }
 
-GraphicsPipeline *PipelineManager::createFromBlobs_(
+GraphicsPipeline *PipelineManager::CreateFromBlobs_(
     const std::string &key, const PipelineDesc &desc, IDxcBlob *vs,
     IDxcBlob *ps, const D3D12_CACHED_PIPELINE_STATE &cachedPSO) {
   // ====================
@@ -363,7 +364,7 @@ GraphicsPipeline *PipelineManager::createFromBlobs_(
   // キャッシュの更新（新規作成時、またはキャッシュなしで作成した場合）
   if (cachedPSO.pCachedBlob == nullptr && vs != nullptr && ps != nullptr) {
     if (auto blob = e.pipeline->GetSerializedBlob()) {
-      const std::string cacheKey = makePsoCacheKey_(key, desc);
+      const std::string cacheKey = MakePsoCacheKey_(key, desc);
       auto &cache = psoCache_[cacheKey];
 
       // PSO データ
@@ -491,7 +492,7 @@ void PipelineManager::SaveCache(const std::string &filePath) {
   Log::Print("[PipelineManager] PSOキャッシュ保存完了");
 }
 
-std::string PipelineManager::makePsoCacheKey_(const std::string &key,
+std::string PipelineManager::MakePsoCacheKey_(const std::string &key,
                                               const PipelineDesc &desc) const {
   // 本来は desc の全メンバをハッシュ化すべきだが、
   // 今回は簡易的に「パイプライン名 + 出力フォーマット」をキーとする。
@@ -552,7 +553,7 @@ PipelineManager::MakeInputLayout(InputLayoutType type) {
     };
 
   case InputLayoutType::Font:
-    // struct FontVertex (struct.h) と一致させる
+    // struct FontVertex (EngineTypes.h) と一致させる
     return {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
          D3D12_APPEND_ALIGNED_ELEMENT,
@@ -1657,117 +1658,30 @@ void PipelineManager::RegisterDefaultPipelines() {
                 L"Resources/Shader/Compute/UpdateElectric.CS.hlsl",
                 RootSignatureType::UpdateParticleCS);
 
-  // gpu_particle: GPU Particle 描画用（ブレンドモード別）
+  // GPU Particle 描画用（ブレンドモード別）。VS は共通で、PS だけ見た目ごとに差し替える。
+  // それぞれ「通常版（深度テスト ON：モデルの裏に回った粒は隠れる）」と
+  // 「_nodepth 版（深度テスト OFF：エディタのプレビュー用）」を作る
   {
+    /// @brief GPU Particle の PSO の種類（キーの接頭辞とピクセルシェーダ）
+    struct GpuParticleVariant {
+      const char *key;      ///< キーの接頭辞（例: "gpu_particle_fire"）
+      const wchar_t *ps;    ///< ピクセルシェーダ
+    };
+    static constexpr GpuParticleVariant kVariants[] = {
+        {"gpu_particle", L"Resources/Shader/Particle/GPUParticle.PS.hlsl"},
+        {"gpu_particle_bubble", L"Resources/Shader/Particle/BubbleParticle.PS.hlsl"},
+        {"gpu_particle_fire", L"Resources/Shader/Particle/FireParticle.PS.hlsl"},         // 手続き的に炎の粒を描く
+        {"gpu_particle_electric", L"Resources/Shader/Particle/ElectricParticle.PS.hlsl"}, // 稲妻と発光の芯を描く
+    };
     const std::wstring gpuPtlVs = L"Resources/Shader/Particle/GPUParticle.VS.hlsl";
-    const std::wstring gpuPtlPs = L"Resources/Shader/Particle/GPUParticle.PS.hlsl";
 
-    for (int m = (int)kBlendModeNone; m <= (int)kBlendModePremultiplied; ++m) {
-      const BlendMode mode = (BlendMode)m;
-
-      // 通常版（深度テストON）
-      GPipelineOptions opt{};
-      opt.rootType = RootSignatureType::GPUParticle;
-      opt.enableDepth = true;          // 深度テスト ON（モデルの前後関係を反映）
-      opt.enableDepthWrite = false;    // 深度書き込み OFF（透明物として扱う）
-      opt.enableAlphaBlend = (mode != kBlendModeNone);
-      opt.blendMode = mode;
-      opt.cull = D3D12_CULL_MODE_NONE;
-
-      CreateFromFiles(MakeKey("gpu_particle", mode), gpuPtlVs, gpuPtlPs,
-                      InputLayoutType::Particle, opt);
-
-      // プレビュー版（深度テストOFF）
-      GPipelineOptions optNoDepth = opt;
-      optNoDepth.enableDepth = false;
-      CreateFromFiles(MakeKey("gpu_particle_nodepth", mode), gpuPtlVs, gpuPtlPs,
-                      InputLayoutType::Particle, optNoDepth);
-    }
-  }
-
-  // gpu_particle_bubble: GPU Particle Bubble 描画用（ブレンドモード別）
-  {
-    const std::wstring bubblePtlVs = L"Resources/Shader/Particle/GPUParticle.VS.hlsl";
-    const std::wstring bubblePtlPs = L"Resources/Shader/Particle/BubbleParticle.PS.hlsl";
-
-    for (int m = (int)kBlendModeNone; m <= (int)kBlendModePremultiplied; ++m) {
-      const BlendMode mode = (BlendMode)m;
-
-      // 通常版（深度テストON）
-      GPipelineOptions opt{};
-      opt.rootType = RootSignatureType::GPUParticle;
-      opt.enableDepth = true;
-      opt.enableDepthWrite = false;
-      opt.enableAlphaBlend = (mode != kBlendModeNone);
-      opt.blendMode = mode;
-      opt.cull = D3D12_CULL_MODE_NONE;
-
-      CreateFromFiles(MakeKey("gpu_particle_bubble", mode), bubblePtlVs, bubblePtlPs,
-                      InputLayoutType::Particle, opt);
-
-      // プレビュー版（深度テストOFF）
-      GPipelineOptions optNoDepth = opt;
-      optNoDepth.enableDepth = false;
-      CreateFromFiles(MakeKey("gpu_particle_bubble_nodepth", mode), bubblePtlVs, bubblePtlPs,
-                      InputLayoutType::Particle, optNoDepth);
-    }
-  }
-
-  // gpu_particle_fire: GPU Particle 炎描画用（ブレンドモード別）
-  // VS は共通。PS だけ炎用に差し替える（手続き的に炎の粒を描く）
-  {
-    const std::wstring firePtlVs = L"Resources/Shader/Particle/GPUParticle.VS.hlsl";
-    const std::wstring firePtlPs = L"Resources/Shader/Particle/FireParticle.PS.hlsl";
-
-    for (int m = (int)kBlendModeNone; m <= (int)kBlendModePremultiplied; ++m) {
-      const BlendMode mode = (BlendMode)m;
-
-      // 通常版（深度テストON）
-      GPipelineOptions opt{};
-      opt.rootType = RootSignatureType::GPUParticle;
-      opt.enableDepth = true;
-      opt.enableDepthWrite = false;
-      opt.enableAlphaBlend = (mode != kBlendModeNone);
-      opt.blendMode = mode;
-      opt.cull = D3D12_CULL_MODE_NONE;
-
-      CreateFromFiles(MakeKey("gpu_particle_fire", mode), firePtlVs, firePtlPs,
-                      InputLayoutType::Particle, opt);
-
-      // プレビュー版（深度テストOFF）
-      GPipelineOptions optNoDepth = opt;
-      optNoDepth.enableDepth = false;
-      CreateFromFiles(MakeKey("gpu_particle_fire_nodepth", mode), firePtlVs, firePtlPs,
-                      InputLayoutType::Particle, optNoDepth);
-    }
-  }
-
-  // gpu_particle_electric: GPU Particle 電撃描画用（ブレンドモード別）
-  // VS は共通。PS だけ電撃用に差し替える（手続き的に稲妻と発光の芯を描く）
-  {
-    const std::wstring electricPtlVs = L"Resources/Shader/Particle/GPUParticle.VS.hlsl";
-    const std::wstring electricPtlPs = L"Resources/Shader/Particle/ElectricParticle.PS.hlsl";
-
-    for (int m = (int)kBlendModeNone; m <= (int)kBlendModePremultiplied; ++m) {
-      const BlendMode mode = (BlendMode)m;
-
-      // 通常版（深度テストON: モデルの裏側に回った火花は隠れる＝「まとっている」ように見える）
-      GPipelineOptions opt{};
-      opt.rootType = RootSignatureType::GPUParticle;
-      opt.enableDepth = true;
-      opt.enableDepthWrite = false;
-      opt.enableAlphaBlend = (mode != kBlendModeNone);
-      opt.blendMode = mode;
-      opt.cull = D3D12_CULL_MODE_NONE;
-
-      CreateFromFiles(MakeKey("gpu_particle_electric", mode), electricPtlVs, electricPtlPs,
-                      InputLayoutType::Particle, opt);
-
-      // プレビュー版（深度テストOFF）
-      GPipelineOptions optNoDepth = opt;
-      optNoDepth.enableDepth = false;
-      CreateFromFiles(MakeKey("gpu_particle_electric_nodepth", mode), electricPtlVs, electricPtlPs,
-                      InputLayoutType::Particle, optNoDepth);
+    for (const GpuParticleVariant &v : kVariants) {
+      const std::string key = v.key;
+      // 深度書き込みは OFF（透明物として扱う）
+      regSet(key, gpuPtlVs, v.ps, InputLayoutType::Particle, RootSignatureType::GPUParticle,
+             /*depth=*/true, /*depthWrite=*/false, D3D12_CULL_MODE_NONE);
+      regSet(key + "_nodepth", gpuPtlVs, v.ps, InputLayoutType::Particle, RootSignatureType::GPUParticle,
+             /*depth=*/false, /*depthWrite=*/false, D3D12_CULL_MODE_NONE);
     }
   }
 
@@ -2058,3 +1972,5 @@ ID3D12RootSignature *PipelineManager::GetComputeRoot(const std::string &key) {
   auto it = computePipelines_.find(key);
   return (it != computePipelines_.end()) ? it->second.root.Get() : nullptr;
 }
+
+} // namespace Chaso

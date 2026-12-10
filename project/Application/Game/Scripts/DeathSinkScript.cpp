@@ -8,6 +8,7 @@
 #include "Game/Framework/StageDemo.h"
 #include "Game/Framework/DeathScreenFx.h"
 #include "Game/Framework/StateMachine.h"
+#include "Game/Framework/UiLayout.h"
 #include "Common/Tween/Easing.h"
 
 #if RC_ENABLE_IMGUI
@@ -76,7 +77,7 @@
 ///     "enabled" / "delay" / "fallTime" / "sinkTime" / "depth" / "lookUpPitch" / "tiltTime" /
 ///     "roll" / "darkDepth" / "bubbles" / "breath" / "breathAt" / "breathCount" / "breathTime" /
 ///     "breathTrail" / "screenFx"（DeathScreenFx の調整値）
-class DeathSinkScript : public ScriptableEntity {
+class DeathSinkScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 待機状態（力尽きるのを待つ）で作る
   DeathSinkScript() {
@@ -152,7 +153,7 @@ protected:
     requestT_ = 0.0f;
     breathed_ = false;
     screenFx.Clear(nullptr); // 状態だけ初期化（PostProcess はシーン切り替えで片付いている）
-    if (Entity *self = GetEntity()) self->ClearTag(kOwnerTag); // 前回のプレイで保存された分を消す
+    if (Chaso::Entity *self = GetEntity()) self->ClearTag(kOwnerTag); // 前回のプレイで保存された分を消す
     stageDemo_->Reset(GetEntity());                            // 見せ用デモの状態と、前回残ったデモのタグ
     demoExitRequested_ = false;
     if (enabled && bubbles) bubbles_.Spawn(GetScene(), "DeathBubbles");
@@ -165,8 +166,8 @@ protected:
     UpdateSink(dt);
     // 見せ用デモ（カメラを動かしたあとに追従させる）。どのデモかは stageDemo_ の派生クラスが知っている
     if (dt <= 0.0f) return;
-    Entity *self = GetEntity();
-    auto *tr = GetComponent<TransformComponent>();
+    Chaso::Entity *self = GetEntity();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!self || !tr) return;
     TransitionDemo::StageDemoFrame frame;
     frame.scene = GetScene();
@@ -180,7 +181,7 @@ protected:
     // 見せ終わったデモ（エフェクト）は、暗転しきったところで遷移表のきっかけを引いて抜ける（通るまで毎フレーム試す）
     if (stageDemo_->WantsExit() && !demoExitRequested_) {
       demoExitRequested_ = RequestTransition(TransitionDemo::kEffectsExitTrigger);
-      if (demoExitRequested_) Log::Print("[DeathSinkScript] demo finished, leaving");
+      if (demoExitRequested_) Chaso::Log::Print("[DeathSinkScript] demo finished, leaving");
     }
   }
 
@@ -191,23 +192,19 @@ protected:
     const float fade = stageDemo_->FadeAlpha();
     if (fade > 0.0f) {
       float w = 1280.0f, h = 720.0f;
-      auto &rc = RC::GetRenderContext();
-      if (rc.Ctx() && rc.Ctx()->app) {
-        w = static_cast<float>(rc.Ctx()->app->width);
-        h = static_cast<float>(rc.Ctx()->app->height);
-      }
-      const RC::Vector4 &c = Scene::SceneManager::DiveScreenColor();
-      RC::DrawBox({0.0f, 0.0f}, {w, h}, {c.x, c.y, c.z, fade});
+      UiLayout::GetScreenSize(w, h);
+      const Chaso::Vector4 &c = Chaso::Scene::SceneManager::DiveScreenColor();
+      Chaso::DrawBox({0.0f, 0.0f}, {w, h}, {c.x, c.y, c.z, fade});
     }
   }
 
   /// @brief 遷移担当タグを外し、泡を破棄し、画面演出を元に戻す
   void OnDestroy() override {
-    if (Entity *self = GetEntity()) self->ClearTag(kOwnerTag);
+    if (Chaso::Entity *self = GetEntity()) self->ClearTag(kOwnerTag);
     stageDemo_->End(GetEntity());
     bubbles_.Destroy();
     breath_.Destroy();
-    screenFx.Clear(RC::GetRenderContext().GetPostProcess());
+    screenFx.Clear(Chaso::GetRenderContext().GetPostProcess());
   }
 
 private:
@@ -218,10 +215,10 @@ private:
   public:
     /// @brief 力尽きたかを調べ、力尽きていれば演出を始めて Wait へ
     void OnUpdate(DeathSinkScript &o, StateMachine<DeathSinkScript> &m, float) override {
-      Entity *self = o.GetEntity();
-      SceneContext *ctx = o.GetSceneContext();
+      Chaso::Entity *self = o.GetEntity();
+      Chaso::SceneContext *ctx = o.GetSceneContext();
       if (self->GetTagInt("game_over", 0) != 1) return;
-      if (!ctx || !ctx->isPlaying()) return;
+      if (!ctx || !ctx->IsPlaying()) return;
       o.BeginSink(*self);
       m.ChangeState<WaitState>();
     }
@@ -234,7 +231,7 @@ private:
   public:
     /// @brief 待ち終わったら開始姿勢を記録し、水面より上なら Fall、水中ならすぐ Sink へ
     void OnUpdate(DeathSinkScript &o, StateMachine<DeathSinkScript> &m, float) override {
-      auto *tr = o.GetComponent<TransformComponent>();
+      auto *tr = o.GetComponent<Chaso::TransformComponent>();
       if (!tr || o.t_ < o.delay) return;
       o.startPos_ = tr->position;
       o.startRot_ = tr->rotation;
@@ -258,7 +255,7 @@ private:
   public:
     /// @brief 水面まで落とし、着いたら Sink へ
     void OnUpdate(DeathSinkScript &o, StateMachine<DeathSinkScript> &m, float dt) override {
-      auto *tr = o.GetComponent<TransformComponent>();
+      auto *tr = o.GetComponent<Chaso::TransformComponent>();
       if (!tr) return;
       const float u = o.t_ / (std::max)(o.fallTime, 1e-3f);
       tr->position.y = o.startPos_.y + (o.waterY_ - o.startPos_.y) * Chaso::Ease::Evaluate(Chaso::EaseType::InQuad, u);
@@ -279,7 +276,7 @@ private:
   public:
     /// @brief 沈めながら瞬きを始め、darkDepth に着くか沈みきったら Done へ
     void OnUpdate(DeathSinkScript &o, StateMachine<DeathSinkScript> &m, float dt) override {
-      auto *tr = o.GetComponent<TransformComponent>();
+      auto *tr = o.GetComponent<Chaso::TransformComponent>();
       if (!tr) return;
       // 沈み始めた最初のフレームだけ泡を放出する
       if (o.t_ <= dt * 1.5f && o.bubbles) o.bubbles_.SetEmission(WaterCameraFx::Bubbles::kEmitPerFrame);
@@ -302,8 +299,8 @@ private:
   public:
     /// @brief 瞼が閉じきったら遷移表のきっかけ "gameover" で遷移を要求する
     void OnUpdate(DeathSinkScript &o, StateMachine<DeathSinkScript> &, float dt) override {
-      auto *tr = o.GetComponent<TransformComponent>();
-      Entity *self = o.GetEntity();
+      auto *tr = o.GetComponent<Chaso::TransformComponent>();
+      Chaso::Entity *self = o.GetEntity();
       if (!tr || !self) return;
       tr->position.y -= 2.0f * dt; // 遷移が始まるまで止まって見えないように
       o.UpdateTilt(*tr, dt);
@@ -318,7 +315,7 @@ private:
       o.requested_ = !o.resultTarget_.empty() && o.RequestSceneChange(o.resultTarget_, o.resultTransition_);
       if (!o.requested_ && o.requestT_ > 1.5f) {
         // 何らかの理由で通らない（遷移中など）。素の遷移で送る
-        Log::Print("[DeathSinkScript] transition refused, falling back");
+        Chaso::Log::Print("[DeathSinkScript] transition refused, falling back");
         o.requested_ = !o.resultTarget_.empty() && o.RequestSceneChange(o.resultTarget_);
         if (!o.requested_ && o.requestT_ > 3.0f) {
           self->ClearTag(kOwnerTag);
@@ -337,8 +334,8 @@ private:
   /// @param dt 前フレームからの経過時間（秒）
   void UpdateSink(float dt) {
     if (dt <= 0.0f || !enabled) return;
-    Entity *self = GetEntity();
-    auto *tr = GetComponent<TransformComponent>();
+    Chaso::Entity *self = GetEntity();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!self || !tr) return;
 
     // 待機中: IdleState 自身が game_over タグを検知して Wait へ切り替える。
@@ -364,19 +361,19 @@ private:
     breath_.Update(*tr, waterY_, dt);
 
     // 血・色抜け・瞬きの時間を進める（水に入ったら血を洗い流し始める）
-    screenFx.Update(RC::GetRenderContext().GetPostProcess(), dt, tr->position.y < waterY_);
+    screenFx.Update(Chaso::GetRenderContext().GetPostProcess(), dt, tr->position.y < waterY_);
   }
 
   /// @brief 演出を始める（遷移を引き受け、画面演出を開始する）。IdleState から呼ぶ
   /// @param self 自エンティティ（Camera）
-  void BeginSink(Entity &self) {
+  void BeginSink(Chaso::Entity &self) {
     self.SetTag(kOwnerTag, 1); // DataDrivenScene の自動遷移を止める（RailMovement / 視点操作も止まる）
     waterY_ = WaterCameraFx::FindWaterY(GetScene());
     t_ = 0.0f;
     requestT_ = 0.0f;
     breathed_ = false;
-    screenFx.Begin(RC::GetRenderContext().GetPostProcess(), true);
-    Log::Print("[DeathSinkScript] begin");
+    screenFx.Begin(Chaso::GetRenderContext().GetPostProcess(), true);
+    Chaso::Log::Print("[DeathSinkScript] begin");
   }
 
   /// @brief 沈み始めてから darkDepth（画面が暗くなりきる深さ）に着くまでの見込み時間
@@ -394,7 +391,7 @@ private:
   /// @brief 水面を見上げる向きへ、少し横に傾きながらゆっくり回す
   /// @param tr 回転させるカメラの Transform
   /// @param dt 前フレームからの経過時間（秒）
-  void UpdateTilt(TransformComponent &tr, float dt) {
+  void UpdateTilt(Chaso::TransformComponent &tr, float dt) {
     tiltT_ += dt;
     const float r = (tiltTime > 0.0f) ? WaterCameraFx::Smooth01(tiltT_ / tiltTime) : 1.0f;
     tr.rotation.x = startRot_.x + (lookUpPitch - startRot_.x) * r;
@@ -426,8 +423,8 @@ private:
   float sinkT_ = 0.0f;
   float waterY_ = 0.0f;
   float sinkStartY_ = 0.0f;
-  RC::Vector3 startPos_{};
-  RC::Vector3 startRot_{};
+  Chaso::Vector3 startPos_{};
+  Chaso::Vector3 startRot_{};
   bool requested_ = false;
   float requestT_ = 0.0f;    ///< 遷移の要求を出し始めてからの経過（要求が通らないときの保険用）
   /// @brief 見せ用デモ（ステージ側）。種類は Factory Method で決め、ここでは基底の参照として扱う

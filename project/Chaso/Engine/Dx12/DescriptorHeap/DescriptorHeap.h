@@ -4,7 +4,7 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 
-
+namespace Chaso {
 /// @class DescriptorHeap
 /// @brief DirectX12 のディスクリプタヒープを管理するクラス
 /// @details RTV, DSV, CBV/SRV/UAV などのディスクリプタの確保とハンドル管理を行う。
@@ -74,3 +74,5 @@ private:
   D3D12_CPU_DESCRIPTOR_HANDLE cpuStart_{}; ///< 先頭 CPU ハンドル
   D3D12_GPU_DESCRIPTOR_HANDLE gpuStart_{}; ///< 先頭 GPU ハンドル（シェーダー参照可能なときのみ有効）
 };
+
+} // namespace Chaso

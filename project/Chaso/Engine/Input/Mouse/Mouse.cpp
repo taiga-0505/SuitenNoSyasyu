@@ -1,6 +1,7 @@
 #include "Mouse.h"
 #include <cassert>
 
+namespace Chaso {
 Mouse::Mouse(IDirectInput8* directInput, HWND hwnd) {
     HRESULT hr = directInput->CreateDevice(GUID_SysMouse, device_.GetAddressOf(), NULL);
     assert(SUCCEEDED(hr));
@@ -41,3 +42,5 @@ bool Mouse::IsRelease(int button) const {
 LONG Mouse::GetX() const { return state_.lX; }
 LONG Mouse::GetY() const { return state_.lY; }
 LONG Mouse::GetZ() const { return state_.lZ; }
+
+} // namespace Chaso

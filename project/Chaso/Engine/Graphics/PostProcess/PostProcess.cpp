@@ -9,12 +9,16 @@
 
 #include <filesystem>
 #include <algorithm>
+#if RC_ENABLE_IMGUI
+#include "imgui/imgui.h"
+#endif
 #include <cmath>
 #include <cstring> // std::memcpy（ScreenDroplets の水滴配列）
 #include <format>
 #include <set>
 #include <utility> // std::swap (MoveEffect)
 
+namespace Chaso {
 namespace {
 /// @brief ログ出力用にエフェクト種別の名前を取得する
 /// @param type エフェクトの種類
@@ -63,9 +67,6 @@ std::string ActiveEffectsToString(const std::vector<PostEffectType>& effects) {
 }
 } // namespace
 
-#if RC_ENABLE_IMGUI
-#include "imgui/imgui.h"
-#endif
 
 void PostProcess::Initialize(Dx12Core *dxCore,
                              PipelineManager *pipelineManager,
@@ -220,7 +221,7 @@ void PostProcess::Initialize(Dx12Core *dxCore,
     }
   }
 
-  // ノイズテクスチャは RC::Init 後に遅延初期化される（InitDissolveNoiseTextures）
+  // ノイズテクスチャは Chaso::Init 後に遅延初期化される（InitDissolveNoiseTextures）
 
   // RandomNoise CBuffer 初期化
   {
@@ -1358,7 +1359,7 @@ void PostProcess::InitDissolveNoiseTextures() {
   const std::string noiseDir = Chaso::ResolvePath("Resources/noise");
   if (!std::filesystem::exists(noiseDir)) return;
 
-  auto& rc = RC::RenderContext::GetInstance();
+  auto& rc = Chaso::RenderContext::GetInstance();
   auto& texMan = rc.Textures();
 
   for (const auto& entry : std::filesystem::directory_iterator(noiseDir)) {
@@ -2602,3 +2603,5 @@ void PostProcess::DrawImGui([[maybe_unused]] const char *label) {
   }
 #endif
 }
+
+} // namespace Chaso

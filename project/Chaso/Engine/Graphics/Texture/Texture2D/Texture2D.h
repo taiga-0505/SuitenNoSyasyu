@@ -6,6 +6,7 @@
 #include <string>
 #include <wrl/client.h>
 
+namespace Chaso {
 class SRVManager;
 class CommandContext;
 
@@ -141,3 +142,5 @@ private:
   DirectX::ScratchImage mipImages_;               ///< ロード中の一時イメージ（ミップマップ含む）
   DirectX::TexMetadata metadata_{};               ///< テクスチャ情報
 };
+
+} // namespace Chaso

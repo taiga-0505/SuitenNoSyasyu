@@ -22,6 +22,7 @@
 #include <string>
 #include <utility>
 
+namespace Chaso {
 namespace DebugBridge {
 
 /// @brief シーン切り替えを依頼する関数の置き場
@@ -52,3 +53,5 @@ inline bool RequestScene(const std::string &name) {
 }
 
 } // namespace DebugBridge
+
+} // namespace Chaso

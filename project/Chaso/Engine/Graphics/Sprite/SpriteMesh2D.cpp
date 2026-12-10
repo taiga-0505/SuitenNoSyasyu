@@ -1,5 +1,6 @@
 #include "SpriteMesh2D.h"
 
+namespace Chaso {
 /// @brief 単位クアッドの 4 頂点を頂点バッファへ書き込む
 /// @param vb 書き込み先の頂点バッファ（SpriteVertex 4 個分）
 static void WriteQuadVertices_(ID3D12Resource *vb) {
@@ -72,3 +73,5 @@ bool SpriteMesh2D::Initialize(ID3D12Device *device) {
 
   return Ready();
 }
+
+} // namespace Chaso

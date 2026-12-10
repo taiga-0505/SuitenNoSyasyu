@@ -2,6 +2,7 @@
 #include <chrono>
 #include <thread>
 
+namespace Chaso {
 /// @class FixFps
 /// @brief フレームレートを目標 FPS（既定 60）に固定するためのクラス
 class FixFps {
@@ -24,3 +25,5 @@ private:
   std::chrono::steady_clock::time_point reference_; ///< フレーム開始時の基準時間
   float targetFps_ = 60.0f;                         ///< 目標フレームレート
 };
+
+} // namespace Chaso

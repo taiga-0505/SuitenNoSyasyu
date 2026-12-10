@@ -1,8 +1,7 @@
 #include "PointLightSource.h"
 #include <string>
 
-namespace RC {
-
+namespace Chaso {
 PointLightSource::PointLightSource() {
   data_.color = {1, 1, 1, 1};
   data_.position = {0.0f, 2.0f, 0.0f};
@@ -11,12 +10,12 @@ PointLightSource::PointLightSource() {
   data_.decay = 2.0f;
 }
 
-::PointLight PointLightSource::DataForGPU() const {
-  ::PointLight out = data_;
+::Chaso::PointLight PointLightSource::DataForGPU() const {
+  ::Chaso::PointLight out = data_;
   if (!enabled_) {
     out.intensity = 0.0f;
   }
   return out;
 }
 
-} // namespace RC
+} // namespace Chaso

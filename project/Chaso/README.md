@@ -136,7 +136,7 @@ f.includeTriggers = true;
 std::vector<Entity*> found;
 GetScene()->OverlapSphere(pos, 3.0f, found, f);
 GetScene()->RaycastAll(origin, dir, 50.0f, hits, f);  // 近い順
-GetScene()->Raycast(RC::ScreenPointToRay(mouse, w, h, view, proj), 1000.0f, hit); // マウスで選ぶ
+GetScene()->Raycast(Chaso::ScreenPointToRay(mouse, w, h, view, proj), 1000.0f, hit); // マウスで選ぶ
 ```
 
 - 起点がコライダーの中にあるときは `distance = 0` で当たりになる。
@@ -178,7 +178,7 @@ in.Define("MoveY", {"Key:W", "-Key:S", "Pad:LY"});
 
 // スクリプトから
 if (in.IsTriggered("Jump")) { ... }                   // IsPressed / IsReleased / GetValue も
-RC::Vector2 move = in.GetVector2("MoveX", "MoveY");   // WASD とスティックが同じ値になる（長さ最大 1）
+Chaso::Vector2 move = in.GetVector2("MoveX", "MoveY");   // WASD とスティックが同じ値になる（長さ最大 1）
 ```
 
 - 書き方は `[-]デバイス:名前[*倍率]`。`Key:A` `Key:LSHIFT` `Mouse:Right` `Pad:B` `Pad:LB` `Pad:LT` `Pad:LY+`（スティックの片側）など。一覧は `Engine/Input/InputActions.h`。

@@ -33,7 +33,6 @@
 #include <vector>
 
 namespace Chaso {
-
 /// @brief Tween の識別番号（0 は無効）
 using TweenId = uint32_t;
 
@@ -69,11 +68,11 @@ public:
   /// @brief 開始値を明示する（float 版）
   TweenHandle &From(float v);
   /// @brief 開始値を明示する（Vector2 版）
-  TweenHandle &From(const RC::Vector2 &v);
+  TweenHandle &From(const Chaso::Vector2 &v);
   /// @brief 開始値を明示する（Vector3 版）
-  TweenHandle &From(const RC::Vector3 &v);
+  TweenHandle &From(const Chaso::Vector3 &v);
   /// @brief 開始値を明示する（Vector4 版。色など）
-  TweenHandle &From(const RC::Vector4 &v);
+  TweenHandle &From(const Chaso::Vector4 &v);
 
   /// @brief 識別番号（後で Kill するために保存する）
   TweenId Id() const { return id_; }
@@ -99,21 +98,21 @@ public:
     return Add_(&target, &to, 1, duration, ease);
   }
   /// @brief Vector2 を動かす
-  TweenHandle To(RC::Vector2 &target, const RC::Vector2 &to, float duration,
+  TweenHandle To(Chaso::Vector2 &target, const Chaso::Vector2 &to, float duration,
                  EaseType ease = EaseType::OutQuad) {
-    static_assert(sizeof(RC::Vector2) == sizeof(float) * 2, "Vector2 は float 2 個の想定");
+    static_assert(sizeof(Chaso::Vector2) == sizeof(float) * 2, "Vector2 は float 2 個の想定");
     return Add_(&target.x, &to.x, 2, duration, ease);
   }
   /// @brief Vector3 を動かす（位置・回転・スケール）
-  TweenHandle To(RC::Vector3 &target, const RC::Vector3 &to, float duration,
+  TweenHandle To(Chaso::Vector3 &target, const Chaso::Vector3 &to, float duration,
                  EaseType ease = EaseType::OutQuad) {
-    static_assert(sizeof(RC::Vector3) == sizeof(float) * 3, "Vector3 は float 3 個の想定");
+    static_assert(sizeof(Chaso::Vector3) == sizeof(float) * 3, "Vector3 は float 3 個の想定");
     return Add_(&target.x, &to.x, 3, duration, ease);
   }
   /// @brief Vector4 を動かす（色など）
-  TweenHandle To(RC::Vector4 &target, const RC::Vector4 &to, float duration,
+  TweenHandle To(Chaso::Vector4 &target, const Chaso::Vector4 &to, float duration,
                  EaseType ease = EaseType::OutQuad) {
-    static_assert(sizeof(RC::Vector4) == sizeof(float) * 4, "Vector4 は float 4 個の想定");
+    static_assert(sizeof(Chaso::Vector4) == sizeof(float) * 4, "Vector4 は float 4 個の想定");
     return Add_(&target.x, &to.x, 4, duration, ease);
   }
 
@@ -338,8 +337,8 @@ inline TweenHandle &TweenHandle::FromFloats_(const float *v, int n) {
   return *this;
 }
 inline TweenHandle &TweenHandle::From(float v) { return FromFloats_(&v, 1); }
-inline TweenHandle &TweenHandle::From(const RC::Vector2 &v) { return FromFloats_(&v.x, 2); }
-inline TweenHandle &TweenHandle::From(const RC::Vector3 &v) { return FromFloats_(&v.x, 3); }
-inline TweenHandle &TweenHandle::From(const RC::Vector4 &v) { return FromFloats_(&v.x, 4); }
+inline TweenHandle &TweenHandle::From(const Chaso::Vector2 &v) { return FromFloats_(&v.x, 2); }
+inline TweenHandle &TweenHandle::From(const Chaso::Vector3 &v) { return FromFloats_(&v.x, 3); }
+inline TweenHandle &TweenHandle::From(const Chaso::Vector4 &v) { return FromFloats_(&v.x, 4); }
 
 } // namespace Chaso

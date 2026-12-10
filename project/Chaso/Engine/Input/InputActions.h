@@ -10,7 +10,7 @@
 //   auto& in = Chaso::InputActions::Get();
 //   if (in.IsTriggered("Jump")) { ... }                  // 押した瞬間
 //   if (in.IsPressed("Fire"))   { ... }                  // 押している間
-//   RC::Vector2 move = in.GetVector2("MoveX", "MoveY");  // スティックと WASD を同じように（長さは最大 1）
+//   Chaso::Vector2 move = in.GetVector2("MoveX", "MoveY");  // スティックと WASD を同じように（長さは最大 1）
 //
 // 割り当て（ゲーム側の初期化で。GameSetup.cpp など）:
 //   in.Define("Jump",  {"Key:SPACE", "Pad:A"});
@@ -52,7 +52,6 @@
 #include <vector>
 
 namespace Chaso {
-
 /// @struct InputSnapshot
 /// @brief 1 フレーム分の生の入力（Input から詰める。OS に依存しない形にしてテストしやすくしている）
 struct InputSnapshot {
@@ -67,7 +66,7 @@ struct InputSnapshot {
 /// @brief アクションへの割り当て 1 つ
 struct InputBinding {
   enum class Device : uint8_t { Key, Mouse, PadButton, PadAxis, MouseWheel };
-  enum Axis : int { LX = 0, LY, RX, RY, LT, RT };
+  enum Axis : int { kLX = 0, kLY, kRX, kRY, kLT, kRT }; ///< パッドの軸番号（padAxes の添字）
 
   Device device = Device::Key; ///< 入力の種類
   int code = 0;                ///< キー: DIK、マウス: ボタン番号、パッド: ボタンのビット / 軸番号、ホイール: +1（奥）/ -1（手前）
@@ -292,7 +291,7 @@ public:
   float GetValue(const std::string &action) const { return State_(action).value; }
 
   /// @brief 2 つのアクションを (x, y) にまとめる（移動入力用。長さは最大 1 に丸める）
-  RC::Vector2 GetVector2(const std::string &xAction, const std::string &yAction) const {
+  Chaso::Vector2 GetVector2(const std::string &xAction, const std::string &yAction) const {
     float x = GetValue(xAction);
     float y = GetValue(yAction);
     const float len = std::sqrt(x * x + y * y);
@@ -399,7 +398,7 @@ public:
         const float v = snap_.padAxes[a];
         const float pv = prevSnap_.padAxes[a];
         if (std::abs(v) >= kCapture && std::abs(pv) < kCapture) {
-          out = {InputBinding::Device::PadAxis, a, (a >= InputBinding::LT) ? 0 : (v > 0 ? 1 : -1), 1.0f};
+          out = {InputBinding::Device::PadAxis, a, (a >= InputBinding::kLT) ? 0 : (v > 0 ? 1 : -1), 1.0f};
           return true;
         }
       }

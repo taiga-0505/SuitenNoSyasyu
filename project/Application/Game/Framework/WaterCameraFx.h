@@ -57,27 +57,38 @@ inline float EaseOutPow(float u, float k) {
 /// @brief シーンのメインカメラ（CameraComponent::isMain）を探す
 /// @param scene 探すシーン（nullptr なら nullptr を返す）
 /// @return TransformComponent も持つメインカメラのエンティティ。見つからなければ nullptr
-inline std::shared_ptr<Entity> FindMainCamera(Scene *scene) {
+inline std::shared_ptr<Chaso::Entity> FindMainCamera(Chaso::Scene *scene) {
   if (!scene) return nullptr;
   for (const auto &e : scene->GetEntities()) {
     if (!e) continue;
-    auto *cam = e->GetComponent<CameraComponent>();
-    if (cam && cam->isMain && e->GetComponent<TransformComponent>()) return e;
+    auto *cam = e->GetComponent<Chaso::CameraComponent>();
+    if (cam && cam->isMain && e->GetComponent<Chaso::TransformComponent>()) return e;
   }
   return nullptr;
+}
+
+/// @brief シーンの水面の高さを探す（見つかったかどうかも返す版）
+/// @param scene 探すシーン
+/// @param outY  見つかった水面の高さの格納先（Transform が無ければ 0）
+/// @return WaterComponent を持つエンティティが見つかれば true
+inline bool TryFindWaterY(Chaso::Scene *scene, float &outY) {
+  if (!scene) return false;
+  for (const auto &e : scene->GetEntities()) {
+    if (!e || !e->GetComponent<Chaso::WaterComponent>()) continue;
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
+    outY = tr ? tr->position.y : 0.0f;
+    return true;
+  }
+  return false;
 }
 
 /// @brief シーンの水面の高さを探す
 /// @param scene 探すシーン（nullptr なら 0 を返す）
 /// @return 最初に見つかった WaterComponent の Transform.y。無ければ 0
-inline float FindWaterY(Scene *scene) {
-  if (!scene) return 0.0f;
-  for (const auto &e : scene->GetEntities()) {
-    if (!e || !e->GetComponent<WaterComponent>()) continue;
-    if (auto *tr = e->GetComponent<TransformComponent>()) return tr->position.y;
-    return 0.0f;
-  }
-  return 0.0f;
+inline float FindWaterY(Chaso::Scene *scene) {
+  float y = 0.0f;
+  TryFindWaterY(scene, y);
+  return y;
 }
 
 // 水面を出入りするときのレンズ演出（RailShooterController と同じ値）
@@ -100,13 +111,13 @@ public:
   /// @param dropletSpeed 負で潜水（水面ライン＋気泡）、正で浮上（水膜＋水滴）。大きさは流れる速さ
   /// @param flashEv      露出フラッシュのピーク（EV。負で暗く、正で白く。0 で無し）
   /// @param flashDuration 露出フラッシュの長さ（秒）
-  void Trigger(PostProcess *pp, float radialScale, float dropletSpeed,
+  void Trigger(Chaso::PostProcess *pp, float radialScale, float dropletSpeed,
                float flashEv = 0.0f, float flashDuration = 0.0f) {
     if (!pp) return;
     flash.Trigger(pp, flashEv, flashDuration);
     radialMax = kRadialBlurMaxWidth * radialScale;
     radialTimer = kRadialBlurDuration * radialScale;
-    pp->AddEffect(PostEffectType::RadialBlur);
+    pp->AddEffect(Chaso::PostEffectType::RadialBlur);
     pp->SetRadialBlurCenter(0.5f, 0.5f);
     pp->SetRadialBlurWidth(radialMax);
 
@@ -116,8 +127,8 @@ public:
     pp->SetScreenDropletsSpeed(dropletSpeed);
     pp->SetScreenDropletsDistortion(kDropletDistortion);
     pp->SetScreenDropletsScale(kDropletScale);
-    pp->TriggerScreenDroplets(dropletSpeed < 0.0f ? ScreenDropletSim::Mode::Dive
-                                                  : ScreenDropletSim::Mode::Surface);
+    pp->TriggerScreenDroplets(dropletSpeed < 0.0f ? Chaso::ScreenDropletSim::Mode::Dive
+                                                  : Chaso::ScreenDropletSim::Mode::Surface);
   }
 
   /// @brief 残っているレンズ水滴を seconds 秒以内に消しきる（遷移の直前に呼ぶ。毎フレーム呼んでもよい）
@@ -125,7 +136,7 @@ public:
   ///          強度は保ったまま水滴側に「粒ごとに時間差で痩せて消える」よう指示する。
   /// @param pp      対象の PostProcess（nullptr なら何もしない）
   /// @param seconds 消えきるまでの秒数
-  void DrainDroplets(PostProcess *pp, float seconds) {
+  void DrainDroplets(Chaso::PostProcess *pp, float seconds) {
     if (!pp || dropletTimer <= 0.0f || dropletDraining) return;
     pp->DrainScreenDroplets(seconds); // 強度は今の値のまま（戻すと消えた粒が復活する）
     dropletDraining = true;
@@ -135,7 +146,7 @@ public:
   /// @brief 各効果の残り時間を進めて減衰させ、終わったものはスタックから外す（毎フレーム呼ぶ）
   /// @param pp 対象の PostProcess（nullptr なら何もしない）
   /// @param dt 経過時間（秒）
-  void Update(PostProcess *pp, float dt) {
+  void Update(Chaso::PostProcess *pp, float dt) {
     if (!pp) return;
     flash.Update(pp, dt);
     // ラジアルブラー：残り時間の割合の 2 乗で幅を絞る。
@@ -144,7 +155,7 @@ public:
       radialTimer -= dt;
       if (radialTimer <= 0.0f) {
         radialTimer = 0.0f;
-        pp->RemoveEffect(PostEffectType::RadialBlur);
+        pp->RemoveEffect(Chaso::PostEffectType::RadialBlur);
       } else {
         const float p = radialTimer / (kRadialBlurDuration * (radialMax / kRadialBlurMaxWidth));
         pp->SetRadialBlurWidth(radialMax * p * p);
@@ -156,7 +167,7 @@ public:
       if (dropletTimer <= 0.0f) {
         dropletTimer = 0.0f;
         dropletDraining = false;
-        pp->RemoveEffect(PostEffectType::ScreenDroplets);
+        pp->RemoveEffect(Chaso::PostEffectType::ScreenDroplets);
       } else if (!dropletDraining) {
         // 強度は粒ごとの閾値で効くので、下げていくと残った粒が 1 粒ずつ消えていく
         const float x = (std::min)(1.0f, dropletTimer / (kDropletDuration * kDropletFadeTail));
@@ -171,11 +182,11 @@ public:
 
   /// @brief すべての効果を即座に止めてスタックから外す
   /// @param pp 対象の PostProcess（nullptr でもタイマーはリセットする）
-  void Clear(PostProcess *pp) {
+  void Clear(Chaso::PostProcess *pp) {
     flash.Clear(pp);
     if (pp) {
-      pp->RemoveEffect(PostEffectType::RadialBlur);
-      pp->RemoveEffect(PostEffectType::ScreenDroplets);
+      pp->RemoveEffect(Chaso::PostEffectType::RadialBlur);
+      pp->RemoveEffect(Chaso::PostEffectType::ScreenDroplets);
     }
     radialTimer = dropletTimer = 0.0f;
     dropletDraining = false;
@@ -205,19 +216,19 @@ public:
   /// @param scene エミッタを作るシーン（nullptr なら何もしない）
   /// @param name  作るエンティティの名前
   /// @note 既にエミッタを持っている場合は何もしない。作った直後は射出数 0。
-  void Spawn(Scene *scene, const std::string &name) {
+  void Spawn(Chaso::Scene *scene, const std::string &name) {
     if (!scene || !entity_.expired()) return;
     auto e = scene->CreateEntity(name);
-    auto &tr = e->AddComponent<TransformComponent>();
+    auto &tr = e->AddComponent<Chaso::TransformComponent>();
     tr.position = {0.0f, -200.0f, 0.0f}; // 使うまでは画面外
-    auto &gpu = e->AddComponent<GPUParticleComponent>();
+    auto &gpu = e->AddComponent<Chaso::GPUParticleComponent>();
     if (auto *ps = gpu.particleSystem.get()) {
       ps->SetPipelinePrefix("gpu_particle_bubble");
-      ps->SetParticleType(ParticleType::Default); // EmitParticle.CS：形状・速度・寿命・色を全部使う
-      ps->SetBlendMode(kBlendModeNormal);
+      ps->SetParticleType(Chaso::ParticleType::Default); // EmitParticle.CS：形状・速度・寿命・色を全部使う
+      ps->SetBlendMode(Chaso::kBlendModeNormal);
       ps->SetMaxParticles(1024);
       ps->SetEmitCount(0);
-      ps->emitterShape_ = EmitterShape::Box;
+      ps->emitterShape_ = Chaso::EmitterShape::Box;
       // 奥行きを薄くしてカメラの至近に湧かないようにする（至近の泡は画面いっぱいの玉になる）
       ps->shapeBoxSize_ = {12.0f, kBoxHalfH * 2.0f, 6.0f};
       // 速度は 1 フレームあたりの移動量（UpdateParticle.CS は translate += velocity）
@@ -241,7 +252,7 @@ public:
   void SetEmission(uint32_t perFrame) {
     auto e = entity_.lock();
     if (!e) return;
-    if (auto *gpu = e->GetComponent<GPUParticleComponent>()) {
+    if (auto *gpu = e->GetComponent<Chaso::GPUParticleComponent>()) {
       if (gpu->particleSystem) gpu->particleSystem->SetEmitCount(perFrame);
     }
   }
@@ -249,14 +260,14 @@ public:
   /// @brief カメラの見ている方向の少し先・少し下へエミッタを置く
   /// @param cam    追従するカメラの Transform
   /// @param waterY 水面のワールド Y（エミッタをこれより kMinDepth 以上下に保つ）
-  void Follow(const TransformComponent &cam, float waterY) {
+  void Follow(const Chaso::TransformComponent &cam, float waterY) {
     auto e = entity_.lock();
     if (!e) return;
-    auto *tr = e->GetComponent<TransformComponent>();
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     // rotation.x = +π/2 で真下、0 で +Z、負で見上げ
     const float rx = cam.rotation.x;
-    const RC::Vector3 fwd = {0.0f, -std::sin(rx), std::cos(rx)};
+    const Chaso::Vector3 fwd = {0.0f, -std::sin(rx), std::cos(rx)};
     // 前方 8m・下へ 3m に置き、泡が水面から飛び出さないよう高さに上限を掛ける
     float y = cam.position.y + fwd.y * 8.0f - 3.0f;
     y = (std::min)(y, waterY - kMinDepth - kBoxHalfH);
@@ -270,7 +281,7 @@ public:
   }
 
 private:
-  std::weak_ptr<Entity> entity_; ///< エミッタのエンティティ
+  std::weak_ptr<Chaso::Entity> entity_; ///< エミッタのエンティティ
 };
 
 /// @brief 最後の息。カメラのすぐ前・少し下（口のあたり）から大きめの泡を吐き出す
@@ -296,19 +307,19 @@ public:
   /// @param scene エミッタを作るシーン（nullptr なら何もしない）
   /// @param name  作るエンティティの名前
   /// @note 既にエミッタを持っている場合は何もしない。作った直後は射出数 0。
-  void Spawn(Scene *scene, const std::string &name) {
+  void Spawn(Chaso::Scene *scene, const std::string &name) {
     if (!scene || !entity_.expired()) return;
     auto e = scene->CreateEntity(name);
-    auto &tr = e->AddComponent<TransformComponent>();
+    auto &tr = e->AddComponent<Chaso::TransformComponent>();
     tr.position = {0.0f, -200.0f, 0.0f}; // 使うまでは画面外
-    auto &gpu = e->AddComponent<GPUParticleComponent>();
+    auto &gpu = e->AddComponent<Chaso::GPUParticleComponent>();
     if (auto *ps = gpu.particleSystem.get()) {
       ps->SetPipelinePrefix("gpu_particle_bubble");
-      ps->SetParticleType(ParticleType::Default);
-      ps->SetBlendMode(kBlendModeNormal);
+      ps->SetParticleType(Chaso::ParticleType::Default);
+      ps->SetBlendMode(Chaso::kBlendModeNormal);
       ps->SetMaxParticles(512);
       ps->SetEmitCount(0);
-      ps->emitterShape_ = EmitterShape::Sphere;
+      ps->emitterShape_ = Chaso::EmitterShape::Sphere;
       ps->shapeRadius_ = 0.35f;            // 口元から一塊で出る
       ps->baseVelocity_ = {0.0f, kRelativeRise, 0.0f};
       ps->velocityVariance_ = 0.012f;      // 少しばらけて揺れながら昇る
@@ -340,9 +351,9 @@ public:
   /// @param cam    追従するカメラの Transform
   /// @param waterY 水面のワールド Y
   /// @param dt     経過時間（秒）
-  void Update(const TransformComponent &cam, float waterY, float dt) {
+  void Update(const Chaso::TransformComponent &cam, float waterY, float dt) {
     // カメラの 1 フレームあたりの移動量（パーティクルの速度は 1 フレームあたりの移動量）
-    RC::Vector3 camStep = {0.0f, 0.0f, 0.0f};
+    Chaso::Vector3 camStep = {0.0f, 0.0f, 0.0f};
     if (hasPrev_) {
       camStep = {cam.position.x - prevCam_.x, cam.position.y - prevCam_.y, cam.position.z - prevCam_.z};
     }
@@ -356,9 +367,9 @@ public:
 
     auto e = entity_.lock();
     if (!e) { active_ = false; aliveT_ = 0.0f; return; }
-    auto *tr = e->GetComponent<TransformComponent>();
-    auto *gpu = e->GetComponent<GPUParticleComponent>();
-    GPUParticle *ps = gpu ? gpu->particleSystem.get() : nullptr;
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
+    auto *gpu = e->GetComponent<Chaso::GPUParticleComponent>();
+    Chaso::GPUParticle *ps = gpu ? gpu->particleSystem.get() : nullptr;
     if (!tr || !ps) { active_ = false; aliveT_ = 0.0f; return; }
 
     // カメラの減速（移動量の変化）を、泡全体への重力として掛ける。
@@ -374,7 +385,7 @@ public:
 
     // 口元：視線の少し先・少し下（rotation.x は +π/2 で真下、負で見上げ。y はヨー）
     const float rx = cam.rotation.x, ry = cam.rotation.y;
-    const RC::Vector3 fwd = {std::sin(ry) * std::cos(rx), -std::sin(rx), std::cos(ry) * std::cos(rx)};
+    const Chaso::Vector3 fwd = {std::sin(ry) * std::cos(rx), -std::sin(rx), std::cos(ry) * std::cos(rx)};
     tr->position = {cam.position.x + fwd.x * kMouthAhead,
                     cam.position.y + fwd.y * kMouthAhead - kMouthDown,
                     cam.position.z + fwd.z * kMouthAhead};
@@ -419,19 +430,19 @@ public:
 private:
   /// @brief 射出を止める
   /// @param ps 対象のパーティクルシステム
-  void Stop(GPUParticle &ps) {
+  void Stop(Chaso::GPUParticle &ps) {
     ps.SetEmitCount(0);
     active_ = false;
   }
 
-  std::weak_ptr<Entity> entity_; ///< エミッタのエンティティ
+  std::weak_ptr<Chaso::Entity> entity_; ///< エミッタのエンティティ
   uint32_t burstCount_ = 0;      ///< 吐き出しの射出数
   float burstTime_ = 0.0f;       ///< 吐き出しの長さ（秒）
   float trailTime_ = 0.0f;       ///< 漏れの長さ（秒）
   float t_ = 0.0f;               ///< 吐き始めてからの経過（秒）
   bool active_ = false;          ///< 出している最中か
   float aliveT_ = 0.0f;          ///< 吐いた泡がまだ残っている見込みの秒数（重力の補正を続ける）
-  RC::Vector3 prevCam_{};        ///< 前フレームのカメラ位置（移動量を測る）
+  Chaso::Vector3 prevCam_{};        ///< 前フレームのカメラ位置（移動量を測る）
   float prevStepY_ = 0.0f;       ///< 前フレームのカメラの縦の移動量（減速を測る）
   bool hasPrev_ = false;         ///< prevCam_ が有効か
   bool hasPrevStep_ = false;     ///< prevStepY_ が有効か
@@ -480,10 +491,10 @@ protected:
 
   /// @brief 動かすカメラを覚える
   /// @param cam カメラのエンティティ
-  void BindCamera(const std::shared_ptr<Entity> &cam) { camera_ = cam; }
+  void BindCamera(const std::shared_ptr<Chaso::Entity> &cam) { camera_ = cam; }
   /// @brief 動かすカメラを取り出す
   /// @return カメラのエンティティ（消えていたら nullptr）
-  std::shared_ptr<Entity> LockCamera() const { return camera_.lock(); }
+  std::shared_ptr<Chaso::Entity> LockCamera() const { return camera_.lock(); }
 
   /// @brief 今の段階に入ってからの経過時間
   /// @return 経過時間（秒）
@@ -503,7 +514,7 @@ private:
   /// @return カメラが消えていたら false
   virtual bool Step(float dt) = 0;
 
-  std::weak_ptr<Entity> camera_; ///< 動かすカメラ
+  std::weak_ptr<Chaso::Entity> camera_; ///< 動かすカメラ
   float phaseTime_ = 0.0f;       ///< 今の段階に入ってからの経過時間（秒）
 };
 
@@ -592,23 +603,23 @@ public:
   /// @param look    水中の見た目（演出中は参照を保持するので寿命に注意）
   /// @param bubbles 泡のエミッタ（nullptr なら泡なし）
   /// @return 開始できた（または既に動作中）なら true。カメラが不正なら false
-  bool Begin(const std::shared_ptr<Entity> &cam, float waterY, const DiveParams &p,
+  bool Begin(const std::shared_ptr<Chaso::Entity> &cam, float waterY, const DiveParams &p,
              const UnderwaterLook::Params &look, Bubbles *bubbles);
 
   /// @brief 飛び込みを終える（水中エフェクト・レンズ演出・泡を止めて状態をリセットする）
   /// @param restoreCamera カメラの位置・向き・画角を開始時へ戻すか（中断用）
   void End(bool restoreCamera) {
-    PostProcess *pp = RC::GetRenderContext().GetPostProcess();
+    Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess();
     if (effectsOn_) UnderwaterLook::RemoveStack(pp);
     lens_.Clear(pp);
     if (bubbles_) bubbles_->SetEmission(0);
     if (restoreCamera) {
       if (auto cam = LockCamera()) {
-        if (auto *tr = cam->GetComponent<TransformComponent>()) {
+        if (auto *tr = cam->GetComponent<Chaso::TransformComponent>()) {
           tr->position = basePos_;
           tr->rotation = baseRot_;
         }
-        if (auto *cc = cam->GetComponent<CameraComponent>()) cc->fovY = baseFov_;
+        if (auto *cc = cam->GetComponent<Chaso::CameraComponent>()) cc->fovY = baseFov_;
       }
     }
     *this = DiveSequence{};
@@ -641,8 +652,8 @@ private:
 
   /// @brief Step の間だけ有効な、カメラのコンポーネント（状態クラスが書き換える）
   struct CameraParts {
-    TransformComponent *tr = nullptr; ///< カメラの Transform
-    CameraComponent *cc = nullptr;    ///< カメラの CameraComponent
+    Chaso::TransformComponent *tr = nullptr; ///< カメラの Transform
+    Chaso::CameraComponent *cc = nullptr;    ///< カメラの CameraComponent
   };
 
   /// @brief Update の対象か
@@ -656,7 +667,7 @@ private:
   /// @brief 着水の瞬間に水中エフェクト一式・レンズ演出・泡を開始する
   void OnSplash() {
     submerged_ = 0.0f;
-    if (PostProcess *pp = RC::GetRenderContext().GetPostProcess()) {
+    if (Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess()) {
       UnderwaterLook::SetupLight(pp, *look_, waterY_);
       UnderwaterLook::AddStack(pp);
       UnderwaterLook::SetLerp(pp, 0.0f);
@@ -666,7 +677,7 @@ private:
       effectsOn_ = true;
     }
     if (bubbles_ && p_->bubbles) bubbles_->SetEmission(Bubbles::kEmitPerFrame);
-    Log::Print("[WaterCameraFx] dive: splash");
+    Chaso::Log::Print("[WaterCameraFx] dive: splash");
   }
 
   const DiveParams *p_ = nullptr;                 ///< 調整値（Begin で渡されたもの）
@@ -674,8 +685,8 @@ private:
   Bubbles *bubbles_ = nullptr;                    ///< 泡のエミッタ（nullptr 可）
   StateMachine<DiveSequence> fsm_;                ///< 段階のステートマシン（状態が無い＝未開始）
   CameraParts cam_{};                             ///< Step の間だけ有効なカメラのコンポーネント
-  RC::Vector3 basePos_{};                         ///< 開始時のカメラ位置
-  RC::Vector3 baseRot_{};                         ///< 開始時のカメラ回転
+  Chaso::Vector3 basePos_{};                         ///< 開始時のカメラ位置
+  Chaso::Vector3 baseRot_{};                         ///< 開始時のカメラ回転
   float baseFov_ = 0.45f;                         ///< 開始時の画角（rad）
   float waterY_ = 0.0f;                           ///< 水面のワールド Y
   float depth_ = 0.0f;                            ///< カメラの深さ（m）
@@ -712,7 +723,7 @@ public:
   void OnUpdate(DiveSequence &owner, StateMachine<DiveSequence> &machine, float deltaTime) override {
     (void)deltaTime;
     const DiveParams &p = *owner.p_;
-    TransformComponent *tr = owner.cam_.tr;
+    Chaso::TransformComponent *tr = owner.cam_.tr;
     const float t = owner.PhaseTime();
     const float u = t / (std::max)(p.sink, 1e-3f);
     tr->position.y = owner.waterY_ - p.depth * Chaso::Ease::Evaluate(Chaso::EaseType::OutQuad, u);
@@ -737,7 +748,7 @@ public:
   void OnUpdate(DiveSequence &owner, StateMachine<DiveSequence> &machine, float deltaTime) override {
     (void)deltaTime;
     const DiveParams &p = *owner.p_;
-    TransformComponent *tr = owner.cam_.tr;
+    Chaso::TransformComponent *tr = owner.cam_.tr;
     const float u = owner.PhaseTime() / (std::max)(p.plunge, 1e-3f);
     const float e = Chaso::Ease::Evaluate(Chaso::EaseType::InQuad, u);
     const float startY = owner.basePos_.y + ((p.anticipation > 0.0f) ? p.lift : 0.0f);
@@ -770,12 +781,12 @@ public:
 
 // ---- DiveSequence のうち、状態クラスを使う関数（状態クラスが完全型になってから定義する）----
 
-inline bool DiveSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY, const DiveParams &p,
+inline bool DiveSequence::Begin(const std::shared_ptr<Chaso::Entity> &cam, float waterY, const DiveParams &p,
                                 const UnderwaterLook::Params &look, Bubbles *bubbles) {
   if (fsm_.HasState()) return true;
   if (!cam) return false;
-  auto *tr = cam->GetComponent<TransformComponent>();
-  auto *cc = cam->GetComponent<CameraComponent>();
+  auto *tr = cam->GetComponent<Chaso::TransformComponent>();
+  auto *cc = cam->GetComponent<Chaso::CameraComponent>();
   if (!tr || !cc) return false;
 
   *this = DiveSequence{};
@@ -805,8 +816,8 @@ inline float DiveSequence::DoneTime() const { return fsm_.IsIn<DoneState>() ? Ph
 inline bool DiveSequence::Step(float dt) {
   auto cam = LockCamera();
   if (!cam) return false;
-  auto *tr = cam->GetComponent<TransformComponent>();
-  auto *cc = cam->GetComponent<CameraComponent>();
+  auto *tr = cam->GetComponent<Chaso::TransformComponent>();
+  auto *cc = cam->GetComponent<Chaso::CameraComponent>();
   if (!tr || !cc) return false;
   const DiveParams &p = *p_;
 
@@ -821,7 +832,7 @@ inline bool DiveSequence::Step(float dt) {
   // 着水後：水中エフェクトを surfaceBlend 秒で掛けきり、深さに応じてフォグを暗くする
   if (effectsOn_) {
     submerged_ += dt;
-    PostProcess *pp = RC::GetRenderContext().GetPostProcess();
+    Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess();
     const float blend = (p.surfaceBlend > 0.0f) ? Smooth01(submerged_ / p.surfaceBlend) : 1.0f;
     UnderwaterLook::SetLerp(pp, blend);
     UnderwaterLook::ApplyFogByDepth(pp, *look_, depth_);
@@ -913,18 +924,18 @@ public:
   /// @param look    水中の見た目（演出中は参照を保持するので寿命に注意）
   /// @param bubbles 泡のエミッタ（nullptr なら泡なし）
   /// @return 開始できたら true。カメラが不正なら false
-  bool Begin(const std::shared_ptr<Entity> &cam, float waterY, const RiseParams &p,
+  bool Begin(const std::shared_ptr<Chaso::Entity> &cam, float waterY, const RiseParams &p,
              const UnderwaterLook::Params &look, Bubbles *bubbles);
 
   /// @brief 途中で止める。カメラは最終位置へ置き、画面効果は外す
   void End() {
     if (auto cam = LockCamera()) {
-      if (auto *tr = cam->GetComponent<TransformComponent>()) {
+      if (auto *tr = cam->GetComponent<Chaso::TransformComponent>()) {
         tr->position = goalPos_;
         tr->rotation = goalRot_;
       }
     }
-    PostProcess *pp = RC::GetRenderContext().GetPostProcess();
+    Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess();
     if (effectsOn_) UnderwaterLook::RemoveStack(pp);
     lens_.Clear(pp);
     if (bubbles_) bubbles_->SetEmission(0);
@@ -968,10 +979,10 @@ private:
   const UnderwaterLook::Params *look_ = nullptr;     ///< 水中の見た目（Begin で渡されたもの）
   Bubbles *bubbles_ = nullptr;                       ///< 泡のエミッタ（nullptr 可）
   StateMachine<RiseSequence> fsm_;                   ///< 段階のステートマシン（状態が無い＝未開始 / 終了）
-  TransformComponent *camTr_ = nullptr;              ///< Step の間だけ有効なカメラの Transform（状態クラスが書き換える）
+  Chaso::TransformComponent *camTr_ = nullptr;              ///< Step の間だけ有効なカメラの Transform（状態クラスが書き換える）
   float waterY_ = 0.0f;                              ///< 水面のワールド Y
-  RC::Vector3 startPos_{}, surfacePos_{}, goalPos_{}; ///< 開始位置 / 水面直下の中継点 / 最終位置
-  RC::Vector3 startRot_{}, goalRot_{};               ///< 開始時の向き / 最終の向き
+  Chaso::Vector3 startPos_{}, surfacePos_{}, goalPos_{}; ///< 開始位置 / 水面直下の中継点 / 最終位置
+  Chaso::Vector3 startRot_{}, goalRot_{};               ///< 開始時の向き / 最終の向き
   bool effectsOn_ = false;                           ///< 水中エフェクトを積んでいるか
   bool surfaced_ = false;                            ///< 水面を抜けたか
   float surfacedTime_ = 0.0f;                        ///< 水面を抜けてからの経過時間（秒）
@@ -987,7 +998,7 @@ public:
   void OnEnter(RiseSequence &owner, StateMachine<RiseSequence> &machine) override {
     (void)machine;
     owner.ResetPhaseTime();
-    Log::Print("[WaterCameraFx] rise finished");
+    Chaso::Log::Print("[WaterCameraFx] rise finished");
   }
   void OnUpdate(RiseSequence &owner, StateMachine<RiseSequence> &machine, float deltaTime) override {
     (void)owner;
@@ -1007,12 +1018,12 @@ public:
   void OnUpdate(RiseSequence &owner, StateMachine<RiseSequence> &machine, float deltaTime) override {
     (void)deltaTime;
     const RiseParams &p = *owner.p_;
-    TransformComponent *tr = owner.camTr_;
+    Chaso::TransformComponent *tr = owner.camTr_;
     const float u = owner.PhaseTime() / (std::max)(p.climbTime, 1e-3f);
-    tr->position = RC::Lerp(owner.surfacePos_, owner.goalPos_, Smooth01(u));
+    tr->position = Chaso::Lerp(owner.surfacePos_, owner.goalPos_, Smooth01(u));
     // 水面を抜けた直後は水平線を見せ、上がりきる手前で最終の向きへ傾く
     const float r = Smooth01((u - 0.2f) / 0.8f);
-    tr->rotation = RC::Lerp({0.0f, owner.goalRot_.y, owner.goalRot_.z}, owner.goalRot_, r);
+    tr->rotation = Chaso::Lerp({0.0f, owner.goalRot_.y, owner.goalRot_.z}, owner.goalRot_, r);
     if (u >= 1.0f) {
       tr->position = owner.goalPos_;
       tr->rotation = owner.goalRot_;
@@ -1032,11 +1043,11 @@ public:
   void OnUpdate(RiseSequence &owner, StateMachine<RiseSequence> &machine, float deltaTime) override {
     (void)deltaTime;
     const RiseParams &p = *owner.p_;
-    TransformComponent *tr = owner.camTr_;
+    Chaso::TransformComponent *tr = owner.camTr_;
     const float u = owner.PhaseTime() / (std::max)(p.underwaterTime, 1e-3f);
     const float e = EaseOutPow(u, p.ease);
-    tr->position = RC::Lerp(owner.startPos_, owner.surfacePos_, e);
-    tr->rotation = RC::Lerp(owner.startRot_, {0.0f, owner.goalRot_.y, owner.goalRot_.z}, Smooth01(u));
+    tr->position = Chaso::Lerp(owner.startPos_, owner.surfacePos_, e);
+    tr->rotation = Chaso::Lerp(owner.startRot_, {0.0f, owner.goalRot_.y, owner.goalRot_.z}, Smooth01(u));
     if (u >= 1.0f) machine.ChangeState<ClimbState>();
   }
   const char *Name() const override { return "underwater"; }
@@ -1044,10 +1055,10 @@ public:
 
 // ---- RiseSequence のうち、状態クラスを使う関数（状態クラスが完全型になってから定義する）----
 
-inline bool RiseSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY, const RiseParams &p,
+inline bool RiseSequence::Begin(const std::shared_ptr<Chaso::Entity> &cam, float waterY, const RiseParams &p,
                                 const UnderwaterLook::Params &look, Bubbles *bubbles) {
   if (!cam) return false;
-  auto *tr = cam->GetComponent<TransformComponent>();
+  auto *tr = cam->GetComponent<Chaso::TransformComponent>();
   if (!tr) return false;
 
   // 現在のカメラを最終位置として覚え、深海の開始位置・水面直下の中継点を決める
@@ -1066,7 +1077,7 @@ inline bool RiseSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY
   tr->rotation = startRot_;
 
   // 最初から完全に水中の見た目で始める。泡は水面に届かない深さから始まるときだけ出す
-  if (PostProcess *pp = RC::GetRenderContext().GetPostProcess()) {
+  if (Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess()) {
     UnderwaterLook::SetupLight(pp, look, waterY);
     UnderwaterLook::AddStack(pp);
     UnderwaterLook::SetLerp(pp, 1.0f);
@@ -1079,7 +1090,7 @@ inline bool RiseSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY
   }
   fsm_.ChangeState<UnderwaterState>();
   fsm_.ApplyPending(*this); // Begin の直後から IsActive() / IsMoving() が true になるよう、すぐ切り替える
-  Log::Print("[WaterCameraFx] rise begin");
+  Chaso::Log::Print("[WaterCameraFx] rise begin");
   return true;
 }
 
@@ -1088,9 +1099,9 @@ inline bool RiseSequence::IsMoving() const {
 }
 
 inline bool RiseSequence::Step(float dt) {
-  PostProcess *pp = RC::GetRenderContext().GetPostProcess();
+  Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess();
   auto cam = LockCamera();
-  auto *tr = cam ? cam->GetComponent<TransformComponent>() : nullptr;
+  auto *tr = cam ? cam->GetComponent<Chaso::TransformComponent>() : nullptr;
   if (!tr) {
     End();
     return false;
@@ -1187,9 +1198,9 @@ public:
   /// @param cam 動かすカメラ（Transform が必要。現在の位置・向きが最終位置になる）
   /// @param p   降下の調整値（演出中は参照を保持するので寿命に注意）
   /// @return 開始できたら true。カメラが不正なら false
-  bool Begin(const std::shared_ptr<Entity> &cam, const DescendParams &p) {
+  bool Begin(const std::shared_ptr<Chaso::Entity> &cam, const DescendParams &p) {
     if (!cam) return false;
-    auto *tr = cam->GetComponent<TransformComponent>();
+    auto *tr = cam->GetComponent<Chaso::TransformComponent>();
     if (!tr) return false;
     *this = DescendSequence{};
     p_ = &p;
@@ -1200,21 +1211,21 @@ public:
     startRot_ = {p.pitchStart, goalRot_.y, goalRot_.z};
     tr->position = startPos_;
     tr->rotation = startRot_;
-    flash_.TriggerFromPeak(RC::GetRenderContext().GetPostProcess(), p.flashEv, p.flashDuration);
+    flash_.TriggerFromPeak(Chaso::GetRenderContext().GetPostProcess(), p.flashEv, p.flashDuration);
     moving_ = true;
-    Log::Print("[WaterCameraFx] descend begin");
+    Chaso::Log::Print("[WaterCameraFx] descend begin");
     return true;
   }
 
   /// @brief 途中で止める。カメラは最終位置へ置き、露出は戻す
   void End() {
     if (auto cam = LockCamera()) {
-      if (auto *tr = cam->GetComponent<TransformComponent>()) {
+      if (auto *tr = cam->GetComponent<Chaso::TransformComponent>()) {
         tr->position = goalPos_;
         tr->rotation = goalRot_;
       }
     }
-    flash_.Clear(RC::GetRenderContext().GetPostProcess());
+    flash_.Clear(Chaso::GetRenderContext().GetPostProcess());
     *this = DescendSequence{};
   }
 
@@ -1239,11 +1250,11 @@ private:
   /// @return カメラが消えていたら false（そのときは End 済み）
   /// @note カメラが止まった後も露出の減衰は続ける。
   bool Step(float dt) override {
-    PostProcess *pp = RC::GetRenderContext().GetPostProcess();
+    Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess();
     flash_.Update(pp, dt);
     if (!moving_) return true;
     auto cam = LockCamera();
-    auto *tr = cam ? cam->GetComponent<TransformComponent>() : nullptr;
+    auto *tr = cam ? cam->GetComponent<Chaso::TransformComponent>() : nullptr;
     if (!tr) {
       End();
       return false;
@@ -1251,21 +1262,21 @@ private:
     AdvancePhaseTime(dt);
     const float u = PhaseTime() / (std::max)(p_->duration, 1e-3f);
     // 位置は最初に速く、最後にふわりと止まる。向きは少し遅れて真下（最終の向き）へ傾く
-    tr->position = RC::Lerp(startPos_, goalPos_, Chaso::Ease::Evaluate(Chaso::EaseType::OutCubic, u));
-    tr->rotation = RC::Lerp(startRot_, goalRot_, Smooth01((u - 0.15f) / 0.85f));
+    tr->position = Chaso::Lerp(startPos_, goalPos_, Chaso::Ease::Evaluate(Chaso::EaseType::OutCubic, u));
+    tr->rotation = Chaso::Lerp(startRot_, goalRot_, Smooth01((u - 0.15f) / 0.85f));
     if (u >= 1.0f) {
       tr->position = goalPos_;
       tr->rotation = goalRot_;
       moving_ = false;
-      Log::Print("[WaterCameraFx] descend finished");
+      Chaso::Log::Print("[WaterCameraFx] descend finished");
     }
     return true;
   }
 
   const DescendParams *p_ = nullptr;   ///< 調整値（Begin で渡されたもの）
   bool moving_ = false;                ///< 降下中か
-  RC::Vector3 startPos_{}, goalPos_{}; ///< 開始位置 / 最終位置
-  RC::Vector3 startRot_{}, goalRot_{}; ///< 開始時の向き / 最終の向き
+  Chaso::Vector3 startPos_{}, goalPos_{}; ///< 開始位置 / 最終位置
+  Chaso::Vector3 startRot_{}, goalRot_{}; ///< 開始時の向き / 最終の向き
   ExposureFlash flash_;                ///< 白く飛んだ露出からの戻し
 };
 
@@ -1300,19 +1311,19 @@ public:
   /// @param waterY 水面のワールド Y（水中から始まったときに上昇量へ深さを足すのに使う）
   /// @param p      跳ね上がりの調整値（演出中は参照を保持するので寿命に注意）
   /// @return 開始できたら true。カメラが不正なら false
-  bool Begin(const std::shared_ptr<Entity> &cam, float waterY, const AscendParams &p);
+  bool Begin(const std::shared_ptr<Chaso::Entity> &cam, float waterY, const AscendParams &p);
 
   /// @brief 途中で止める（露出を戻し、自分で積んだ ColorGrade を外す）
   /// @param restoreCamera カメラの位置・向き・画角を開始時へ戻すか
   void End(bool restoreCamera) {
-    flash_.Clear(RC::GetRenderContext().GetPostProcess());
+    flash_.Clear(Chaso::GetRenderContext().GetPostProcess());
     if (restoreCamera) {
       if (auto cam = LockCamera()) {
-        if (auto *tr = cam->GetComponent<TransformComponent>()) {
+        if (auto *tr = cam->GetComponent<Chaso::TransformComponent>()) {
           tr->position = basePos_;
           tr->rotation = baseRot_;
         }
-        if (auto *cc = cam->GetComponent<CameraComponent>()) cc->fovY = baseFov_;
+        if (auto *cc = cam->GetComponent<Chaso::CameraComponent>()) cc->fovY = baseFov_;
       }
     }
     *this = AscendSequence{};
@@ -1342,9 +1353,9 @@ private:
 
   /// @brief Step の間だけ有効な、カメラのコンポーネントと PostProcess（状態クラスが書き換える）
   struct FrameParts {
-    TransformComponent *tr = nullptr; ///< カメラの Transform
-    CameraComponent *cc = nullptr;    ///< カメラの CameraComponent
-    PostProcess *pp = nullptr;        ///< 露出を上げる PostProcess（nullptr 可）
+    Chaso::TransformComponent *tr = nullptr; ///< カメラの Transform
+    Chaso::CameraComponent *cc = nullptr;    ///< カメラの CameraComponent
+    Chaso::PostProcess *pp = nullptr;        ///< 露出を上げる PostProcess（nullptr 可）
   };
 
   /// @brief Update の対象か
@@ -1358,8 +1369,8 @@ private:
   const AscendParams *p_ = nullptr;  ///< 調整値（Begin で渡されたもの）
   StateMachine<AscendSequence> fsm_; ///< 段階のステートマシン（状態が無い＝未開始）
   FrameParts frame_{};               ///< Step の間だけ有効なカメラのコンポーネントと PostProcess
-  RC::Vector3 basePos_{};            ///< 開始時のカメラ位置
-  RC::Vector3 baseRot_{};            ///< 開始時のカメラ回転
+  Chaso::Vector3 basePos_{};            ///< 開始時のカメラ位置
+  Chaso::Vector3 baseRot_{};            ///< 開始時のカメラ回転
   float baseFov_ = 0.45f;            ///< 開始時の画角（rad）
   float rise_ = 0.0f;                ///< 跳ね上がる高さ（m。水中開始なら水面までの深さを含む）
   float white_ = 0.0f;               ///< 白い幕の不透明度（0〜1）
@@ -1393,7 +1404,7 @@ public:
   void OnUpdate(AscendSequence &owner, StateMachine<AscendSequence> &machine, float deltaTime) override {
     (void)deltaTime;
     const AscendParams &p = *owner.p_;
-    TransformComponent *tr = owner.frame_.tr;
+    Chaso::TransformComponent *tr = owner.frame_.tr;
     const float u = (std::min)(owner.PhaseTime() / (std::max)(p.launch, 1e-3f), 1.0f);
     const float startY = owner.basePos_.y - ((p.anticipation > 0.0f) ? p.dip : 0.0f);
     // 最初は速く飛び出し（EaseOutQuad）、そのまま空へ抜けていく
@@ -1429,10 +1440,10 @@ public:
 
 // ---- AscendSequence のうち、状態クラスを使う関数（状態クラスが完全型になってから定義する）----
 
-inline bool AscendSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY, const AscendParams &p) {
+inline bool AscendSequence::Begin(const std::shared_ptr<Chaso::Entity> &cam, float waterY, const AscendParams &p) {
   if (!cam) return false;
-  auto *tr = cam->GetComponent<TransformComponent>();
-  auto *cc = cam->GetComponent<CameraComponent>();
+  auto *tr = cam->GetComponent<Chaso::TransformComponent>();
+  auto *cc = cam->GetComponent<Chaso::CameraComponent>();
   if (!tr || !cc) return false;
   *this = AscendSequence{};
   p_ = &p;
@@ -1450,7 +1461,7 @@ inline bool AscendSequence::Begin(const std::shared_ptr<Entity> &cam, float wate
     fsm_.ChangeState<LaunchState>();
   }
   fsm_.ApplyPending(*this); // Begin の直後から IsActive() が true になるよう、すぐ切り替える
-  Log::Print("[WaterCameraFx] ascend begin");
+  Chaso::Log::Print("[WaterCameraFx] ascend begin");
   return true;
 }
 
@@ -1461,13 +1472,13 @@ inline float AscendSequence::DoneTime() const { return fsm_.IsIn<DoneState>() ? 
 inline bool AscendSequence::Step(float dt) {
   auto cam = LockCamera();
   if (!cam) return false;
-  auto *tr = cam->GetComponent<TransformComponent>();
-  auto *cc = cam->GetComponent<CameraComponent>();
+  auto *tr = cam->GetComponent<Chaso::TransformComponent>();
+  auto *cc = cam->GetComponent<Chaso::CameraComponent>();
   if (!tr || !cc) return false;
 
   // 段階ごとのカメラの動きは状態クラスへ任せる（遷移もそちらで決まる）
   AdvancePhaseTime(dt);
-  frame_ = {tr, cc, RC::GetRenderContext().GetPostProcess()};
+  frame_ = {tr, cc, Chaso::GetRenderContext().GetPostProcess()};
   fsm_.Update(*this, dt);
   frame_ = {};
   return true;

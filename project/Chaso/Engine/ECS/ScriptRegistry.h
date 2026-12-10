@@ -6,6 +6,7 @@
 #include <vector>
 #include "ScriptableEntity.h"
 
+namespace Chaso {
 /// @class ScriptRegistry
 /// @brief スクリプトの型名と生成関数を対応付けるレジストリ
 /// @details エディタ UI などから、C++ スクリプトを名前だけで動的に生成できるようにする。
@@ -44,8 +45,10 @@ private:
     namespace { \
         struct ScriptRegisterer_##Type { \
             ScriptRegisterer_##Type() { \
-                ScriptRegistry::Register(#Type, []() -> std::unique_ptr<ScriptableEntity> { return std::make_unique<Type>(); }); \
+                ::Chaso::ScriptRegistry::Register(#Type, []() -> std::unique_ptr<::Chaso::ScriptableEntity> { return std::make_unique<Type>(); }); \
             } \
         }; \
-        static ScriptRegisterer_##Type g_ScriptRegisterer_##Type; \
+        static ScriptRegisterer_##Type g_scriptRegisterer_##Type; \
     }
+
+} // namespace Chaso

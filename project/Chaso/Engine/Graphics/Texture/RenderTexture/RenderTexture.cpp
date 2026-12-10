@@ -1,9 +1,10 @@
 #include "RenderTexture.h"
 #include "Dx12Core.h"
 
+namespace Chaso {
 void RenderTexture::Initialize(Dx12Core *dxCore, uint32_t width,
                                uint32_t height, DXGI_FORMAT format,
-                               const RC::Vector4& clearColor) {
+                               const Chaso::Vector4& clearColor) {
   auto device = dxCore->GetDevice();
 
   // 1. リソースの作成（初期状態を COMMON にして確実にバリアが張られるようにする）
@@ -76,7 +77,7 @@ void RenderTexture::TransitionToShaderResource(ID3D12GraphicsCommandList *cmdLis
 Microsoft::WRL::ComPtr<ID3D12Resource>
 RenderTexture::CreateRenderTextureResource(
     Microsoft::WRL::ComPtr<ID3D12Device> device, UINT width, UINT height,
-    DXGI_FORMAT format, const RC::Vector4 &clearColor) {
+    DXGI_FORMAT format, const Chaso::Vector4 &clearColor) {
   D3D12_RESOURCE_DESC resourceDesc{};
   resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
   resourceDesc.Width = width;
@@ -105,3 +106,5 @@ RenderTexture::CreateRenderTextureResource(
 
   return resource;
 }
+
+} // namespace Chaso

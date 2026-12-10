@@ -5,6 +5,7 @@
 #include <wrl/client.h>
 #include "SRVManager/SRVManager.h"
 
+namespace Chaso {
 class SRVManager;
 
 /// @class StructuredBufferManager
@@ -70,3 +71,5 @@ private:
   Microsoft::WRL::ComPtr<ID3D12Device> device_;     ///< デバイス（ComPtr で参照を保持）
   std::vector<Entry> entries_;                     ///< バッファエントリの配列
 };
+
+} // namespace Chaso

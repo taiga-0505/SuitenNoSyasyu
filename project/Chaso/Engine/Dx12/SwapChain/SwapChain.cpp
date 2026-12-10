@@ -1,6 +1,7 @@
 #include "SwapChain.h"
 #include <format>
 
+namespace Chaso {
 void SwapChain::Init(IDXGIFactory6 *factory, ID3D12Device *device,
                      ID3D12CommandQueue *queue, HWND hwnd, UINT width,
                      UINT height, DXGI_FORMAT format, UINT frameCount,
@@ -14,8 +15,8 @@ void SwapChain::Init(IDXGIFactory6 *factory, ID3D12Device *device,
   format_ = format;
   frameCount_ = (frameCount >= 1 && frameCount <= kMaxFrames) ? frameCount : 2;
   allowTearing_ = allowTearing;
-  createSwapChain(hwnd);
-  createBackBufferRTVs();
+  CreateSwapChain(hwnd);
+  CreateBackBufferRTVs();
 }
 
 void SwapChain::Term() {
@@ -47,14 +48,14 @@ void SwapChain::Resize(UINT width, UINT height) {
   HRESULT hr =
       swap_->ResizeBuffers(frameCount_, width_, height_, format_, flags);
   assert(SUCCEEDED(hr));
-  createBackBufferRTVs();
+  CreateBackBufferRTVs();
 }
 
 void SwapChain::Present(UINT syncInterval, UINT flags) {
   swap_->Present(syncInterval, flags);
 }
 
-void SwapChain::createSwapChain(HWND hwnd) {
+void SwapChain::CreateSwapChain(HWND hwnd) {
   DXGI_SWAP_CHAIN_DESC1 desc{};
   desc.Width = width_;
   desc.Height = height_;
@@ -83,7 +84,7 @@ void SwapChain::createSwapChain(HWND hwnd) {
   assert(SUCCEEDED(hr));
 }
 
-void SwapChain::createBackBufferRTVs() {
+void SwapChain::CreateBackBufferRTVs() {
   assert(device_);
   // RTV ヒープが渡されていれば、その先頭からフレーム数ぶん作る
   for (UINT i = 0; i < frameCount_; ++i) {
@@ -109,3 +110,5 @@ void SwapChain::createBackBufferRTVs() {
     }
   }
 }
+
+} // namespace Chaso

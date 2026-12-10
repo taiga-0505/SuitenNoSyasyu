@@ -6,15 +6,16 @@
 #include <string>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class SkyboxComponent
 /// @brief スカイボックスを描画するコンポーネント
-/// @details RC::CreateSkyBox()（DDS キューブマップ）か RC::CreateProceduralSkyBox()（プロシージャル空）で
+/// @details Chaso::CreateSkyBox()（DDS キューブマップ）か Chaso::CreateProceduralSkyBox()（プロシージャル空）で
 ///          作ったハンドルを保持する。procedural が true ならプロシージャル空を使い、skyboxPath は使わない。
 class SkyboxComponent : public IComponent {
 public:
   int skyboxHandle = -1;  ///< スカイボックスのハンドル（未設定なら -1）
   bool visible = true;    ///< 表示するか
-  RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
+  Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
 
   /// @brief 有効なハンドルが設定されているかを返す
   /// @return skyboxHandle が 0 以上なら true
@@ -23,7 +24,7 @@ public:
   std::string skyboxPath; ///< シリアライズ用のアセットパス
 
   bool procedural = false;        ///< true ならプロシージャル空（グラデーション・太陽・雲を GPU で描く）を使う
-  RC::ProceduralSkySettings sky;  ///< プロシージャル空の見た目（procedural のときだけ使う）
+  Chaso::ProceduralSkySettings sky;  ///< プロシージャル空の見た目（procedural のときだけ使う）
 
   /// @brief コンポーネントの型名を返す
   /// @return "SkyboxComponent"
@@ -32,7 +33,7 @@ public:
   /// @brief パス・表示フラグ・色・プロシージャル空の設定を JSON に書き出す
   /// @return skyboxPath / visible / color / procedural / proceduralSky を格納した JSON
   nlohmann::json Serialize() const override {
-    auto v3 = [](const RC::Vector3& v) { return nlohmann::json::array({v.x, v.y, v.z}); };
+    auto v3 = [](const Chaso::Vector3& v) { return nlohmann::json::array({v.x, v.y, v.z}); };
     return {
       {"skyboxPath", skyboxPath},
       {"visible", visible},
@@ -75,7 +76,7 @@ public:
     if (j.contains("procedural")) procedural = j["procedural"].get<bool>();
     if (j.contains("proceduralSky")) {
       const auto& p = j["proceduralSky"];
-      auto rd3 = [&p](const char* key, RC::Vector3& out) {
+      auto rd3 = [&p](const char* key, Chaso::Vector3& out) {
         if (p.contains(key) && p[key].is_array() && p[key].size() >= 3) {
           out = {p[key][0].get<float>(), p[key][1].get<float>(), p[key][2].get<float>()};
         }
@@ -106,3 +107,5 @@ public:
     }
   }
 };
+
+} // namespace Chaso

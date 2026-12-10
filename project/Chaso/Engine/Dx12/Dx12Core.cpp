@@ -4,9 +4,10 @@
 
 #include "Common/Log/Log.h"
 #include "Dx12Core.h"
-#include "RC.h"
+#include "Chaso.h"
 #include "Utility/ScreenCapture.h"
 
+namespace Chaso {
 using Microsoft::WRL::ComPtr;
 // ---------- デバッグ用ヘルパー ----------
 /// @brief D3D12 デバイスに残っている生存オブジェクトをデバッグ出力へ報告する
@@ -444,3 +445,5 @@ void Dx12Core::StopRecording() {
     videoRecorder_.Stop();
   }
 }
+
+} // namespace Chaso

@@ -21,6 +21,7 @@
 #include "Game/Framework/TransitionDemo.h"
 #include "Game/Framework/UnderwaterLook.h"
 #include "Game/Framework/WaterCameraFx.h"
+#include "Game/Framework/UiLayout.h"
 #include "Scene.h"
 #include "SceneFlow.h"
 #include "Common/Tween/Easing.h"
@@ -65,21 +66,21 @@ public:
   /// @param scene 生成先のシーン
   /// @details 手順（エンティティ生成 → 共通設定 → 種類ごとの設定 → ランタイム初期化）は固定で、
   ///          種類ごとの設定だけを派生の Configure に任せる（Template Method）。
-  void Spawn(Scene *scene) {
+  void Spawn(Chaso::Scene *scene) {
     auto e = scene->CreateEntity(EntityName());
     if (!e) return;
     e->SetTag("transient", 1);
-    auto &tr = e->AddComponent<TransformComponent>();
+    auto &tr = e->AddComponent<Chaso::TransformComponent>();
     tr.position = {0.0f, -200.0f, 0.0f}; // 使うまでは画面外
-    auto &gpu = e->AddComponent<GPUParticleComponent>();
+    auto &gpu = e->AddComponent<Chaso::GPUParticleComponent>();
     if (auto *ps = gpu.particleSystem.get()) {
-      ps->SetParticleType(ParticleType::Default);   // EmitParticle.CS：形状・速度・寿命・色を全部使う
+      ps->SetParticleType(Chaso::ParticleType::Default);   // EmitParticle.CS：形状・速度・寿命・色を全部使う
       ps->SetPipelinePrefix("gpu_particle_bubble");  // 中が透ける泡の輪（飛び込み・浮上の泡と同じ描き方）
-      ps->SetBlendMode(kBlendModeNormal);            // BubbleParticle.PS は乗算済みでない色＋α を返す
+      ps->SetBlendMode(Chaso::kBlendModeNormal);            // BubbleParticle.PS は乗算済みでない色＋α を返す
       ps->SetMaxParticles(1024);
       ps->SetEmitCount(0);
     }
-    if (auto *ps = e->GetComponent<GPUParticleComponent>()->particleSystem.get()) Configure(*ps);
+    if (auto *ps = e->GetComponent<Chaso::GPUParticleComponent>()->particleSystem.get()) Configure(*ps);
     scene->InitDynamicEntityRuntime(*e);
     entity_ = e;
   }
@@ -116,13 +117,13 @@ protected:
 
   /// @brief 粒の形状・速度・寿命・色を設定する（生成時に 1 回）
   /// @param ps 設定先のパーティクルシステム
-  virtual void Configure(GPUParticle &ps) const = 0;
+  virtual void Configure(Chaso::GPUParticle &ps) const = 0;
 
   /// @brief 文字の大きさに合わせて射出範囲を変える
   /// @param ps 対象のパーティクルシステム
   /// @param width 文字の幅（m。SizeScale 適用済み）
   /// @param length 文字の高さ（m。SizeScale 適用済み）
-  virtual void FitShape(GPUParticle &ps, float width, float length) const = 0;
+  virtual void FitShape(Chaso::GPUParticle &ps, float width, float length) const = 0;
 
   /// @brief 射出する高さ
   /// @param y 呼び出し側が指定した高さ
@@ -148,8 +149,8 @@ private:
   void Place(float x, float y, float z, float width, float length) {
     auto e = entity_.lock();
     if (!e) return;
-    if (auto *tr = e->GetComponent<TransformComponent>()) tr->position = {x, y, z};
-    auto *gpu = e->GetComponent<GPUParticleComponent>();
+    if (auto *tr = e->GetComponent<Chaso::TransformComponent>()) tr->position = {x, y, z};
+    auto *gpu = e->GetComponent<Chaso::GPUParticleComponent>();
     auto *ps = gpu ? gpu->particleSystem.get() : nullptr;
     if (!ps) return;
     // 位置はシーン側が毎フレーム Transform から写すが、同じフレームに射出されるよう直接も書く
@@ -162,12 +163,12 @@ private:
   void SetEmission(uint32_t count) {
     auto e = entity_.lock();
     if (!e) return;
-    if (auto *gpu = e->GetComponent<GPUParticleComponent>()) {
+    if (auto *gpu = e->GetComponent<Chaso::GPUParticleComponent>()) {
       if (gpu->particleSystem) gpu->particleSystem->SetEmitCount(count);
     }
   }
 
-  std::weak_ptr<Entity> entity_; ///< エミッタのエンティティ
+  std::weak_ptr<Chaso::Entity> entity_; ///< エミッタのエンティティ
 };
 
 /// @brief spray：外へ広がる小さな泡
@@ -177,11 +178,11 @@ protected:
   const char *EntityName() const override { return "TitleSplashSpray"; }
 
   /// @copydoc SplashLayer::Configure
-  void Configure(GPUParticle &ps) const override {
+  void Configure(Chaso::GPUParticle &ps) const override {
     // Cone は「真上から coneAngle まで」の範囲にばらけた向きへ、|baseVelocity| の速さで飛ぶ。
     // 角度を大きく（≒ 72°）取って、ほとんどを横向き＝外へ放射状に広げる。
     // 出る位置は半径 tan(coneAngle) × shapeRadius の円内（射出のたびに文字の大きさへ合わせる）
-    ps.emitterShape_ = EmitterShape::Cone;
+    ps.emitterShape_ = Chaso::EmitterShape::Cone;
     ps.coneAngle_ = 1.25f;
     ps.shapeRadius_ = 0.5f;
     ps.baseVelocity_ = {0.0f, 0.04f, 0.0f}; // 1 フレームあたり 0.04 ≒ 2.4 m/s（ゆっくり広がる）
@@ -198,7 +199,7 @@ protected:
   }
 
   /// @copydoc SplashLayer::FitShape
-  void FitShape(GPUParticle &ps, float width, float length) const override {
+  void FitShape(Chaso::GPUParticle &ps, float width, float length) const override {
     // 出る位置の半径 = tan(coneAngle) × shapeRadius。文字の半分くらいの円から出す
     const float r = 0.35f * (std::max)((std::min)(width, length), 0.5f);
     ps.shapeRadius_ = r / (std::max)(std::tan(ps.coneAngle_), 0.1f);
@@ -221,8 +222,8 @@ protected:
   const char *EntityName() const override { return "TitleSplashFoam"; }
 
   /// @copydoc SplashLayer::Configure
-  void Configure(GPUParticle &ps) const override {
-    ps.emitterShape_ = EmitterShape::Box;
+  void Configure(Chaso::GPUParticle &ps) const override {
+    ps.emitterShape_ = Chaso::EmitterShape::Box;
     ps.shapeBoxSize_ = {2.0f, 0.05f, 2.0f};
     ps.baseVelocity_ = {0.0f, 0.0f, 0.0f};
     ps.velocityVariance_ = 0.012f; // その場でゆらゆら
@@ -236,7 +237,7 @@ protected:
   }
 
   /// @copydoc SplashLayer::FitShape
-  void FitShape(GPUParticle &ps, float width, float length) const override {
+  void FitShape(Chaso::GPUParticle &ps, float width, float length) const override {
     ps.shapeBoxSize_ = {(std::max)(width, 0.5f), 0.05f, (std::max)(length, 0.5f)};
   }
 
@@ -260,7 +261,7 @@ protected:
 ///       このスクリプトは水面を「読む」だけで、生成はしない。
 ///     - タイトル文字は 1 文字ずつ、メニュー（スタート／ゲーム終了）は 1 項目ずつ、
 ///       TextMeshComponent を持つエンティティとして OnCreate で生成する。
-///       どれも毎フレーム RC::SampleWaterWaveHeight / SampleWaterWaveNormal（描画と同じ GPU の
+///       どれも毎フレーム Chaso::SampleWaterWaveHeight / SampleWaterWaveNormal（描画と同じ GPU の
 ///       水面を読み戻したもの）で水面の高さと法線をサンプルし、浮き沈み・傾きを追従させる（Floater）。
 ///     - 波紋（マウス／船の航跡など、GPU の WaveSimulation）にも反応する。
 ///       rippleFloat が true のあいだ RenderInteractiveWater のハイトマップ読み戻しを有効にし
@@ -269,7 +270,7 @@ protected:
 ///     - メニューの選択は色・大きさ・浮き上がりで示す。
 ///       ↑↓ / W S / 十字キー / 左スティックで選択、Space / Enter / A ボタンで決定。
 ///       「スタート」→ 飛び込み演出のあと遷移表のきっかけ "start" の行き先へ、「ゲーム終了」→ PostQuitMessage(0)。
-///     - 操作ヒントだけは小さな 2D 文字（OnRender / RC::DrawString）。showHint で消せる。
+///     - 操作ヒントだけは小さな 2D 文字（OnRender / Chaso::DrawString）。showHint で消せる。
 ///
 ///   スタート時の飛び込み（Dive）:
 ///     真上から水面を見ているカメラをそのまま水へ飛び込ませ、深海の暗さまで沈めてから
@@ -368,7 +369,7 @@ protected:
 ///     "riseBubbles"       : 浮上中に泡を流すか
 ///     ※ 実装は Application/Game/Framework/WaterCameraFx.h（Result と共通）
 ///     "underwater"        : 水中の見た目（UnderwaterLook::Params。Game 側と同じキー）
-class TitleScreenScript : public ScriptableEntity {
+class TitleScreenScript : public Chaso::ScriptableEntity {
 private:
   // ==================================================================
   // 設定値（シーン JSON / インスペクタから変える）
@@ -381,11 +382,11 @@ private:
   std::string fontPath = "Resources/fonts/Kiwi_Maru/KiwiMaru-Medium.ttf";
   float letterSize = 3.0f;
   float letterDepth = 0.5f;
-  RC::Vector4 letterColor = {0.97f, 0.98f, 1.0f, 1.0f};
+  Chaso::Vector4 letterColor = {0.97f, 0.98f, 1.0f, 1.0f};
   bool outlineEnabled = true;
   float outlineWidth = 0.04f;
-  RC::Vector4 outlineColor = {0.05f, 0.12f, 0.25f, 1.0f};
-  std::vector<RC::Vector3> letterPositions; ///< x, z, yaw(rad)
+  Chaso::Vector4 outlineColor = {0.05f, 0.12f, 0.25f, 1.0f};
+  std::vector<Chaso::Vector3> letterPositions; ///< x, z, yaw(rad)
   float floatOffset = 0.12f;
   float bobAmplitude = 0.08f;
   float bobPeriod = 2.8f;
@@ -424,10 +425,10 @@ private:
   std::string menuFontPath = "Resources/fonts/Kiwi_Maru/KiwiMaru-Medium.ttf";
   float menuSize = 1.5f;
   float menuDepth = 0.3f;
-  std::vector<RC::Vector2> menuPositions;                    ///< x, z（ベースライン）
-  RC::Vector4 menuColor = {0.46f, 0.56f, 0.64f, 1.0f};         ///< 非選択（暗めにして格を下げる）
-  RC::Vector4 menuSelectedColor = {1.0f, 0.78f, 0.28f, 1.0f}; ///< 選択中（金）
-  RC::Vector4 menuOutlineColor = {0.04f, 0.10f, 0.22f, 1.0f};
+  std::vector<Chaso::Vector2> menuPositions;                    ///< x, z（ベースライン）
+  Chaso::Vector4 menuColor = {0.46f, 0.56f, 0.64f, 1.0f};         ///< 非選択（暗めにして格を下げる）
+  Chaso::Vector4 menuSelectedColor = {1.0f, 0.78f, 0.28f, 1.0f}; ///< 選択中（金）
+  Chaso::Vector4 menuOutlineColor = {0.04f, 0.10f, 0.22f, 1.0f};
   float menuOutlineWidth = 0.04f; ///< メニューの縁取りの太さ（タイトル文字とは別に決める）
   float menuShininess = 0.0f;     ///< メニューの光沢（0 でハイライトなし。真上からの光で面全体が白飛びするため）
   float menuSelectedScale = 1.18f;
@@ -450,7 +451,7 @@ private:
   /// @brief 選択中メニューの左右で回るリングとその波紋の設定値をまとめる
   struct RingParams {
     bool enabled = true;
-    RC::Vector4 color = {1.0f, 0.80f, 0.32f, 1.0f};
+    Chaso::Vector4 color = {1.0f, 0.80f, 0.32f, 1.0f};
     float size = 0.42f;         ///< リングの半径（m。Torus は外径 1.3 なので実寸は ×1.3）
     float gap = 0.9f;           ///< 文字の端からリング中心までの距離（m）
     float spinSpeed = 3.0f;     ///< 回転の速さ（rad/s。水平軸まわりに回すので真上から見ると表裏が返る）
@@ -486,7 +487,7 @@ private:
   bool showHint = true;
   std::string hintFontPath = "Resources/fonts/Kiwi_Maru/KiwiMaru-Regular.ttf";
   float hintFontSize = 20.0f;
-  RC::Vector4 hintBandColor = {0.0f, 0.04f, 0.08f, 0.45f}; ///< ヒントの後ろに敷く帯（a = 0 で出さない）
+  Chaso::Vector4 hintBandColor = {0.0f, 0.04f, 0.08f, 0.45f}; ///< ヒントの後ろに敷く帯（a = 0 で出さない）
   float hintBandPadding = 10.0f; ///< 帯の上下の余白（px）
 
   // ---- 飛び込み（スタート → Game）/ 浮上（Dive 遷移で入ってきたとき）----
@@ -511,7 +512,7 @@ public:
     for (const auto &p : letterPositions) positions.push_back({p.x, p.y, p.z});
     nlohmann::json menuPos = nlohmann::json::array();
     for (const auto &p : menuPositions) menuPos.push_back({p.x, p.y});
-    auto v4 = [](const RC::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
+    auto v4 = [](const Chaso::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
     return {
         {"titleText", titleText},
         {"fontPath", fontPath},
@@ -617,7 +618,7 @@ public:
     auto readS = [&](const char *key, std::string &out) {
       if (j.contains(key) && j[key].is_string()) out = j[key].get<std::string>();
     };
-    auto readVec4 = [&](const char *key, RC::Vector4 &out) {
+    auto readVec4 = [&](const char *key, Chaso::Vector4 &out) {
       if (!j.contains(key)) return;
       const auto &c = j[key];
       if (c.is_array() && c.size() >= 4) {
@@ -638,7 +639,7 @@ public:
       letterPositions.clear();
       for (const auto &p : j["letterPositions"]) {
         if (!p.is_array() || p.size() < 2) continue;
-        RC::Vector3 v{p[0].get<float>(), p[1].get<float>(), 0.0f};
+        Chaso::Vector3 v{p[0].get<float>(), p[1].get<float>(), 0.0f};
         if (p.size() >= 3) v.z = p[2].get<float>();
         letterPositions.push_back(v);
       }
@@ -771,7 +772,7 @@ public:
   void OnImGui() override {
     ImGui::Text("Letters: %d  Menu: %d  Selected: %s", static_cast<int>(letters_.size()),
                 static_cast<int>(menu_.size()), SelectedDebugName());
-    ImGui::Text("Water time: %.2f", RC::GetWaterTime());
+    ImGui::Text("Water time: %.2f", Chaso::GetWaterTime());
     ImGui::SeparatorText("Title Letters");
     ImGui::DragFloat("Float Offset", &floatOffset, 0.01f, -1.0f, 1.0f);
     ImGui::DragFloat("Bob Amplitude", &bobAmplitude, 0.01f, 0.0f, 1.0f);
@@ -780,11 +781,11 @@ public:
     ImGui::DragFloat("Drift Period", &driftPeriod, 0.1f, 0.5f, 60.0f);
     ImGui::DragFloat("Tilt Scale", &tiltScale, 0.05f, 0.0f, 3.0f);
     if (ImGui::Checkbox("Ripple Float", &rippleFloat)) {
-      RC::SetInteractiveWaterReadback(rippleFloat);
+      Chaso::SetInteractiveWaterReadback(rippleFloat);
       readbackOwned_ = rippleFloat;
     }
     ImGui::SameLine();
-    ImGui::TextDisabled(RC::IsInteractiveWaterReadbackEnabled() ? "(readback on)" : "(readback off)");
+    ImGui::TextDisabled(Chaso::IsInteractiveWaterReadbackEnabled() ? "(readback on)" : "(readback off)");
     ImGui::DragFloat("Ripple Tilt", &rippleTiltScale, 0.05f, 0.0f, 3.0f);
     if (ImGui::ColorEdit4("Letter Color", &letterColor.x)) {
       for (auto &f : letters_) ApplyMainColor(f, letterColor);
@@ -857,8 +858,8 @@ public:
     ImGui::DragInt("Splash Count", &intro.splashCount, 1, 0, 512);
     ImGui::DragFloat("Intro Ripple", &intro.rippleStrength, 0.01f, -2.0f, 2.0f);
     // 編集モードは時間が進まず文字が沈んだままになるので、再生中だけ
-    SceneContext *introCtx = GetSceneContext();
-    if (introCtx && introCtx->isPlaying()) {
+    Chaso::SceneContext *introCtx = GetSceneContext();
+    if (introCtx && introCtx->IsPlaying()) {
       if (ImGui::Button("Replay Intro")) StartIntro();
     } else {
       ImGui::TextDisabled("Replay Intro: 再生中のみ");
@@ -868,8 +869,8 @@ public:
     ImGui::ColorEdit4("Hint Band", &hintBandColor.x);
     ImGui::DragFloat("Hint Band Padding", &hintBandPadding, 0.5f, 0.0f, 60.0f);
     ImGui::Checkbox("Show Hint", &showHint);
-    if (Scene *scene = GetScene()) {
-      ImGui::TextUnformatted(("Scene Flow: " + SceneFlow::Get().Describe(scene->Name(), kTriggerStart)).c_str());
+    if (Chaso::Scene *scene = GetScene()) {
+      ImGui::TextUnformatted(("Scene Flow: " + Chaso::SceneFlow::Get().Describe(scene->Name(), kTriggerStart)).c_str());
     }
     ImGui::TextDisabled("menuSize / menuPositions / fonts are applied on scene reload");
 
@@ -904,20 +905,20 @@ protected:
 
     // 前のシーン（Game）の障害物が水面の定数バッファに残っていると、
     // タイトルの水面に岩の反射波が出てしまう。ここには障害物が無いので空にする。
-    RC::SetWaterObstacles(nullptr, 0);
+    Chaso::SetWaterObstacles(nullptr, 0);
 
     // 文字・メニューを波紋にも乗せるため、波紋ハイトマップの CPU 読み戻しを有効にする。
     // タイトルだけの機能なので OnDestroy で必ず戻す（Game では走らせない）。
-    if (rippleFloat && !RC::IsInteractiveWaterReadbackEnabled()) {
-      RC::SetInteractiveWaterReadback(true);
+    if (rippleFloat && !Chaso::IsInteractiveWaterReadbackEnabled()) {
+      Chaso::SetInteractiveWaterReadback(true);
       readbackOwned_ = true;
     }
 
     // 操作ヒント用の 2D フォントを読み込み、文字・メニュー・リング・ポストプロセスを用意する
     if (showHint) {
-      hintFont_ = RC::LoadFont(hintFontPath, hintFontSize);
+      hintFont_ = Chaso::LoadFont(hintFontPath, hintFontSize);
       if (hintFont_ < 0) {
-        Log::Print("[TitleScreenScript] failed to load hint font: " + hintFontPath);
+        Chaso::Log::Print("[TitleScreenScript] failed to load hint font: " + hintFontPath);
       }
     }
 
@@ -931,9 +932,9 @@ protected:
     // （上がってくるカメラが水中の文字を突き抜けないように）、カメラが真上視点に落ち着いてから始める
     bool willRise = false;
     bool playing = false;
-    if (SceneContext *ctx = GetSceneContext()) {
-      playing = ctx->isPlaying();
-      willRise = rise.enabled && playing && ctx->lastTransition == SceneTransition::Dive;
+    if (Chaso::SceneContext *ctx = GetSceneContext()) {
+      playing = ctx->IsPlaying();
+      willRise = rise.enabled && playing && ctx->lastTransition == Chaso::SceneTransition::Dive;
     }
     if (intro.enabled && playing) {
       StartIntro();
@@ -1026,7 +1027,7 @@ protected:
     TitleBlackboard::Get().ClearLetters();
     // 自分が有効にした読み戻しだけ戻す（他が使っていれば触らない）
     if (readbackOwned_) {
-      RC::SetInteractiveWaterReadback(false);
+      Chaso::SetInteractiveWaterReadback(false);
       readbackOwned_ = false;
     }
     // 飛び込み／浮上の途中でエディタから停止された場合は、カメラと画面を元へ戻す。
@@ -1039,7 +1040,7 @@ protected:
     RemoveTitlePost();
 
     if (hintFont_ >= 0) {
-      RC::UnloadFont(hintFont_);
+      Chaso::UnloadFont(hintFont_);
       hintFont_ = -1;
     }
   }
@@ -1054,11 +1055,7 @@ protected:
     // 画面サイズはウィンドウから取得し、取れなければ 1280x720 を仮定する
     float screenW = 1280.0f;
     float screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(screenW, screenH);
     DrawHint(screenW, screenH);
   }
 
@@ -1107,24 +1104,24 @@ private:
 
     /// @copydoc MenuCommand::Execute
     void Execute(TitleScreenScript &owner) const override {
-      SceneContext *sc = owner.GetSceneContext();
-      if (sc && !sc->isPlaying()) return; // 編集モードでは飛ばない（RequestSceneChange と同じ）
+      Chaso::SceneContext *sc = owner.GetSceneContext();
+      if (sc && !sc->IsPlaying()) return; // 編集モードでは飛ばない（RequestSceneChange と同じ）
 
       // 行き先と演出は遷移表で引く。演出が dive のときだけ飛び込み演出を挟む
       std::string transition;
       if (!owner.LookupTransition(kTriggerStart, owner.startTarget_, transition) || owner.startTarget_.empty()) {
-        Log::Print("[TitleScreenScript] scene flow has no target for 'start'");
+        Chaso::Log::Print("[TitleScreenScript] scene flow has no target for 'start'");
         return;
       }
-      if (owner.dive.enabled && transition == SceneTransitions::kDive && owner.BeginDive()) {
+      if (owner.dive.enabled && transition == Chaso::SceneTransitions::kDive && owner.BeginDive()) {
         // 遷移要求は沈みきったあと UpdateDive が出す
         owner.decided_ = true;
-        Log::Print("[TitleScreenScript] start -> dive -> " + owner.startTarget_);
+        Chaso::Log::Print("[TitleScreenScript] start -> dive -> " + owner.startTarget_);
       } else if (owner.RequestSceneChange(owner.startTarget_)) {
         owner.decided_ = true;
-        Log::Print("[TitleScreenScript] start -> " + owner.startTarget_);
+        Chaso::Log::Print("[TitleScreenScript] start -> " + owner.startTarget_);
       } else {
-        Log::Print("[TitleScreenScript] scene change refused: " + owner.startTarget_);
+        Chaso::Log::Print("[TitleScreenScript] scene change refused: " + owner.startTarget_);
       }
     }
   };
@@ -1142,12 +1139,12 @@ private:
     /// @copydoc MenuCommand::Execute
     void Execute(TitleScreenScript &owner) const override {
       if (owner.quitEnabled) {
-        Log::Print("[TitleScreenScript] quit requested");
+        Chaso::Log::Print("[TitleScreenScript] quit requested");
         owner.decided_ = true;
         // App::Run のメッセージループは WM_QUIT で抜けて Term() へ進む
         PostQuitMessage(0);
       } else {
-        Log::Print("[TitleScreenScript] quit is disabled (quitEnabled = false)");
+        Chaso::Log::Print("[TitleScreenScript] quit is disabled (quitEnabled = false)");
       }
     }
   };
@@ -1305,8 +1302,8 @@ private:
   /// @details このクラスの中だけで使う private な値の束（振る舞いは本体の UpdateFloater などが持つ）。
   ///          外へは公開しないので struct のままにしている。
   struct Floater {
-    std::weak_ptr<Entity> entity;
-    RC::Vector3 basePos{};      ///< 静水面上の基準位置（x, 0, z）。z はベースライン
+    std::weak_ptr<Chaso::Entity> entity;
+    Chaso::Vector3 basePos{};      ///< 静水面上の基準位置（x, 0, z）。z はベースライン
     float yaw = 0.0f;           ///< 水面上での向き（rad）
     float phase = 0.0f;         ///< 漂い・上下動の位相オフセット
     float depth = 0.2f;         ///< 押し出し厚さ（底面の位置を出すのに使う）
@@ -1322,8 +1319,8 @@ private:
     float introY = 0.0f;        ///< 起動演出の上下オフセット（負で水中）
     float introScale = 1.0f;    ///< 起動演出の拡大率（メニューの出現）
     bool breached = true;       ///< 起動演出で水面を抜けたか（抜けた瞬間に飛沫・波紋を出す）
-    RC::Vector3 push{};         ///< 船などに押しのけられた量（xz、m）。ばねで基準位置へ戻る
-    RC::Vector3 pushVel{};      ///< 押しのけの戻る速さ（m/s）
+    Chaso::Vector3 push{};         ///< 船などに押しのけられた量（xz、m）。ばねで基準位置へ戻る
+    Chaso::Vector3 pushVel{};      ///< 押しのけの戻る速さ（m/s）
     float shake = 0.0f;         ///< ぶつかったときの揺れの強さ（rad。減衰していく）
     /// 真上から見た形（縁取り込みの距離場）。タコが文字の形に沿ってしがみつくのに使う
     std::shared_ptr<const TitleBlackboard::LetterMask> mask;
@@ -1361,14 +1358,14 @@ private:
   /// @param index 文字の番号（左から 0 始まり）
   /// @param count 文字の総数
   /// @return letterPositions と同じ並び（x, z, yaw）の Vector3。y に Z、z に yaw が入る
-  RC::Vector3 DefaultLetterPosition(int index, int count) const {
+  Chaso::Vector3 DefaultLetterPosition(int index, int count) const {
     const float spacing = letterSize * 1.55f;
     const float x0 = -spacing * static_cast<float>(count - 1) * 0.5f;
     // 決め打ちのジグザグ（乱数だと毎回位置が変わって見た目を詰められないため）
     static const float kZOffsets[] = {0.9f, -0.5f, 1.4f, -0.9f, 0.4f, -1.2f, 0.7f, -0.3f};
     static const float kYaws[] = {-0.10f, 0.08f, -0.04f, 0.12f, -0.07f, 0.05f, -0.11f, 0.06f};
     const int n = static_cast<int>(sizeof(kZOffsets) / sizeof(kZOffsets[0]));
-    RC::Vector3 p{};
+    Chaso::Vector3 p{};
     p.x = x0 + spacing * static_cast<float>(index);
     p.y = letterSize * 0.9f + kZOffsets[index % n] * letterSize * 0.35f; // ここでは y に Z を仮置き
     p.z = kYaws[index % n];                                              // ここでは z に yaw を仮置き
@@ -1393,7 +1390,7 @@ private:
   /// @note 縁取りの有無はメニューも含めてメンバの outlineEnabled（タイトル文字の設定）に従う
   Floater CreateTextFloater(const std::string &name, const std::string &text,
                             const std::string &font, float size, float depth,
-                            const RC::Vector4 &color, const RC::Vector4 &outline,
+                            const Chaso::Vector4 &color, const Chaso::Vector4 &outline,
                             float outlineW, float x, float z, float yaw,
                             float shininess = 32.0f, float envCoeff = 0.0f) {
     // 足元サンプル範囲の初期値を決める
@@ -1406,22 +1403,22 @@ private:
     f.zMin = -size * 0.1f;
     f.zMax = size * 0.8f;
 
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return f;
     auto entity = scene->CreateEntity(name);
     if (!entity) return f;
 
-    auto &tr = entity->AddComponent<TransformComponent>();
+    auto &tr = entity->AddComponent<Chaso::TransformComponent>();
     tr.position = {x, depth * 0.5f + floatOffset, z};
     tr.rotation = {kHalfPi, yaw, 0.0f};
     tr.scale = {1.0f, 1.0f, 1.0f};
 
-    auto &tm = entity->AddComponent<TextMeshComponent>();
+    auto &tm = entity->AddComponent<Chaso::TextMeshComponent>();
     tm.text = text;
     tm.fontPath = font;
     tm.size = size;
     tm.depth = depth;
-    tm.align = TextAlign::Center;
+    tm.align = Chaso::TextAlign::Center;
     tm.color = color;
     tm.lightingMode = -1; // DirectionalLight に追従
     tm.shininess = shininess;
@@ -1455,14 +1452,14 @@ private:
   /// @return 距離場（作れなければ nullptr。そのときは足元の長方形として扱われる）
   /// @details メッシュを CPU 側でもう 1 度作り、表裏の面（XY に面積のある三角形）を格子へ塗ってから
   ///          2 パスの面取り距離（chamfer）で距離を求める。文字ごとに 1 回、生成時だけ。
-  static std::shared_ptr<const TitleBlackboard::LetterMask> BuildLetterMask(const RC::TextMeshDesc &desc,
+  static std::shared_ptr<const TitleBlackboard::LetterMask> BuildLetterMask(const Chaso::TextMeshDesc &desc,
                                                                              bool outline, float outlineW) {
-    ModelData data;
-    RC::TextMeshInfo info;
-    bool ok = outline && outlineW > 0.0f && RC::TextMeshGenerator::GenerateOutline(desc, outlineW, data, &info);
+    Chaso::ModelData data;
+    Chaso::TextMeshInfo info;
+    bool ok = outline && outlineW > 0.0f && Chaso::TextMeshGenerator::GenerateOutline(desc, outlineW, data, &info);
     if (!ok) {
-      data = ModelData{};
-      ok = RC::TextMeshGenerator::Generate(desc, data, &info);
+      data = Chaso::ModelData{};
+      ok = Chaso::TextMeshGenerator::Generate(desc, data, &info);
     }
     if (!ok || data.vertices.size() < 3) return nullptr;
 
@@ -1553,11 +1550,11 @@ private:
 
     for (int i = 0; i < count; ++i) {
       // 配置指定があればそれを使い、足りない分は既定位置で補う
-      RC::Vector3 placement{}; // x, z, yaw
+      Chaso::Vector3 placement{}; // x, z, yaw
       if (i < static_cast<int>(letterPositions.size())) {
         placement = letterPositions[i];
       } else {
-        const RC::Vector3 d = DefaultLetterPosition(i, count);
+        const Chaso::Vector3 d = DefaultLetterPosition(i, count);
         placement = {d.x, d.y, d.z};
       }
 
@@ -1574,7 +1571,7 @@ private:
       letters_.push_back(f);
     }
 
-    Log::Print("[TitleScreenScript] spawned " + std::to_string(letters_.size()) +
+    Chaso::Log::Print("[TitleScreenScript] spawned " + std::to_string(letters_.size()) +
                " letters for \"" + titleText + "\"");
   }
 
@@ -1586,7 +1583,7 @@ private:
       // ラベルとエンティティ名は項目のコマンドが持つ
       const MenuCommand &command = *menuCommands_[i];
       // 既定：画面中央の下寄りに 2 行。行間は 1.7em
-      RC::Vector2 pos{0.0f, -menuSize * (2.6f + 1.7f * static_cast<float>(i))};
+      Chaso::Vector2 pos{0.0f, -menuSize * (2.6f + 1.7f * static_cast<float>(i))};
       if (i < static_cast<int>(menuPositions.size())) pos = menuPositions[i];
 
       const bool sel = (i == selected_);
@@ -1612,12 +1609,12 @@ private:
   /// @param outY 静水面の高さ（水面エンティティのワールド Y）の出力先
   /// @return WaterComponent が見つかれば true
   bool FindWaterBaseY(float &outY) const {
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return false;
     for (const auto &e : scene->GetEntities()) {
       if (!e) continue;
-      if (!e->GetComponent<WaterComponent>()) continue;
-      auto *tr = e->GetComponent<TransformComponent>();
+      if (!e->GetComponent<Chaso::WaterComponent>()) continue;
+      auto *tr = e->GetComponent<Chaso::TransformComponent>();
       outY = tr ? tr->position.y : 0.0f;
       return true;
     }
@@ -1642,7 +1639,7 @@ private:
       f.targetScale = sel ? menuSelectedScale : menuUnselectedScale;
       f.lift = sel ? menuSelectedLift : 0.0f;
 
-      RC::Vector4 color = menuColor;
+      Chaso::Vector4 color = menuColor;
       if (sel) {
         // 選択色 ⇔ 白 のあいだでゆっくり明滅
         const float t = pulse * menuPulseWhite;
@@ -1679,17 +1676,17 @@ private:
   /// @brief リング（Torus）を左右に 1 つずつ作る。最初は大きさ 0 で隠しておく
   void SpawnRings() {
     rings_.clear();
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
     for (int i = 0; i < 2; ++i) {
       auto e = scene->CreateEntity(i == 0 ? "TitleMenuRing_L" : "TitleMenuRing_R");
       if (!e) continue;
       e->SetTag("transient", 1); // シーン保存に含めない
-      auto &tr = e->AddComponent<TransformComponent>();
+      auto &tr = e->AddComponent<Chaso::TransformComponent>();
       tr.position = {0.0f, -50.0f, 0.0f};
       tr.scale = {0.0f, 0.0f, 0.0f};
-      auto &pm = e->AddComponent<PrimitiveMeshComponent>();
-      pm.type = PrimitiveType::Torus; // XZ 平面の輪（外径 1.3）
+      auto &pm = e->AddComponent<Chaso::PrimitiveMeshComponent>();
+      pm.type = Chaso::PrimitiveType::Torus; // XZ 平面の輪（外径 1.3）
       pm.color = ring.color;
       pm.shininess = 0.0f;            // ハイライトは付けない（面全体が白く光ってしまうため）
       scene->InitDynamicEntityRuntime(*e);
@@ -1738,13 +1735,13 @@ private:
       auto e = rings_[i].lock();
       if (!e) continue;
       e->SetActive(active);
-      auto *tr = e->GetComponent<TransformComponent>();
+      auto *tr = e->GetComponent<Chaso::TransformComponent>();
       if (!tr) continue;
       const float side = (i == 0) ? -1.0f : 1.0f;
       const float x = ringCx_ + side * (ringHalfW_ + ring.gap);
       const float z = ringCz_;
-      float y = hasWater ? waterY + RC::SampleWaterWaveHeight(x, z) : 0.0f;
-      if (rippleFloat && RC::IsInteractiveWaterReadbackEnabled()) y += RC::SampleInteractiveWaterHeight(x, z);
+      float y = hasWater ? waterY + Chaso::SampleWaterWaveHeight(x, z) : 0.0f;
+      if (rippleFloat && Chaso::IsInteractiveWaterReadbackEnabled()) y += Chaso::SampleInteractiveWaterHeight(x, z);
       y += ring.height + 0.05f * std::sin(time_ * 2.2f + side);
       tr->position = {x, y, z};
       // 水平軸（X）まわりに回すと、真上から見て輪が表裏に返りながら回って見える。
@@ -1752,9 +1749,9 @@ private:
       tr->rotation = {ringSpin_ + (i == 0 ? 0.0f : kHalfPi), 0.0f, 0.0f};
       tr->scale = {s, s, s};
       // 描画側の Transform へも直接反映する
-      if (auto *pm = e->GetComponent<PrimitiveMeshComponent>()) {
+      if (auto *pm = e->GetComponent<Chaso::PrimitiveMeshComponent>()) {
         if (pm->meshHandle >= 0) {
-          if (auto *p = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *p = tr->ToTransform();
+          if (auto *p = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *p = tr->ToTransform();
         }
       }
     }
@@ -1765,7 +1762,7 @@ private:
       if (ringRippleTimer_ >= ring.rippleInterval) {
         ringRippleTimer_ = 0.0f;
         for (float side : {-1.0f, 1.0f}) {
-          RC::AddWaveSourceAtWorld(ringCx_ + side * (ringHalfW_ + ring.gap), ringCz_, ring.rippleRadius,
+          Chaso::AddWaveSourceAtWorld(ringCx_ + side * (ringHalfW_ + ring.gap), ringCz_, ring.rippleRadius,
                                    ring.rippleStrength);
         }
       }
@@ -1781,7 +1778,7 @@ private:
     if (ring.selectRipple == 0.0f) return;
     // 項目の幅に沿って 5 か所に波紋を並べる
     for (int k = -2; k <= 2; ++k) {
-      RC::AddWaveSourceAtWorld(cx + static_cast<float>(k) * hw * 0.45f, cz, 0.025f, ring.selectRipple);
+      Chaso::AddWaveSourceAtWorld(cx + static_cast<float>(k) * hw * 0.45f, cz, 0.025f, ring.selectRipple);
     }
   }
 
@@ -1894,12 +1891,12 @@ private:
   void OnBreach(const Floater &f, float power) {
     auto e = f.entity.lock();
     if (!e) return;
-    auto *tr = e->GetComponent<TransformComponent>();
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     const float x = tr->position.x;
     const float z = tr->position.z + (f.zMin + f.zMax) * 0.5f * f.scale * f.introScale;
     if (intro.rippleStrength != 0.0f) {
-      RC::AddWaveSourceAtWorld(x, z, intro.rippleRadius, intro.rippleStrength * power);
+      Chaso::AddWaveSourceAtWorld(x, z, intro.rippleRadius, intro.rippleStrength * power);
     }
     const float s = f.scale * f.introScale;
     if (intro.splash) {
@@ -1933,8 +1930,8 @@ private:
     for (auto &f : letters_) {
       if (!f.breached && intro.rippleStrength != 0.0f) {
         if (auto e = f.entity.lock()) {
-          if (auto *tr = e->GetComponent<TransformComponent>()) {
-            RC::AddWaveSourceAtWorld(tr->position.x, tr->position.z, intro.rippleRadius, intro.rippleStrength * 0.5f);
+          if (auto *tr = e->GetComponent<Chaso::TransformComponent>()) {
+            Chaso::AddWaveSourceAtWorld(tr->position.x, tr->position.z, intro.rippleRadius, intro.rippleStrength * 0.5f);
           }
         }
       }
@@ -1944,9 +1941,9 @@ private:
   /// @brief メニュー操作に使うキー・ボタンのどれかが押されたか（演出のスキップ判定）
   /// @return キーボード・マウス・ゲームパッドのいずれかでメニュー操作の入力があれば true
   bool AnyMenuKeyTriggered() const {
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!ctx || !ctx->input) return false;
-    Input *in = ctx->input;
+    Chaso::Input *in = ctx->input;
     using namespace GameInput;
     if (Triggered(kConfirm) || Triggered(kPause) || Triggered(kMenuUp) || Triggered(kMenuDown)) return true;
     return mouseEnabled && in->IsMouseTrigger(mouseConfirmButton);
@@ -1955,7 +1952,7 @@ private:
   /// @brief 起動演出の飛沫用エミッタ（spray / foam）を生成する
   /// @note 既に生成済みなら何もしない
   void SpawnSplashEmitter() {
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene || splashSpray_.IsSpawned()) return;
     for (SplashLayer *layer : SplashLayers()) layer->Spawn(scene);
   }
@@ -1995,11 +1992,11 @@ private:
   ///          積む順 = 適用順：Bloom → ColorGrade → Vignette（周辺減光は最後に掛けたい）。
   void ApplyTitlePost() {
     if (!post.enabled) return;
-    PostProcess *pp = RC::GetRenderContext().GetPostProcess();
+    Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess();
     if (!pp) return;
     if (post.bloom) {
-      if (!pp->HasEffect(PostEffectType::Bloom)) {
-        pp->AddEffect(PostEffectType::Bloom);
+      if (!pp->HasEffect(Chaso::PostEffectType::Bloom)) {
+        pp->AddEffect(Chaso::PostEffectType::Bloom);
         pp->SetBloomThreshold(post.bloomThreshold);
         pp->SetBloomIntensity(post.bloomIntensity);
         pp->SetBloomRadius(post.bloomRadius);
@@ -2007,8 +2004,8 @@ private:
       }
     }
     if (post.colorGrade) {
-      if (!pp->HasEffect(PostEffectType::ColorGrade)) {
-        pp->AddEffect(PostEffectType::ColorGrade);
+      if (!pp->HasEffect(Chaso::PostEffectType::ColorGrade)) {
+        pp->AddEffect(Chaso::PostEffectType::ColorGrade);
         pp->SetGradeExposure(post.gradeExposure);
         pp->SetGradeContrast(post.gradeContrast);
         pp->SetGradeSaturation(post.gradeSaturation);
@@ -2017,18 +2014,18 @@ private:
         pp->SetGradeLerpFactor(post.gradeAmount);
       }
     }
-    if (post.vignette && !pp->HasEffect(PostEffectType::Vignette)) {
-      pp->AddEffect(PostEffectType::Vignette);
+    if (post.vignette && !pp->HasEffect(Chaso::PostEffectType::Vignette)) {
+      pp->AddEffect(Chaso::PostEffectType::Vignette);
     }
   }
 
   /// @brief ApplyTitlePost で積んだものを外す
   void RemoveTitlePost() {
-    PostProcess *pp = RC::GetRenderContext().GetPostProcess();
+    Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess();
     if (!pp) return;
-    pp->RemoveEffect(PostEffectType::Bloom);
-    pp->RemoveEffect(PostEffectType::ColorGrade);
-    pp->RemoveEffect(PostEffectType::Vignette);
+    pp->RemoveEffect(Chaso::PostEffectType::Bloom);
+    pp->RemoveEffect(Chaso::PostEffectType::ColorGrade);
+    pp->RemoveEffect(Chaso::PostEffectType::Vignette);
   }
 
   /// @brief TextMesh 本体の色を書き換える
@@ -2036,14 +2033,14 @@ private:
   ///          tm.color と Material の両方へ書く（再生成が起きても同じ色に戻るように）。
   /// @param f 対象の文字・メニュー項目
   /// @param color 設定する色 RGBA
-  static void ApplyMainColor(Floater &f, const RC::Vector4 &color) {
+  static void ApplyMainColor(Floater &f, const Chaso::Vector4 &color) {
     auto e = f.entity.lock();
     if (!e) return;
-    auto *tm = e->GetComponent<TextMeshComponent>();
+    auto *tm = e->GetComponent<Chaso::TextMeshComponent>();
     if (!tm) return;
     tm->color = color;
     if (tm->HasMesh()) {
-      if (auto *mat = RC::GetPrimitiveMeshMaterialPtr(tm->meshHandle)) mat->color = color;
+      if (auto *mat = Chaso::GetPrimitiveMeshMaterialPtr(tm->meshHandle)) mat->color = color;
     }
   }
 
@@ -2057,7 +2054,7 @@ private:
     const float dt = (std::max)(deltaTime, 0.0f);
     for (size_t i = 0; i < letters_.size(); ++i) {
       Floater &f = letters_[i];
-      RC::Vector3 p{0.0f, 0.0f, 0.0f};
+      Chaso::Vector3 p{0.0f, 0.0f, 0.0f};
       if (bb.ConsumeLetterPush(i, p)) {
         if (dt > 0.0f && (p.x != 0.0f || p.z != 0.0f)) {
           f.push.x += p.x;
@@ -2112,7 +2109,7 @@ private:
       L.visible = false;
       auto e = f.entity.lock();
       if (!e || !e->IsActive()) continue;
-      const auto *tr = e->GetComponent<TransformComponent>();
+      const auto *tr = e->GetComponent<Chaso::TransformComponent>();
       if (!tr) continue;
       const float s = f.scale * f.introScale;
       const float zc = (f.zMin + f.zMax) * 0.5f * s; // ベースラインから見た文字の中心（文字の上方向）
@@ -2138,7 +2135,7 @@ private:
   void UpdateFloater(Floater &f, float waterY, bool hasWater, float deltaTime) {
     auto e = f.entity.lock();
     if (!e) return;
-    auto *tr = e->GetComponent<TransformComponent>();
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
 
     // 拡大率は目標へなめらかに寄せる（選択の切り替えでポンと弾む感じ）
@@ -2150,7 +2147,7 @@ private:
     }
 
     // ゆっくり円を描いて漂う
-    RC::Vector3 pos = f.basePos;
+    Chaso::Vector3 pos = f.basePos;
     if (f.drift > 0.0f && driftPeriod > 0.01f) {
       const float omega = kTwoPi / driftPeriod;
       pos.x += std::cos(time_ * omega + f.phase) * f.drift;
@@ -2166,24 +2163,24 @@ private:
     // いちばん高い水面を基準にすれば、どの部分も水面より下には来ない。
     struct {
       float height;
-      RC::Vector3 normal;
+      Chaso::Vector3 normal;
     } sample{hasWater ? waterY : 0.0f, {0.0f, 1.0f, 0.0f}};
     float topWater = sample.height;
     if (hasWater) {
       const float zc = (f.zMin + f.zMax) * 0.5f * f.scale; // 文字の見た目の中心（ベースラインからのずれ）
-      sample.height = waterY + RC::SampleWaterWaveHeight(pos.x, pos.z + zc);
-      sample.normal = RC::SampleWaterWaveNormal(pos.x, pos.z + zc);
+      sample.height = waterY + Chaso::SampleWaterWaveHeight(pos.x, pos.z + zc);
+      sample.normal = Chaso::SampleWaterWaveNormal(pos.x, pos.z + zc);
 
       // 波紋（マウス・航跡）：Water.VS.hlsl と同じく波の高さに足し、法線も合成する。
       // 読み戻しが無効なら高さ 0・法線 (0,1,0) が返るので、そのまま足しても変わらない。
-      const bool useRipple = rippleFloat && RC::IsInteractiveWaterReadbackEnabled();
+      const bool useRipple = rippleFloat && Chaso::IsInteractiveWaterReadbackEnabled();
       if (useRipple) {
         float rh = 0.0f;
-        RC::Vector3 rn{0.0f, 1.0f, 0.0f};
-        RC::SampleInteractiveWater(pos.x, pos.z + zc, rh, rn);
+        Chaso::Vector3 rn{0.0f, 1.0f, 0.0f};
+        Chaso::SampleInteractiveWater(pos.x, pos.z + zc, rh, rn);
         sample.height += rh;
-        const RC::Vector3 g = sample.normal;
-        RC::Vector3 n{g.x + rn.x * rippleTiltScale, g.y * rn.y, g.z + rn.z * rippleTiltScale};
+        const Chaso::Vector3 g = sample.normal;
+        Chaso::Vector3 n{g.x + rn.x * rippleTiltScale, g.y * rn.y, g.z + rn.z * rippleTiltScale};
         const float len = std::sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
         if (len > 1e-6f) sample.normal = {n.x / len, n.y / len, n.z / len};
       }
@@ -2200,8 +2197,8 @@ private:
           // 文字の向き（yaw）に合わせて回す
           const float wx = pos.x + lx * cy + lz * sy;
           const float wz = pos.z - lx * sy + lz * cy;
-          float h = waterY + RC::SampleWaterWaveHeight(wx, wz);
-          if (useRipple) h += RC::SampleInteractiveWaterHeight(wx, wz);
+          float h = waterY + Chaso::SampleWaterWaveHeight(wx, wz);
+          if (useRipple) h += Chaso::SampleInteractiveWaterHeight(wx, wz);
           topWater = (std::max)(topWater, h);
         }
       }
@@ -2225,7 +2222,7 @@ private:
     // 間に挟む Ry(yaw) は小角度なので誤差は無視できる。
     float a = 0.0f, b = 0.0f;
     if (f.tilt > 0.0f) {
-      const RC::Vector3 n = sample.normal;
+      const Chaso::Vector3 n = sample.normal;
       a = std::asin(std::clamp(n.z, -1.0f, 1.0f));
       const float ca = (std::max)(std::cos(a), 1e-3f);
       b = std::asin(std::clamp(-n.x / ca, -1.0f, 1.0f));
@@ -2242,12 +2239,12 @@ private:
     tr->scale = {s, s, s};
 
     // 描画側の Transform も同期しておく（通常は次の Update 冒頭で同期される）
-    if (auto *tm = e->GetComponent<TextMeshComponent>()) {
+    if (auto *tm = e->GetComponent<Chaso::TextMeshComponent>()) {
       if (tm->HasMesh()) {
-        if (auto *p = RC::GetPrimitiveMeshTransformPtr(tm->meshHandle)) *p = tr->ToTransform();
+        if (auto *p = Chaso::GetPrimitiveMeshTransformPtr(tm->meshHandle)) *p = tr->ToTransform();
       }
       if (tm->HasOutlineMesh()) {
-        if (auto *p = RC::GetPrimitiveMeshTransformPtr(tm->outlineMeshHandle)) *p = tr->ToTransform();
+        if (auto *p = Chaso::GetPrimitiveMeshTransformPtr(tm->outlineMeshHandle)) *p = tr->ToTransform();
       }
     }
   }
@@ -2279,14 +2276,11 @@ private:
   int PickMenuItem(float mx, float my) const {
     // 画面サイズはウィンドウから取得し、取れなければ 1280x720 を仮定する。画面外なら判定しない
     float screenW = 1280.0f, screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    auto &rc = Chaso::GetRenderContext();
+    UiLayout::GetScreenSize(screenW, screenH);
     if (mx < 0.0f || my < 0.0f || mx > screenW || my > screenH) return -1;
 
-    const RC::Ray ray = RC::ScreenPointToRay({mx, my}, screenW, screenH, rc.View(), rc.Proj());
+    const Chaso::Ray ray = Chaso::ScreenPointToRay({mx, my}, screenW, screenH, rc.View(), rc.Proj());
     if (std::fabs(ray.direction.y) < 1e-5f) return -1;
 
     // 各項目について、その高さの水平面とレイの交点が文字の矩形（＋余白）内にあるかを調べる
@@ -2294,7 +2288,7 @@ private:
       const Floater &f = menu_[i];
       auto e = f.entity.lock();
       if (!e || !e->IsActive()) continue;
-      const auto *tr = e->GetComponent<TransformComponent>();
+      const auto *tr = e->GetComponent<Chaso::TransformComponent>();
       if (!tr) continue;
       const float t = (tr->position.y - ray.origin.y) / ray.direction.y;
       if (t <= 0.0f || !std::isfinite(t)) continue;
@@ -2312,9 +2306,9 @@ private:
   /// @brief キーボード・ゲームパッド・マウスでメニューの選択と決定を処理する
   /// @note 「スタート」は遷移表の行き先へ（演出が dive なら飛び込み）、「ゲーム終了」はアプリを終了する
   void HandleInput() {
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!ctx || !ctx->input) return;
-    Input *in = ctx->input;
+    Chaso::Input *in = ctx->input;
 
     // 上下（アクション MenuUp / MenuDown。キーボード / 十字キー / 左スティックの倒した瞬間）
     const int move = GameInput::TriggeredAxis(GameInput::kMenuUp, GameInput::kMenuDown);
@@ -2374,10 +2368,10 @@ private:
   /// @return カメラが見つからない等で始められなければ false（呼び出し側は即遷移へ倒す）
   bool BeginDive() {
     if (dive_.IsActive()) return true;
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     auto cam = WaterCameraFx::FindMainCamera(scene);
     if (!cam) {
-      Log::Print("[TitleScreenScript] dive: main camera not found");
+      Chaso::Log::Print("[TitleScreenScript] dive: main camera not found");
       return false;
     }
     diveRequested_ = false;
@@ -2406,22 +2400,22 @@ private:
     if (!dive_.IsDone() || diveRequested_) return;
 
     if (diveTestOnly_) {
-      Log::Print("[TitleScreenScript] dive test finished (no scene change)");
+      Chaso::Log::Print("[TitleScreenScript] dive test finished (no scene change)");
       diveRequested_ = true;
       return;
     }
     // 画面が深海色になりきってから遷移を要求する。断られたら（遷移中など）しばらく出し直し、
     // それでも通らない（シーン名が未登録など）なら演出を戻してメニューへ返す。
-    diveRequested_ = RequestSceneChange(startTarget_, SceneTransitions::kDive);
+    diveRequested_ = RequestSceneChange(startTarget_, Chaso::SceneTransitions::kDive);
     if (!diveRequested_ && dive_.DoneTime() > kDoneRetrySeconds) {
-      Log::Print("[TitleScreenScript] scene change kept failing, giving up: " + startTarget_);
+      Chaso::Log::Print("[TitleScreenScript] scene change kept failing, giving up: " + startTarget_);
       EndDive(/*restoreCamera=*/true);
     }
   }
 
   /// @brief 深海から浮上して始める（Dive 遷移で入ってきたとき）
   void BeginRise() {
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     auto cam = WaterCameraFx::FindMainCamera(scene);
     if (!cam) return;
     rise_.Begin(cam, WaterCameraFx::FindWaterY(scene), rise, look, &bubbles_);
@@ -2444,16 +2438,16 @@ private:
     };
     const int hintIndex = (mouseConfirmButton == 0 || mouseConfirmButton == 1) ? mouseConfirmButton : 2;
     const char *text = (mouseEnabled && mouseMode_) ? kMouseHints[hintIndex] : "↑↓ 選択　　SPACE 決定";
-    const float lineH = RC::GetFontLineHeight(hintFont_);
-    const RC::Vector2 pos{screenW * 0.5f, screenH - lineH - 28.0f};
+    const float lineH = Chaso::GetFontLineHeight(hintFont_);
+    const Chaso::Vector2 pos{screenW * 0.5f, screenH - lineH - 28.0f};
     // 水面の模様の上でも読めるよう、横いっぱいの半透明の帯を先に敷く
     if (hintBandColor.w > 0.0f) {
-      RC::DrawBox({0.0f, pos.y - hintBandPadding}, {screenW, pos.y + lineH + hintBandPadding}, hintBandColor);
+      Chaso::DrawBox({0.0f, pos.y - hintBandPadding}, {screenW, pos.y + lineH + hintBandPadding}, hintBandColor);
     }
     // 水面の上でも読めるように、影を 1px ずらして先に描く
-    RC::DrawString(hintFont_, text, {pos.x + 1.0f, pos.y + 1.0f}, {0.0f, 0.03f, 0.08f, 0.6f},
-                   1.0f, TextAlign::Center);
-    RC::DrawString(hintFont_, text, pos, {0.94f, 0.97f, 1.0f, 0.95f}, 1.0f, TextAlign::Center);
+    Chaso::DrawString(hintFont_, text, {pos.x + 1.0f, pos.y + 1.0f}, {0.0f, 0.03f, 0.08f, 0.6f},
+                   1.0f, Chaso::TextAlign::Center);
+    Chaso::DrawString(hintFont_, text, pos, {0.94f, 0.97f, 1.0f, 0.95f}, 1.0f, Chaso::TextAlign::Center);
   }
 
   static constexpr float kHalfPi = 1.57079632679f;
@@ -2474,7 +2468,7 @@ private:
   std::vector<TitleBlackboard::Letter> publishedMenu_;    ///< 掲示板へ渡すメニューの姿勢（同上）
 
   // 選択中メニューの目印
-  std::vector<std::weak_ptr<Entity>> rings_;
+  std::vector<std::weak_ptr<Chaso::Entity>> rings_;
   bool ringInit_ = false;
   float ringCx_ = 0.0f, ringCz_ = 0.0f, ringHalfW_ = 1.0f; ///< 追従中のリングの基準（選択項目の中心・半幅）
   float ringAppear_ = 0.0f;      ///< 0〜1。出し入れのアニメーション

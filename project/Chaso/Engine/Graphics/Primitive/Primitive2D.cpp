@@ -1,8 +1,9 @@
 #include "Primitive2D.h"
-#include "RenderCommon.h" // RC::LoadTex / RC::GetSrv
+#include "RenderCommon.h" // Chaso::LoadTex / Chaso::GetSrv
 #include <cassert>
 #include <cstring>
 
+namespace Chaso {
 namespace {
 int sWhiteTexHandle = -1; ///< 既定テクスチャ（白 1x1）のハンドル（未読み込みなら -1）
 
@@ -10,14 +11,13 @@ int sWhiteTexHandle = -1; ///< 既定テクスチャ（白 1x1）のハンドル
 /// @return 白テクスチャの GPU ハンドル（読み込み失敗時は {0}）
 D3D12_GPU_DESCRIPTOR_HANDLE GetWhiteSrv_() {
   if (sWhiteTexHandle < 0) {
-    sWhiteTexHandle = RC::LoadTex("Resources/white1x1.png");
-    // LoadTex は RC::Init 前だと -1 を返す
+    sWhiteTexHandle = Chaso::LoadTex("Resources/white1x1.png");
+    // LoadTex は Chaso::Init 前だと -1 を返す
   }
-  return RC::GetSrv(sWhiteTexHandle); // 失敗時は {0} が返る
+  return Chaso::GetSrv(sWhiteTexHandle); // 失敗時は {0} が返る
 }
 } // namespace
 
-using namespace RC;
 
 /// @brief 画面全体を覆う 1 枚の三角形を頂点バッファへ書き込む
 /// @param vb 書き込み先の頂点バッファ（Vertex 3 個分）
@@ -111,9 +111,9 @@ void Primitive2D::SetLine(const Vector2 &p0, const Vector2 &p1, float thickness,
   paramsCPU_.Color = color;
 }
 
-void Primitive2D::SetRect(const RC::Vector2 &mn, const RC::Vector2 &mx,
-                          kFillMode fillMode, float thickness,
-                          const RC::Vector4 &color, float feather) {
+void Primitive2D::SetRect(const Chaso::Vector2 &mn, const Chaso::Vector2 &mx,
+                          FillMode fillMode, float thickness,
+                          const Chaso::Vector4 &color, float feather) {
   const bool stroke = (fillMode == kWire);
   paramsCPU_.U = {SHAPE_RECT, stroke ? FLAG_STROKE : 0u, 0, 0};
   paramsCPU_.B = {mn.x, mn.y, mx.x, mx.y};
@@ -122,9 +122,9 @@ void Primitive2D::SetRect(const RC::Vector2 &mn, const RC::Vector2 &mx,
   paramsCPU_.Color = color;
 }
 
-void Primitive2D::SetCircle(const RC::Vector2 &c, float r,
-                            kFillMode fillMode, float thickness,
-                            const RC::Vector4 &color, float feather) {
+void Primitive2D::SetCircle(const Chaso::Vector2 &c, float r,
+                            FillMode fillMode, float thickness,
+                            const Chaso::Vector4 &color, float feather) {
   const bool stroke = (fillMode == kWire);
   paramsCPU_.U = {SHAPE_CIRCLE, stroke ? FLAG_STROKE : 0u, 0, 0};
   paramsCPU_.D = {c.x, c.y, r, 0.0f};
@@ -133,9 +133,9 @@ void Primitive2D::SetCircle(const RC::Vector2 &c, float r,
   paramsCPU_.Color = color;
 }
 
-void Primitive2D::SetTriangle(const RC::Vector2 &p0, const RC::Vector2 &p1,
-                              const RC::Vector2 &p2, kFillMode fillMode,
-                              float thickness, const RC::Vector4 &color,
+void Primitive2D::SetTriangle(const Chaso::Vector2 &p0, const Chaso::Vector2 &p1,
+                              const Chaso::Vector2 &p2, FillMode fillMode,
+                              float thickness, const Chaso::Vector4 &color,
                               float feather) {
   const bool stroke = (fillMode == kWire);
   paramsCPU_.U = {SHAPE_TRIANGLE, stroke ? FLAG_STROKE : 0u, 0, 0};
@@ -190,3 +190,5 @@ void Primitive2D::Draw(ID3D12GraphicsCommandList *cmdList) {
 
   cmdList->DrawInstanced(3, 1, 0, 0);
 }
+
+} // namespace Chaso

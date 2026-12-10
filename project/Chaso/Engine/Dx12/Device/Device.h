@@ -5,6 +5,7 @@
 #include <string>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class Device
 /// @brief DirectX12 デバイスと DXGI 関連リソースを管理するクラス
 /// @details グラフィックスカードの列挙、デバイスの生成、デバッグレイヤーの設定などを行う。
@@ -54,13 +55,13 @@ public:
 private:
   /// @brief デバッグレイヤーと GPU バリデーションを有効化する（Debug ビルドのみ）
   /// @param gpuValidation GPU バリデーションも有効にするか
-  void enableDebug_(bool gpuValidation);
+  void EnableDebug_(bool gpuValidation);
   /// @brief 高性能なハードウェアアダプタを選択する
   /// @return 機能レベル 12.0 以上でデバイスを作れるアダプタ（見つからなければ nullptr）
-  IDXGIAdapter4 *pickHardwareAdapter_();
+  IDXGIAdapter4 *PickHardwareAdapter_();
   /// @brief WARP アダプタ（ソフトウェアレンダリング）を取得する
   /// @return WARP アダプタ（取得できなければ nullptr）
-  IDXGIAdapter4 *getWarpAdapter_();
+  IDXGIAdapter4 *GetWarpAdapter_();
 
 private:
   Microsoft::WRL::ComPtr<IDXGIFactory6> factory_; ///< DXGI ファクトリ
@@ -68,3 +69,5 @@ private:
   Microsoft::WRL::ComPtr<ID3D12Device> device_;   ///< D3D12 デバイス
   D3D_FEATURE_LEVEL featureLevel_ = (D3D_FEATURE_LEVEL)0; ///< 決定された機能レベル
 };
+
+} // namespace Chaso

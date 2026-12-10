@@ -7,7 +7,7 @@
 // 式は Robert Penner のイージング関数（easings.net と同じ形）。
 //
 //   float k = Chaso::Ease::Evaluate(Chaso::EaseType::OutBack, t);
-//   pos = RC::Lerp(from, to, k);
+//   pos = Chaso::Lerp(from, to, k);
 //
 // 名前の付け方:
 //   In    … ゆっくり始まって速く終わる
@@ -20,7 +20,6 @@
 #include <string>
 
 namespace Chaso {
-
 /// @enum EaseType
 /// @brief イージングの種類
 enum class EaseType {
@@ -42,14 +41,18 @@ namespace Ease {
 
 inline constexpr float kPi = 3.14159265358979323846f;
 
+/// @brief 弾みながら止まるイージング（Out 側）
+/// @param t 進み具合（0〜1）
+/// @return 変換後の値
+/// @note 定数名は easings.net の式（n1, d1, c1〜c5）に k を付けたもの
 inline float OutBounce(float t) {
-  constexpr float n1 = 7.5625f;
-  constexpr float d1 = 2.75f;
-  if (t < 1.0f / d1) return n1 * t * t;
-  if (t < 2.0f / d1) { t -= 1.5f / d1; return n1 * t * t + 0.75f; }
-  if (t < 2.5f / d1) { t -= 2.25f / d1; return n1 * t * t + 0.9375f; }
-  t -= 2.625f / d1;
-  return n1 * t * t + 0.984375f;
+  constexpr float kBounceN = 7.5625f;
+  constexpr float kBounceD = 2.75f;
+  if (t < 1.0f / kBounceD) return kBounceN * t * t;
+  if (t < 2.0f / kBounceD) { t -= 1.5f / kBounceD; return kBounceN * t * t + 0.75f; }
+  if (t < 2.5f / kBounceD) { t -= 2.25f / kBounceD; return kBounceN * t * t + 0.9375f; }
+  t -= 2.625f / kBounceD;
+  return kBounceN * t * t + 0.984375f;
 }
 
 /// @brief イージングを計算する
@@ -60,11 +63,11 @@ inline float Evaluate(EaseType type, float t) {
   if (!(t > 0.0f)) return 0.0f; // NaN も 0 扱い
   if (t >= 1.0f) return 1.0f;
 
-  constexpr float c1 = 1.70158f;
-  constexpr float c2 = c1 * 1.525f;
-  constexpr float c3 = c1 + 1.0f;
-  constexpr float c4 = (2.0f * kPi) / 3.0f;
-  constexpr float c5 = (2.0f * kPi) / 4.5f;
+  constexpr float kBackC1 = 1.70158f;
+  constexpr float kBackC2 = kBackC1 * 1.525f;
+  constexpr float kBackC3 = kBackC1 + 1.0f;
+  constexpr float kElasticC4 = (2.0f * kPi) / 3.0f;
+  constexpr float kElasticC5 = (2.0f * kPi) / 4.5f;
 
   switch (type) {
   case EaseType::Linear: return t;
@@ -105,21 +108,21 @@ inline float Evaluate(EaseType type, float t) {
     return t < 0.5f ? (1.0f - std::sqrt(1.0f - 4.0f * t * t)) * 0.5f
                     : (std::sqrt(1.0f - std::pow(-2.0f * t + 2.0f, 2.0f)) + 1.0f) * 0.5f;
 
-  case EaseType::InBack: return c3 * t * t * t - c1 * t * t;
-  case EaseType::OutBack: return 1.0f + c3 * std::pow(t - 1.0f, 3.0f) + c1 * std::pow(t - 1.0f, 2.0f);
+  case EaseType::InBack: return kBackC3 * t * t * t - kBackC1 * t * t;
+  case EaseType::OutBack: return 1.0f + kBackC3 * std::pow(t - 1.0f, 3.0f) + kBackC1 * std::pow(t - 1.0f, 2.0f);
   case EaseType::InOutBack:
     return t < 0.5f
-               ? (std::pow(2.0f * t, 2.0f) * ((c2 + 1.0f) * 2.0f * t - c2)) * 0.5f
-               : (std::pow(2.0f * t - 2.0f, 2.0f) * ((c2 + 1.0f) * (t * 2.0f - 2.0f) + c2) + 2.0f) * 0.5f;
+               ? (std::pow(2.0f * t, 2.0f) * ((kBackC2 + 1.0f) * 2.0f * t - kBackC2)) * 0.5f
+               : (std::pow(2.0f * t - 2.0f, 2.0f) * ((kBackC2 + 1.0f) * (t * 2.0f - 2.0f) + kBackC2) + 2.0f) * 0.5f;
 
   case EaseType::InElastic:
-    return -std::pow(2.0f, 10.0f * t - 10.0f) * std::sin((t * 10.0f - 10.75f) * c4);
+    return -std::pow(2.0f, 10.0f * t - 10.0f) * std::sin((t * 10.0f - 10.75f) * kElasticC4);
   case EaseType::OutElastic:
-    return std::pow(2.0f, -10.0f * t) * std::sin((t * 10.0f - 0.75f) * c4) + 1.0f;
+    return std::pow(2.0f, -10.0f * t) * std::sin((t * 10.0f - 0.75f) * kElasticC4) + 1.0f;
   case EaseType::InOutElastic:
     return t < 0.5f
-               ? -(std::pow(2.0f, 20.0f * t - 10.0f) * std::sin((20.0f * t - 11.125f) * c5)) * 0.5f
-               : (std::pow(2.0f, -20.0f * t + 10.0f) * std::sin((20.0f * t - 11.125f) * c5)) * 0.5f + 1.0f;
+               ? -(std::pow(2.0f, 20.0f * t - 10.0f) * std::sin((20.0f * t - 11.125f) * kElasticC5)) * 0.5f
+               : (std::pow(2.0f, -20.0f * t + 10.0f) * std::sin((20.0f * t - 11.125f) * kElasticC5)) * 0.5f + 1.0f;
 
   case EaseType::InBounce: return 1.0f - OutBounce(1.0f - t);
   case EaseType::OutBounce: return OutBounce(t);
@@ -165,4 +168,5 @@ inline EaseType FromName(const std::string &name, EaseType fallback = EaseType::
 }
 
 } // namespace Ease
+
 } // namespace Chaso

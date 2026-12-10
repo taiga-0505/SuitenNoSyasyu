@@ -9,6 +9,7 @@
 #include "Engine/Render/RenderContext.h"
 #include "Framework/App.h"
 #include "Game/Framework/WaterCameraFx.h"
+#include "Game/Framework/UiLayout.h"
 #include "Scene.h"
 
 #if RC_ENABLE_IMGUI
@@ -25,13 +26,13 @@
 //
 //   - 地形：波打ち際（x = shoreX 付近。z に沿って緩く波打つ）から陸側はなだらかに上がり、
 //     奥で小さな砂丘になる。海側は浅瀬の坂を下って沖で急に深くなる（セレクトの海の画面には出さない）。
-//     地形のメッシュは RC::CreateSandTerrain、砂の質感（粒・風紋・濡れ・きらめき）は Sand.PS.hlsl。
+//     地形のメッシュは Chaso::CreateSandTerrain、砂の質感（粒・風紋・濡れ・きらめき）は Sand.PS.hlsl。
 //   - 遊び：水面の波紋（TitleMouseRippleScript）と同じく、マウスに反応する。
 //       カーソルを動かす        … 指でなぞったような細い筋が付く
 //       左ボタンを押したまま動かす … 太く深い溝になり、掘った砂が両脇に寄る
 //       クリック                … 足跡がぺたりと付く（左右交互・進んでいる向きに）
-//     跡は RC::AddSandDig で RenderInteractiveSand のハイトマップに入り、少しずつ崩れて消える。
-//   - 波：数秒ごとに波が砂浜を駆け上がり、届いた所の跡を均して濡らす（RC::AddSandSmooth）。
+//     跡は Chaso::AddSandDig で RenderInteractiveSand のハイトマップに入り、少しずつ崩れて消える。
+//   - 波：数秒ごとに波が砂浜を駆け上がり、届いた所の跡を均して濡らす（Chaso::AddSandSmooth）。
 //   - Select.json と Shore.json に同じ設定で置く（同じ地形・同じ跡がつながって見える）。
 // ============================================================================
 
@@ -51,18 +52,18 @@
 ///   "duneHeight"   : 陸の奥の砂丘の高さ（m）
 ///   "dryColor" / "wetColor" / "grainColorA" / "grainColorB" : 砂の色
 ///   "wetBand" / "grainScale" / "grainStrength" / "speckDensity" / "rippleWavelength" /
-///   "rippleStrength" / "rippleDirDeg" / "markStrength" / "freshDarken" / "sparkle" / "wetShine" : 質感（RC::SandLook）
+///   "rippleStrength" / "rippleDirDeg" / "markStrength" / "freshDarken" / "sparkle" / "wetShine" : 質感（Chaso::SandLook）
 ///   "trail"        : カーソルを動かしたときの筋を付けるか
 ///   "trailRadius" / "trailDepth"   : 筋の半径・深さ（m）
 ///   "dragRadius" / "dragDepth" / "dragRim" : ボタンを押したまま動かしたときの溝
 ///   "footprints" / "footSize"      : クリックで足跡を付けるか・足の長さ（m）
 ///   "swashPeriod" / "swashReach"   : 波が駆け上がる間隔（秒）・届く距離（m。毎回ばらつく）
-class BeachSandScript : public ScriptableEntity {
+class BeachSandScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 設定項目を JSON に書き出す
   /// @return 設定項目を格納した JSON
   nlohmann::json Serialize() override {
-    auto col = [](const RC::Vector4 &c) { return nlohmann::json::array({c.x, c.y, c.z, c.w}); };
+    auto col = [](const Chaso::Vector4 &c) { return nlohmann::json::array({c.x, c.y, c.z, c.w}); };
     return {
         {"enabled", enabled_},
         {"areaMinX", areaMinX_},
@@ -117,7 +118,7 @@ public:
     auto readB = [&](const char *key, bool &dst) {
       if (j.contains(key) && j[key].is_boolean()) dst = j[key].get<bool>();
     };
-    auto readC = [&](const char *key, RC::Vector4 &dst) {
+    auto readC = [&](const char *key, Chaso::Vector4 &dst) {
       if (!j.contains(key) || !j[key].is_array() || j[key].size() < 4) return;
       const auto &c = j[key];
       dst = {c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>()};
@@ -182,7 +183,7 @@ public:
     ImGui::SliderFloat("Sparkle", &look_.sparkle, 0.0f, 3.0f);
     ImGui::SliderFloat("Wet Shine", &look_.wetShine, 0.0f, 3.0f);
     ImGui::SliderFloat("Wet Band", &look_.wetBand, 0.05f, 2.0f);
-    if (ImGui::Button("Clear Marks")) RC::ClearInteractiveSand();
+    if (ImGui::Button("Clear Marks")) Chaso::ClearInteractiveSand();
   }
 #endif
 
@@ -198,7 +199,7 @@ protected:
   /// @param deltaTime 前フレームからの経過時間（秒）
   void OnUpdate(float deltaTime) override {
     if (!enabled_ || mesh_ < 0) return;
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!ctx) return;
     const float dt = (deltaTime > 0.0f) ? deltaTime : (std::max)(ctx->deltaTime, 0.0f);
     time_ += dt;
@@ -206,12 +207,12 @@ protected:
     // 跡のハイトマップの窓はカメラの真下に置く（画面に映る所の跡だけ持てばよい）
     float camX = 0.0f, camZ = 0.0f;
     if (auto cam = WaterCameraFx::FindMainCamera(GetScene())) {
-      if (auto *tr = cam->GetComponent<TransformComponent>()) {
+      if (auto *tr = cam->GetComponent<Chaso::TransformComponent>()) {
         camX = tr->position.x;
         camZ = tr->position.z;
       }
     }
-    RC::SetInteractiveSandCenter(camX, camZ);
+    Chaso::SetInteractiveSandCenter(camX, camZ);
 
     UpdateSwash(dt, camZ);
     UpdateCursor(ctx, dt);
@@ -221,12 +222,12 @@ protected:
   void OnRender3D() override {
     if (!enabled_ || mesh_ < 0) return;
     look_.time = time_;
-    RC::DrawSand(mesh_, look_);
+    Chaso::DrawSand(mesh_, look_);
   }
 
   /// @brief 地形メッシュを解放する
   void OnDestroy() override {
-    if (mesh_ >= 0) RC::UnloadSandTerrain(mesh_);
+    if (mesh_ >= 0) Chaso::UnloadSandTerrain(mesh_);
     mesh_ = -1;
     prevValid_ = false;
   }
@@ -251,7 +252,7 @@ private:
   float duneHeight_ = 1.2f;    ///< 陸の奥の砂丘の高さ（m）
 
   // ---- 見た目 ----
-  RC::SandLook look_; ///< 砂の見た目（RC::DrawSand へ渡す）
+  Chaso::SandLook look_; ///< 砂の見た目（Chaso::DrawSand へ渡す）
 
   // ---- マウスの跡 ----
   bool trail_ = true;          ///< カーソルを動かしたときの筋を付けるか
@@ -356,12 +357,12 @@ private:
         heights[static_cast<size_t>(iz) * nx + ix] = HeightAt(x, z);
       }
     }
-    mesh_ = RC::CreateSandTerrain(heights.data(), nx, nz, width, depth);
+    mesh_ = Chaso::CreateSandTerrain(heights.data(), nx, nz, width, depth);
     if (mesh_ < 0) {
-      Log::Print("[BeachSandScript] failed to create sand terrain");
+      Chaso::Log::Print("[BeachSandScript] failed to create sand terrain");
       return;
     }
-    if (Transform *t = RC::GetSandTransformPtr(mesh_)) {
+    if (Chaso::Transform *t = Chaso::GetSandTransformPtr(mesh_)) {
       t->translation = {(areaMinX_ + areaMaxX_) * 0.5f, 0.0f, (areaMinZ_ + areaMaxZ_) * 0.5f};
     }
     look_.waterLevel = 0.0f;
@@ -394,27 +395,24 @@ private:
       // 波の先端は少しぎざぎざに
       const float jag = 0.6f * Noise(z * 0.3f, time_ * 0.2f);
       const float x = ShoreXAt(z) - front - jag;
-      RC::AddSandSmooth(x, z, 1.8f, 0.35f);
+      Chaso::AddSandSmooth(x, z, 1.8f, 0.35f);
     }
   }
 
   /// @brief カーソルの動き・ボタン・クリックで砂に跡を付ける
   /// @param ctx シーンの共有情報
   /// @param dt  経過時間（秒）
-  void UpdateCursor(SceneContext *ctx, float dt) {
+  void UpdateCursor(Chaso::SceneContext *ctx, float dt) {
     (void)dt;
-    if (!ctx->input || !ctx->isPlaying()) {
+    if (!ctx->input || !ctx->IsPlaying()) {
       prevValid_ = false;
       return;
     }
     float mx = 0.0f, my = 0.0f;
     ctx->input->GetGameMousePosition(mx, my);
     float screenW = 1280.0f, screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    auto &rc = Chaso::GetRenderContext();
+    UiLayout::GetScreenSize(screenW, screenH);
     float hx = 0.0f, hz = 0.0f;
     if (mx < 0.0f || my < 0.0f || mx > screenW || my > screenH ||
         !HitSand(mx, my, screenW, screenH, rc.View(), rc.Proj(), hx, hz) ||
@@ -448,7 +446,7 @@ private:
           int placed = 0;
           while (s <= dist && placed < 48) {
             const float t = s / dist;
-            RC::AddSandDig(prevX_ + dx * t, prevZ_ + dz * t, radius, depthM, rim, held ? 1.0f : 0.5f);
+            Chaso::AddSandDig(prevX_ + dx * t, prevZ_ + dz * t, radius, depthM, rim, held ? 1.0f : 0.5f);
             s += spacing;
             ++placed;
           }
@@ -494,7 +492,7 @@ private:
     };
     for (const Pad &p : sole) {
       const auto [px, pz] = at(p.forward, p.right);
-      RC::AddSandDig(px, pz, p.radius * L, depth, rim, 1.0f);
+      Chaso::AddSandDig(px, pz, p.radius * L, depth, rim, 1.0f);
     }
     // 指：親指が大きく、外側へいくほど小さく後ろへ下がる
     const Pad toes[] = {
@@ -506,15 +504,15 @@ private:
     };
     for (const Pad &p : toes) {
       const auto [px, pz] = at(p.forward, p.right * inner);
-      RC::AddSandDig(px, pz, p.radius * L, depth * 0.8f, rim * 0.6f, 1.0f);
+      Chaso::AddSandDig(px, pz, p.radius * L, depth * 0.8f, rim * 0.6f, 1.0f);
     }
   }
 
   /// @brief 画面座標から砂の地形との交点を求める（水面の高さの平面から始めて、地形の高さで数回詰める）
   /// @return 交点が求まれば true
-  bool HitSand(float mx, float my, float screenW, float screenH, const RC::Matrix4x4 &view,
-               const RC::Matrix4x4 &proj, float &outX, float &outZ) const {
-    const RC::Ray ray = RC::ScreenPointToRay({mx, my}, screenW, screenH, view, proj);
+  bool HitSand(float mx, float my, float screenW, float screenH, const Chaso::Matrix4x4 &view,
+               const Chaso::Matrix4x4 &proj, float &outX, float &outZ) const {
+    const Chaso::Ray ray = Chaso::ScreenPointToRay({mx, my}, screenW, screenH, view, proj);
     const float dy = ray.direction.y;
     if (std::fabs(dy) < 1e-5f) return false;
     float planeY = 0.0f;

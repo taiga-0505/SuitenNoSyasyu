@@ -5,7 +5,11 @@
 #if RC_ENABLE_IMGUI
 
 #include "imgui/imgui.h"
+#endif
 
+namespace Chaso {
+
+#if RC_ENABLE_IMGUI
 namespace {
 
 /// @struct Binding
@@ -120,4 +124,6 @@ void KeyBindingsHelp::Draw(bool *open) {
 
 void KeyBindingsHelp::Draw(bool *) {}
 
-#endif // RC_ENABLE_IMGUI
+#endif // RC_ENABLE_IMGUI
+
+} // namespace Chaso

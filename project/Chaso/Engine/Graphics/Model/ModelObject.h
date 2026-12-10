@@ -4,8 +4,8 @@
 #include "ModelMesh.h"
 #include "ModelResource.h"
 #include "Animation.h"
-#include "function/function.h"
-#include "struct.h"
+#include "BufferUtil.h"
+#include "EngineTypes.h"
 #include <array>
 #include <d3d12.h>
 #include <map>
@@ -15,11 +15,10 @@
 #include <iostream>
 #include <wrl/client.h>
 
+namespace Chaso {
 class TextureManager; // 前方宣言
 
-namespace RC {
 class FrameResource; // 前方宣言
-}
 
 // ============================================================
 // ModelObject
@@ -41,7 +40,7 @@ public:
   /// @struct LightingConfig
   /// @brief オブジェクト固有のライティング設定を保持する構造体
   struct LightingConfig {
-    LightingMode mode = HalfLambert;      ///< ライティングモード
+    LightingMode mode = LightingMode::HalfLambert;    ///< ライティングモード
     float color[3] = {1.0f, 1.0f, 1.0f}; ///< ライトカラー
     float dir[3] = {0.0f, -1.0f, 0.0f};  ///< ライト方向
     float intensity = 1.0f;              ///< ライト強度
@@ -164,7 +163,7 @@ public:
 
   /// @brief オブジェクトのベースカラーを設定する
   /// @param color 設定するカラーベクトル
-  void SetColor(const RC::Vector4 &color);
+  void SetColor(const Chaso::Vector4 &color);
 
   /// @brief ライト情報を取得する（読み書き可能）
   /// @return DirectionalLight ポインタ
@@ -247,7 +246,7 @@ public:
   /// @brief 毎フレームの更新処理（行列計算等）
   /// @param view ビュー行列
   /// @param proj プロジェクション行列
-  void Update(const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj);
+  void Update(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj);
 
   /// @brief ワールド行列を指定してオブジェクトを描画する
   /// @param cmdList   グラフィックスコマンドリスト
@@ -255,8 +254,8 @@ public:
   /// @param frame     フレームリソース（一時メモリ用）
   /// @param worldOnly true なら World 行列だけを転送する（シャドウパス用。VS が World しか読まないため
   ///                  WVP / 逆転置行列の計算を省いても結果は変わらない）
-  void Draw(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &world,
-            RC::FrameResource &frame, bool worldOnly = false);
+  void Draw(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &world,
+            Chaso::FrameResource &frame, bool worldOnly = false);
 
   /// @brief 複数のインスタンス（Transform リスト）を一括描画する
   /// @param cmdList   グラフィックスコマンドリスト
@@ -265,10 +264,10 @@ public:
   /// @param instances インスタンスごとの Transform 配列
   /// @param frame     フレームリソース
   /// @param worldOnly true なら World 行列だけを転送する（シャドウパス用）
-  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &view,
-                 const RC::Matrix4x4 &proj,
+  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &view,
+                 const Chaso::Matrix4x4 &proj,
                  const std::vector<Transform> &instances,
-                 RC::FrameResource &frame, bool worldOnly = false);
+                 Chaso::FrameResource &frame, bool worldOnly = false);
 
   /// @brief インスタンス一括描画（単色オーバーライド付き）
   /// @param cmdList   グラフィックスコマンドリスト
@@ -278,11 +277,11 @@ public:
   /// @param color     全インスタンスに適用するオーバーライドカラー
   /// @param frame     フレームリソース
   /// @param worldOnly true なら World 行列だけを転送する（シャドウパス用）
-  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &view,
-                 const RC::Matrix4x4 &proj,
+  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &view,
+                 const Chaso::Matrix4x4 &proj,
                  const std::vector<Transform> &instances,
-                 const RC::Vector4 &color,
-                 RC::FrameResource &frame, bool worldOnly = false);
+                 const Chaso::Vector4 &color,
+                 Chaso::FrameResource &frame, bool worldOnly = false);
 
   /// @brief バッチ描画用のカーソルをリセットする
   void ResetBatchCursor() { resource_.ResetBatchCursor(); }
@@ -314,8 +313,8 @@ private:
   Transform transform_{{1, 1, 1}, {0, 0, 0}, {0, 0, 0}}; ///< オブジェクトの座標・回転・スケール
   bool visible_ = true; ///< 可視フラグ
 
-  RC::Matrix4x4 cachedView_ = {}; ///< Update で受け取ったビュー行列のキャッシュ
-  RC::Matrix4x4 cachedProj_ = {}; ///< Update で受け取ったプロジェクション行列のキャッシュ
+  Chaso::Matrix4x4 cachedView_ = {}; ///< Update で受け取ったビュー行列のキャッシュ
+  Chaso::Matrix4x4 cachedProj_ = {}; ///< Update で受け取ったプロジェクション行列のキャッシュ
   bool hasVP_ = false;           ///< ビュー・プロジェクション行列がセットされているか
 
   LightingConfig initialLighting_{}; ///< 初期化時または外部から設定されたライティング情報
@@ -378,7 +377,7 @@ public:
   /// @param out       取得先。ワールドに変換するには Multiply(out, モデルのワールド行列) とする
   /// @return 見つかれば true
   /// @details 武器などをボーンに追従させる（ソケット）用途に使う。
-  bool TryGetJointMatrix(const std::string &jointName, RC::Matrix4x4 &out) const {
+  bool TryGetJointMatrix(const std::string &jointName, Chaso::Matrix4x4 &out) const {
     if (!hasSkeleton_) return false;
     auto it = skeleton_.jointMap.find(jointName);
     if (it == skeleton_.jointMap.end()) return false;
@@ -418,7 +417,7 @@ public:
   ///          Transform 経由だとオイラー角へ分解する必要があり誤差やジンバルの問題が出るため、
   ///          行列をそのまま渡せるようにしている。
   /// @param world 描画に使うワールド行列
-  void SetWorldOverride(const RC::Matrix4x4 &world) {
+  void SetWorldOverride(const Chaso::Matrix4x4 &world) {
     worldOverride_ = world;
     hasWorldOverride_ = true;
   }
@@ -432,7 +431,7 @@ public:
 
   /// @brief 上書き中のワールド行列を取得する
   /// @return 上書き用ワールド行列
-  const RC::Matrix4x4 &WorldOverride() const { return worldOverride_; }
+  const Chaso::Matrix4x4 &WorldOverride() const { return worldOverride_; }
 
   // === ワールド行列のキャッシュ（インスタンス描画用） ===
 
@@ -440,11 +439,11 @@ public:
   /// @details Transform / WorldOverride が前回と同じなら再計算しない。
   ///          影パス × 灯数ぶん同じ物を描いても、行列の計算は 1 フレーム 1 回で済む。
   /// @return ワールド行列
-  const RC::Matrix4x4 &CachedWorld();
+  const Chaso::Matrix4x4 &CachedWorld();
 
   /// @brief CachedWorld の逆転置行列（法線変換用）。必要になったときに 1 回だけ計算する
   /// @return 逆転置行列
-  const RC::Matrix4x4 &CachedWorldInverseTranspose();
+  const Chaso::Matrix4x4 &CachedWorldInverseTranspose();
 
   /// @brief スキンデータが有効かどうか（ボーンウェイト付きモデルか）
   /// @return スキンデータがあれば true
@@ -452,7 +451,7 @@ public:
 
   /// @brief スキニング行列パレットを取得する
   /// @return ボーンごとのスキニング行列
-  const std::vector<RC::Matrix4x4> &GetSkinMatrices() const { return skinMatrices_; }
+  const std::vector<Chaso::Matrix4x4> &GetSkinMatrices() const { return skinMatrices_; }
 
   /// @brief ルートモーション（アニメーションに焼き込まれた移動量）の除去を切り替える
   /// @param enable true でルートモーションを打ち消し、その場アニメーションとして再生する
@@ -476,13 +475,13 @@ public:
   const std::string &GetRootMotionJointName() const { return rootMotionJointName_; }
 
 private:
-  RC::Animation animation_;   ///< ロードしたアニメーションデータ（現在・切り替え後）
+  Chaso::Animation animation_;   ///< ロードしたアニメーションデータ（現在・切り替え後）
   float animationTime_ = 0.0f;///< アニメーション再生時間（秒）
   bool isAnimated_ = false;   ///< アニメーションが有効かどうか
   bool animationRequested_ = false; ///< AttachAnimation が呼ばれたか（遅延ロード用）
 
   // === アニメーション補間（クロスフェード）関連 ===
-  RC::Animation prevAnimation_;       ///< 切り替え前のアニメーションデータ（ブレンド用 A）
+  Chaso::Animation prevAnimation_;       ///< 切り替え前のアニメーションデータ（ブレンド用 A）
   float prevAnimationTime_ = 0.0f;    ///< 切り替え前のアニメーション再生時間（秒）
   float blendFactor_ = 1.0f;          ///< ブレンド割合 t（0.0 = A のみ, 1.0 = B / 完了）
   float blendDuration_ = 0.2f;        ///< クロスフェードの所要時間（秒）
@@ -491,7 +490,7 @@ private:
   bool hasSkeleton_ = false;   ///< スケルトンが構築済みか
 
   // === ワールド行列の上書き ===
-  RC::Matrix4x4 worldOverride_{};      ///< 上書き用ワールド行列
+  Chaso::Matrix4x4 worldOverride_{};      ///< 上書き用ワールド行列
   bool hasWorldOverride_ = false;      ///< 上書きが有効か
 
   // === ワールド行列のキャッシュ ===
@@ -499,12 +498,12 @@ private:
   /// @brief CachedWorld / CachedWorldInverseTranspose の計算結果と、その入力の控え
   struct WorldCache {
     Transform transform{};             ///< 計算に使った Transform
-    RC::Matrix4x4 overrideMatrix{};    ///< 計算に使った WorldOverride
+    Chaso::Matrix4x4 overrideMatrix{};    ///< 計算に使った WorldOverride
     bool usedOverride = false;         ///< WorldOverride から作ったか
     bool valid = false;                ///< world が有効か
     bool witValid = false;             ///< worldInvTranspose が有効か
-    RC::Matrix4x4 world{};             ///< ワールド行列
-    RC::Matrix4x4 worldInvTranspose{}; ///< 逆転置行列
+    Chaso::Matrix4x4 world{};             ///< ワールド行列
+    Chaso::Matrix4x4 worldInvTranspose{}; ///< 逆転置行列
   };
   WorldCache worldCache_{}; ///< ワールド行列のキャッシュ
 
@@ -516,12 +515,13 @@ private:
   /// @brief バインドポーズ時の Joint 平行移動量（Joint 名 → translate）
   /// @details クリップ先頭の移動量が rest からズレているモデル（例: 走りモーションが
   ///          前方に 0.5m 進んだ位置から始まる）で、モデル全体が当たり判定からズレるのを補正するのに使う。
-  std::map<std::string, RC::Vector3> restTranslations_;
+  std::map<std::string, Chaso::Vector3> restTranslations_;
 
   // === スキニング関連 ===
-  std::vector<RC::Matrix4x4> skinMatrices_; ///< スキンクラスター行列パレット（T_i = IBP_i * SSM_i）
+  std::vector<Chaso::Matrix4x4> skinMatrices_; ///< スキンクラスター行列パレット（T_i = IBP_i * SSM_i）
 
   // === Joint 姿勢の上書き ===
   std::map<std::string, QuaternionTransform> jointOverrides_; ///< Joint 名 → 親基準の姿勢（SetJointOverride）
 };
 
+} // namespace Chaso

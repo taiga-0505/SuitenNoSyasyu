@@ -181,7 +181,7 @@ flowchart TD
   Script["NativeScript<br/>(ScriptableEntity)"]
   GM["GameMode / GameState"]
   Flow["SceneFlow<br/>Resources/SceneFlow.json"]
-  RC["RenderCommon (RC::)<br/>描画 API"]
+  RC["RenderCommon (Chaso::)<br/>描画 API"]
   Audio["AudioEngine<br/>XAudio2 / X3DAudio"]
 
   App --> Game
@@ -236,23 +236,23 @@ flowchart LR
 #endif
 
 /// @brief 回転しながら、Space で音を鳴らし、Enter で次のシーンへ進むスクリプト
-class SpinnerScript : public ScriptableEntity {
+class SpinnerScript : public Chaso::ScriptableEntity {
 public:
   float speed = 1.0f; ///< 回転速度（Inspector で調整、シーン JSON に保存）
 
   void OnCreate() override {}
 
   void OnUpdate(float deltaTime) override {
-    if (auto* tr = GetComponent<TransformComponent>()) {
+    if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
       tr->rotation.y += speed * deltaTime;
     }
 
-    SceneContext* ctx = GetSceneContext();
+    Chaso::SceneContext* ctx = GetSceneContext();
     if (!ctx || !ctx->input) return;
 
     // 同じエンティティの AudioSourceComponent に登録した "shoot" スロットを鳴らす
     if (ctx->input->IsKeyTrigger(DIK_SPACE)) {
-      if (auto* audio = GetComponent<AudioSourceComponent>()) audio->Play("shoot");
+      if (auto* audio = GetComponent<Chaso::AudioSourceComponent>()) audio->Play("shoot");
     }
 
     // シーン名は書かず、きっかけ名だけで遷移（行き先は SceneFlow.json が決める）

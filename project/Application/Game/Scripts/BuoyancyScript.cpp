@@ -7,8 +7,10 @@
 #include "Common/Log/Log.h"
 #include "Scene.h"
 #include "RenderCommon.h"
+#include "Game/Framework/TuningTable.h"
 #include <cmath>
 #include <algorithm>
+#include <array>
 #include <optional>
 
 #if RC_ENABLE_IMGUI
@@ -19,7 +21,7 @@
 // C-01 / C-02: 浮力シミュレーション
 // =====================================================================
 // C-01（交差判定）: 物体の底面が水面より下にあるか、どれだけ沈んでいるかを
-//                   RC::SampleWaterWaveHeight（GPU で計算した水面の高さマップ）で判定する。
+//                   Chaso::SampleWaterWaveHeight（GPU で計算した水面の高さマップ）で判定する。
 // C-02（浮力挙動）: 沈み込み率に比例した上向きの加速度を与え、
 //                   重力とつり合う深さで浮くようにする。
 //
@@ -68,7 +70,7 @@ public:
 
     /// @brief 浮力・抵抗を加える速度
     /// @return 速度への参照
-    virtual RC::Vector3& Velocity() = 0;
+    virtual Chaso::Vector3& Velocity() = 0;
 
     /// @brief 体の側がすでに重力を掛けているか
     /// @return 掛けているなら true（浮力の計算側では重力を足さない）
@@ -84,11 +86,11 @@ class RigidbodyBuoyantBody final : public BuoyantBody {
 public:
     /// @brief 対象の Rigidbody を指定して作る
     /// @param rb 対象の Rigidbody（このオブジェクトより長く生きていること）
-    explicit RigidbodyBuoyantBody(RigidbodyComponent& rb) : rb_(rb) {}
+    explicit RigidbodyBuoyantBody(Chaso::RigidbodyComponent& rb) : rb_(rb) {}
 
     /// @brief Rigidbody の速度
     /// @return rb.velocity
-    RC::Vector3& Velocity() override { return rb_.velocity; }
+    Chaso::Vector3& Velocity() override { return rb_.velocity; }
 
     /// @brief RigidbodyComponent::Update() は enabled かつ非 kinematic かつ useGravity のときだけ重力を積む
     /// @return その条件をそのまま写した値
@@ -101,7 +103,7 @@ public:
     bool IntegratesPosition() const override { return !rb_.isKinematic && rb_.IsEnabled(); }
 
 private:
-    RigidbodyComponent& rb_; ///< 対象の Rigidbody
+    Chaso::RigidbodyComponent& rb_; ///< 対象の Rigidbody
 };
 
 /// @brief Rigidbody を持たない物体（速度はスクリプトが自前で持ち、重力も積分も自分で行う）
@@ -109,11 +111,11 @@ class SelfBuoyantBody final : public BuoyantBody {
 public:
     /// @brief 自前の速度を指定して作る
     /// @param velocity スクリプトが持つ速度（このオブジェクトより長く生きていること）
-    explicit SelfBuoyantBody(RC::Vector3& velocity) : velocity_(velocity) {}
+    explicit SelfBuoyantBody(Chaso::Vector3& velocity) : velocity_(velocity) {}
 
     /// @brief 自前の速度
     /// @return 速度への参照
-    RC::Vector3& Velocity() override { return velocity_; }
+    Chaso::Vector3& Velocity() override { return velocity_; }
 
     /// @brief 誰も重力を掛けていない
     /// @return 常に false
@@ -124,51 +126,104 @@ public:
     bool IntegratesPosition() const override { return false; }
 
 private:
-    RC::Vector3& velocity_; ///< スクリプトが持つ速度
+    Chaso::Vector3& velocity_; ///< スクリプトが持つ速度
 };
 
 } // namespace
 
 /// @brief 水面との交差判定と浮力・水の抵抗で物体を浮かせ、水面の傾きに合わせて姿勢を傾けるスクリプト
 /// @details 撃沈された船は `flooding` タグで実効密度を上げて沈める（T-15）。
-class BuoyancyScript : public ScriptableEntity {
+class BuoyancyScript : public Chaso::ScriptableEntity {
 private:
-    // --- C-01: 交差判定 ---
-    float halfHeight_ = 1.0f;      ///< 物体の中心から底面までの距離(m)。喫水の基準
-    float sampleRadius_ = 1.0f;    ///< 前後サンプルの距離(m)。船なら船体の長さの半分
-    /// @brief 左右サンプルの距離(m)。0 なら sampleRadius_ と同じ
-    /// @details 船のように前後に長い物体では、前後と左右で長さが違う。
-    ///          同じ距離で取ると細い船体でも横揺れが縦揺れと同じ大きさで出てしまう。
-    float sampleRadiusSide_ = 0.0f;
+    /// @struct Params
+    /// @brief 調整値（シーン JSON に保存し、Inspector で調整する）
+    struct Params {
+        // --- C-01: 交差判定 ---
+        float halfHeight = 1.0f;          ///< 物体の中心から底面までの距離(m)。喫水の基準
+        float sampleRadius = 1.0f;        ///< 前後サンプルの距離(m)。船なら船体の長さの半分
+        /// @brief 左右サンプルの距離(m)。0 なら sampleRadius と同じ
+        /// @details 船のように前後に長い物体では、前後と左右で長さが違う。
+        ///          同じ距離で取ると細い船体でも横揺れが縦揺れと同じ大きさで出てしまう。
+        float sampleRadiusSide = 0.0f;
+
+        // --- C-02: 浮力 ---
+        float gravity = 9.81f;            ///< 重力加速度(m/s^2)
+        float densityRatio = 0.45f;       ///< 物体密度 ÷ 水の密度。1.0 以上で沈む
+        float linearDrag = 5.5f;          ///< 水中での速度減衰(1/s)。粘性ぶん。跳ねる回数を決める
+        float quadraticDrag = 1.0f;       ///< 速度の2乗に比例する抵抗(1/m)。着水の潜り込み量を決める
+        float maxRiseSpeed = 8.0f;        ///< 浮き上がり速度の上限(m/s)。跳ね上がり防止
+        float maxSinkSpeedRatio = 4.0f;   ///< 沈む速さの上限（浮き上がり速度の上限に対する倍率）
+
+        // --- 浸水（T-15: 撃沈された船を沈める） ---
+        float floodedDensityRatio = 1.35f; ///< 浸水しきったときの実効密度比。1.0 を超えると沈む
+        float floodDuration = 2.5f;        ///< 浸水が進みきる（また引ききる）までの時間(秒)
+
+        // --- 傾き ---
+        float tiltSharpness = 5.0f;       ///< 傾き追従の速さ。大きいほど機敏
+        float maxTiltDeg = 18.0f;         ///< 傾きの上限(度)
+        float pitchSign = -1.0f;          ///< pitch の符号。逆に傾いて見えたら反転する
+        float rollSign = 1.0f;            ///< roll の符号。同上
+    };
+    Params p_; ///< 調整値
+
+    /// @brief 調整値の表（保存・読み込み・Inspector で共通に使う）
+    /// @details Inspector で見出しごとに分けて並べるため、並びは kIntersectFieldEnd などの区切りと合わせる。
+    /// @return 表
+    std::array<TuningTable::Field, 15> TuningFields_() {
+        return {{
+            // C-01: 交差判定
+            {"halfHeight", &p_.halfHeight, 0.05f, 0.01f, 50.0f, "物体の中心から底面までの距離(m)"},
+            {"sampleRadius", &p_.sampleRadius, 0.05f, 0.0f, 50.0f, "前後サンプルの距離(m)"},
+            {"sampleRadiusSide", &p_.sampleRadiusSide, 0.05f, 0.0f, 50.0f, "左右サンプルの距離(m)。0 なら前後と同じ"},
+            // C-02: 浮力
+            {"gravity", &p_.gravity, 0.05f, 0.0f, 30.0f, nullptr},
+            {"densityRatio", &p_.densityRatio, 0.01f, 0.05f, 1.5f, "物体密度 ÷ 水の密度。1.0 以上で沈む"},
+            {"linearDrag", &p_.linearDrag, 0.05f, 0.0f, 20.0f, "跳ねる回数を決める"},
+            {"quadraticDrag", &p_.quadraticDrag, 0.05f, 0.0f, 20.0f, "着水の潜り込み量を決める"},
+            {"maxRiseSpeed", &p_.maxRiseSpeed, 0.1f, 0.1f, 50.0f, "浮き上がり速度の上限(m/s)"},
+            {"maxSinkSpeedRatio", &p_.maxSinkSpeedRatio, 0.1f, 0.1f, 20.0f, "沈む速さの上限（浮き上がり上限に対する倍率）"},
+            // 浸水
+            {"floodedDensityRatio", &p_.floodedDensityRatio, 0.01f, 0.5f, 3.0f, "浸水しきったときの実効密度比"},
+            {"floodDuration", &p_.floodDuration, 0.05f, 0.0f, 20.0f, "浸水が進みきるまでの時間(秒)"},
+            // 傾き
+            {"tiltSharpness", &p_.tiltSharpness, 0.1f, 0.1f, 30.0f, "傾き追従の速さ"},
+            {"maxTiltDeg", &p_.maxTiltDeg, 0.5f, 0.0f, 80.0f, "傾きの上限(度)"},
+            {"pitchSign", &p_.pitchSign, 1.0f, -1.0f, 1.0f, nullptr},
+            {"rollSign", &p_.rollSign, 1.0f, -1.0f, 1.0f, nullptr},
+        }};
+    }
+
+    // --- 調整値の表の区切り（Inspector で見出しごとに分けて並べる） ---
+    static constexpr size_t kIntersectFieldEnd = 3; ///< C-01 交差判定の項目の終わり（この添字の手前まで）
+    static constexpr size_t kBuoyancyFieldEnd = 9;  ///< C-02 浮力の項目の終わり
+    static constexpr size_t kFloodFieldEnd = 11;    ///< 浸水の項目の終わり（残りは傾き）
+
     bool  useFourSamples_ = true;  ///< 4点サンプル（水面の傾きを取る）
-
-    // --- C-02: 浮力 ---
-    float gravity_ = 9.81f;        ///< 重力加速度(m/s^2)
-    float densityRatio_ = 0.45f;   ///< 物体密度 ÷ 水の密度。1.0 以上で沈む
-    float linearDrag_ = 5.5f;      ///< 水中での速度減衰(1/s)。粘性ぶん。跳ねる回数を決める
-    float quadraticDrag_ = 1.0f;   ///< 速度の2乗に比例する抵抗(1/m)。着水の潜り込み量を決める
-    float maxRiseSpeed_ = 8.0f;    ///< 浮き上がり速度の上限(m/s)。跳ね上がり防止
-
-    // --- 浸水（T-15: 撃沈された船を沈める） ---
-    /// @brief 浸水しきったときの実効密度比。1.0 を超えると沈む
-    float floodedDensityRatio_ = 1.35f;
-    /// @brief 浸水が進みきる（また引ききる）までの時間(秒)
-    float floodDuration_ = 2.5f;
-
-    // --- 傾き ---
     bool  alignToSurface_ = true;  ///< 水面の傾きに合わせて姿勢を傾ける
-    float tiltSharpness_ = 5.0f;   ///< 傾き追従の速さ。大きいほど機敏
-    float maxTiltDeg_ = 18.0f;     ///< 傾きの上限(度)
-    float pitchSign_ = -1.0f;      ///< pitch の符号。逆に傾いて見えたら反転する
-    float rollSign_ = 1.0f;        ///< roll の符号。同上
-
     bool  debugDraw_ = true;       ///< サンプル点と水面線をギズモ描画する
 
     /// @brief RigidbodyComponent が内部で使っている重力加速度（固定値）
     static constexpr float kRigidbodyGravity = 9.81f;
+    static constexpr int kSampleCount = 4;              ///< 水面のサンプル点の数（前後左右）
+    static constexpr float kSampleAverage = 0.25f;      ///< 4 点のサンプルを平均する係数（1/4）
+    static constexpr float kMinDenominator = 1e-3f;     ///< 割り算の分母・長さの下限（0 除算防止）
+    static constexpr float kMinOmega = 1e-4f;           ///< これ以下の角振動数は周期・減衰比を計算しない
+    static constexpr float kPi = 3.14159265f;           ///< 円周率
+    static constexpr float kTwoPi = 6.28318531f;        ///< 2π（角振動数から周期を求める）
+    static constexpr float kHalfTurnDeg = 180.0f;       ///< π ラジアンに当たる度数（度→ラジアン変換）
+    static constexpr float kPercent = 100.0f;           ///< 割合を百分率に直す係数
+    static constexpr float kZetaBouncy = 0.15f;         ///< 減衰比がこれ未満なら「跳ね続ける」と表示する
+    static constexpr float kZetaTarget = 0.55f;         ///< 減衰比がこれ未満なら「2〜3回跳ねて収まる」と表示する
+    static constexpr float kZetaCritical = 1.0f;        ///< 臨界減衰（これ以上は跳ねずに戻る）
+    static constexpr Chaso::Vector4 kWaterLineColor = { 0.2f, 0.7f, 1.0f, 1.0f }; ///< 水面サンプル点・喫水線の色
+    static constexpr Chaso::Vector4 kBottomColor    = { 1.0f, 0.4f, 0.2f, 1.0f }; ///< 底面の色
+    static constexpr float kSamplePointRadius = 0.15f;  ///< 水面サンプル点の球の半径
+    static constexpr int kSamplePointSegments = 8;      ///< 水面サンプル点の球の分割数
+    static constexpr float kMarkerRadius = 0.2f;        ///< 喫水点・底面点の球の半径
+    static constexpr int kMarkerSegments = 10;          ///< 喫水点・底面点の球の分割数
 
 private:
-    RC::Vector3 velocity_{0.0f, 0.0f, 0.0f}; ///< Rigidbody が無い場合の自前速度
+    Chaso::Vector3 velocity_{0.0f, 0.0f, 0.0f}; ///< Rigidbody が無い場合の自前速度
     bool  wasInWater_ = false;               ///< 前フレームに水に触れていたか
     float submergence_ = 0.0f;               ///< 直近の沈み込み率(0..1)。デバッグ表示用
     float waterHeight_ = 0.0f;               ///< 直近の水面高さ。デバッグ表示用
@@ -183,14 +238,14 @@ private:
     ///          エンティティ数は多くないので線形探索で十分。
     void RefreshWaterParams() {
         hasWater_ = false;
-        Scene* scene = GetScene();
+        Chaso::Scene* scene = GetScene();
         if (!scene) return;
 
         for (auto& e : scene->GetEntities()) {
             if (!e || !e->IsActive()) continue;
-            auto* water = e->GetComponent<WaterComponent>();
+            auto* water = e->GetComponent<Chaso::WaterComponent>();
             if (!water) continue;
-            auto* tr = e->GetComponent<TransformComponent>();
+            auto* tr = e->GetComponent<Chaso::TransformComponent>();
 
             // 水面メッシュのワールド Y が静水面。波の高さはそこからの変位として GPU から読む
             waterBaseY_ = tr ? tr->position.y : 0.0f;
@@ -204,7 +259,7 @@ private:
     /// @param z 調べるワールド Z 座標
     /// @return その地点の水面の高さ（ワールド Y）
     float SampleWater(float x, float z) const {
-        return waterBaseY_ + RC::SampleWaterWaveHeight(x, z);
+        return waterBaseY_ + Chaso::SampleWaterWaveHeight(x, z);
     }
 
 protected:
@@ -212,46 +267,23 @@ protected:
     /// @return 交差判定・浮力・浸水・傾きの各パラメータを格納した JSON
     nlohmann::json Serialize() override {
         nlohmann::json j;
-        j["halfHeight"] = halfHeight_;
-        j["sampleRadius"] = sampleRadius_;
-        j["sampleRadiusSide"] = sampleRadiusSide_;
         j["useFourSamples"] = useFourSamples_;
-        j["gravity"] = gravity_;
-        j["densityRatio"] = densityRatio_;
-        j["linearDrag"] = linearDrag_;
-        j["quadraticDrag"] = quadraticDrag_;
-        j["maxRiseSpeed"] = maxRiseSpeed_;
-        j["floodedDensityRatio"] = floodedDensityRatio_;
-        j["floodDuration"] = floodDuration_;
         j["alignToSurface"] = alignToSurface_;
-        j["tiltSharpness"] = tiltSharpness_;
-        j["maxTiltDeg"] = maxTiltDeg_;
-        j["pitchSign"] = pitchSign_;
-        j["rollSign"] = rollSign_;
         j["debugDraw"] = debugDraw_;
+        TuningTable::Save(j, TuningFields_());
         return j;
     }
 
     /// @brief JSON から浮力の設定を読み込む
     /// @param j 読み込み元の JSON（存在するキーだけ反映する）
     void Deserialize(const nlohmann::json& j) override {
-        if (j.contains("halfHeight")) halfHeight_ = j["halfHeight"].get<float>();
-        if (j.contains("sampleRadius")) sampleRadius_ = j["sampleRadius"].get<float>();
-        if (j.contains("sampleRadiusSide")) sampleRadiusSide_ = (std::max)(j["sampleRadiusSide"].get<float>(), 0.0f);
+        TuningTable::Load(j, TuningFields_());
+        // 負の値が入ると std::clamp の lo > hi になり未定義動作なので、読み込んだ値の下限を切る
+        if (j.contains("sampleRadiusSide")) p_.sampleRadiusSide = (std::max)(p_.sampleRadiusSide, 0.0f);
+        if (j.contains("maxRiseSpeed")) p_.maxRiseSpeed = (std::max)(p_.maxRiseSpeed, 0.0f);
+        if (j.contains("floodDuration")) p_.floodDuration = (std::max)(p_.floodDuration, 0.0f);
         if (j.contains("useFourSamples")) useFourSamples_ = j["useFourSamples"].get<bool>();
-        if (j.contains("gravity")) gravity_ = j["gravity"].get<float>();
-        if (j.contains("densityRatio")) densityRatio_ = j["densityRatio"].get<float>();
-        if (j.contains("linearDrag")) linearDrag_ = j["linearDrag"].get<float>();
-        if (j.contains("quadraticDrag")) quadraticDrag_ = j["quadraticDrag"].get<float>();
-        // 負の値が入ると std::clamp の lo > hi になり未定義動作なので下限を切る
-        if (j.contains("maxRiseSpeed")) maxRiseSpeed_ = (std::max)(j["maxRiseSpeed"].get<float>(), 0.0f);
-        if (j.contains("floodedDensityRatio")) floodedDensityRatio_ = j["floodedDensityRatio"].get<float>();
-        if (j.contains("floodDuration")) floodDuration_ = (std::max)(j["floodDuration"].get<float>(), 0.0f);
         if (j.contains("alignToSurface")) alignToSurface_ = j["alignToSurface"].get<bool>();
-        if (j.contains("tiltSharpness")) tiltSharpness_ = j["tiltSharpness"].get<float>();
-        if (j.contains("maxTiltDeg")) maxTiltDeg_ = j["maxTiltDeg"].get<float>();
-        if (j.contains("pitchSign")) pitchSign_ = j["pitchSign"].get<float>();
-        if (j.contains("rollSign")) rollSign_ = j["rollSign"].get<float>();
         if (j.contains("debugDraw")) debugDraw_ = j["debugDraw"].get<bool>();
     }
 
@@ -259,7 +291,7 @@ protected:
     void OnCreate() override {
         RefreshWaterParams();
         if (!hasWater_) {
-            Log::Print("[BuoyancyScript] WaterComponent が見つかりません。浮力は無効になります。");
+            Chaso::Log::Print("[BuoyancyScript] WaterComponent が見つかりません。浮力は無効になります。");
         }
         // ランタイム専用タグの消し込み。
         // reset_motion は次の Update で必ず消えるが、その 1 フレームのあいだに
@@ -294,7 +326,7 @@ protected:
             if (self->GetTagInt("reset_motion", 0) != 0) {
                 self->ClearTag("reset_motion");
                 velocity_ = {0.0f, 0.0f, 0.0f};
-                if (auto* rb = GetComponent<RigidbodyComponent>()) {
+                if (auto* rb = GetComponent<Chaso::RigidbodyComponent>()) {
                     rb->velocity = {0.0f, 0.0f, 0.0f};
                 }
             }
@@ -302,7 +334,7 @@ protected:
 
         if (deltaTime <= 0.0f) return;
 
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (!tr) return;
 
         RefreshWaterParams();
@@ -316,15 +348,15 @@ protected:
 
         float surfaceH = centerH;
         float hF = centerH, hB = centerH, hR = centerH, hL = centerH;
-        const float sideRadius = (sampleRadiusSide_ > 0.0f) ? sampleRadiusSide_ : sampleRadius_;
-        if (useFourSamples_ && sampleRadius_ > 0.0f) {
+        const float sideRadius = (p_.sampleRadiusSide > 0.0f) ? p_.sampleRadiusSide : p_.sampleRadius;
+        if (useFourSamples_ && p_.sampleRadius > 0.0f) {
             // サンプル点はエンティティの向き（yaw）に合わせて回す。
             // 世界軸のまま取ると、船（T-15）のように向きが変わる物体では
             // 前後の傾きが左右の傾きとして出てしまい、船体と波の関係が合わない。
             // 向きが変わらない箱やブイでは yaw = 0 なので従来と同じ結果になる。
             const float cy = std::cos(tr->rotation.y);
             const float sy = std::sin(tr->rotation.y);
-            const float fwdX = sy * sampleRadius_,  fwdZ = cy * sampleRadius_;  // 船首方向
+            const float fwdX = sy * p_.sampleRadius,  fwdZ = cy * p_.sampleRadius;  // 船首方向
             const float rgtX = cy * sideRadius,    rgtZ = -sy * sideRadius;   // 右舷方向
 
             hF = SampleWater(tr->position.x + fwdX, tr->position.z + fwdZ);
@@ -333,12 +365,12 @@ protected:
             hL = SampleWater(tr->position.x - rgtX, tr->position.z - rgtZ);
             // 4点の平均を喫水の基準にする。1点だと波の山谷を拾って
             // 物体が細かく上下し、船体サイズより短い波で暴れてしまう。
-            surfaceH = (hF + hB + hR + hL) * 0.25f;
+            surfaceH = (hF + hB + hR + hL) * kSampleAverage;
             waterHeight_ = surfaceH;
         }
 
-        const float fullHeight = (std::max)(halfHeight_ * 2.0f, 1e-3f);
-        const float bottomY = tr->position.y - halfHeight_;
+        const float fullHeight = (std::max)(p_.halfHeight * 2.0f, kMinDenominator);
+        const float bottomY = tr->position.y - p_.halfHeight;
         // 沈み込み量：底面から水面までの距離を物体の高さでクランプ
         const float depth = std::clamp(surfaceH - bottomY, 0.0f, fullHeight);
         submergence_ = depth / fullHeight;
@@ -357,15 +389,15 @@ protected:
         // -------------------------------------------------------------
         // アルキメデス：浮力 = ρ_water × g × V_沈 なので、
         // 加速度に直すと (ρ_water / ρ_object) × g × 沈み込み率
-        //             = (g / densityRatio_) × 沈み込み率
+        //             = (g / densityRatio) × 沈み込み率
         // 速度の持ち方・重力と積分の担当は「体」のクラスに任せる（Rigidbody の有無で切り替え）
-        auto* rb = GetComponent<RigidbodyComponent>();
+        auto* rb = GetComponent<Chaso::RigidbodyComponent>();
         SelfBuoyantBody selfBody(velocity_);
         std::optional<RigidbodyBuoyantBody> rbBody;
         if (rb) rbBody.emplace(*rb);
         BuoyantBody& body = rbBody ? static_cast<BuoyantBody&>(*rbBody)
                                    : static_cast<BuoyantBody&>(selfBody);
-        RC::Vector3& vel = body.Velocity();
+        Chaso::Vector3& vel = body.Velocity();
 
         // Rigidbody が既に重力を積んでいるなら、こちらは浮力ぶんだけを足す。
         // 両方が重力を掛けると 2G になってしまう。
@@ -373,13 +405,13 @@ protected:
 
         // 実際に掛かっている重力の大きさ。RigidbodyComponent の重力は
         // -9.81 固定なので、そちらに任せる場合は同じ値で浮力を計算しないと
-        // 「densityRatio_ の割合だけ沈む」という関係が崩れる。
-        const float effectiveGravity = rbAppliesGravity ? kRigidbodyGravity : gravity_;
+        // 「densityRatio の割合だけ沈む」という関係が崩れる。
+        const float effectiveGravity = rbAppliesGravity ? kRigidbodyGravity : p_.gravity;
 
         // 浸水（T-15: 撃沈された船）。`flooding` タグが立っている間、実効密度比を
-        // floodedDensityRatio_ へ寄せていく。1.0 を超えると浮力より重力が勝って沈む。
+        // floodedDensityRatio へ寄せていく。1.0 を超えると浮力より重力が勝って沈む。
         //
-        // densityRatio_ そのものを書き換えないのは、それが「設定値」だから。
+        // densityRatio そのものを書き換えないのは、それが「設定値」だから。
         // スクリプトが他人の（あるいは自分の）設定値を書き換えると
         // シリアライズ経由でシーンデータに焼き付き、あとからスクリプトを外しても
         // 沈んだままの物体が残る（D-09 で踏んだのと同じ形の事故）。
@@ -387,14 +419,14 @@ protected:
         {
             const bool flooding =
                 GetEntity() && GetEntity()->GetTagInt("flooding", 0) != 0;
-            const float step = (floodDuration_ > 1e-3f) ? (deltaTime / floodDuration_) : 1.0f;
+            const float step = (p_.floodDuration > kMinDenominator) ? (deltaTime / p_.floodDuration) : 1.0f;
             floodProgress_ = std::clamp(floodProgress_ + (flooding ? step : -step), 0.0f, 1.0f);
         }
-        effectiveDensity_ = RC::Lerp(densityRatio_, floodedDensityRatio_, floodProgress_);
+        effectiveDensity_ = Chaso::Lerp(p_.densityRatio, p_.floodedDensityRatio, floodProgress_);
 
-        const float ratio = (std::max)(effectiveDensity_, 1e-3f);
+        const float ratio = (std::max)(effectiveDensity_, kMinDenominator);
         const float buoyAccel = (effectiveGravity / ratio) * submergence_;
-        const float netAccel = buoyAccel - (rbAppliesGravity ? 0.0f : gravity_);
+        const float netAccel = buoyAccel - (rbAppliesGravity ? 0.0f : p_.gravity);
 
         vel.y += netAccel * deltaTime;
 
@@ -403,15 +435,15 @@ protected:
         // 負の drag は damp が発散・符号反転するので使用時に下限を切る。
         if (submergence_ > 0.0f) {
             // ① 線形抵抗（粘性）: 跳ねる回数＝収まるまでの時間を決める
-            const float k = (std::max)(linearDrag_, 0.0f) * submergence_;
+            const float k = (std::max)(p_.linearDrag, 0.0f) * submergence_;
             float damp = 1.0f / (1.0f + k * deltaTime);
 
             // ② 2乗抵抗（圧力抗力）: 着水時にどれだけ潜るかを決める。
             //    速いほど強く効くので、高いところから落ちても深く潜らない。
             //    速度の大きさは 3 成分から取る（横方向の突っ込みにも効かせる）。
-            const float q = (std::max)(quadraticDrag_, 0.0f) * submergence_;
+            const float q = (std::max)(p_.quadraticDrag, 0.0f) * submergence_;
             if (q > 0.0f) {
-                const float speed = RC::Length(vel);
+                const float speed = Chaso::Length(vel);
                 damp *= 1.0f / (1.0f + q * speed * deltaTime);
             }
 
@@ -422,8 +454,8 @@ protected:
         // 浮き上がりの上限（深く沈めてから離したときの打ち上げを抑える）
         // ImGui の DragFloat は Ctrl+クリックで範囲外の値を打ち込めるため、
         // std::clamp の lo > hi（＝未定義動作）を防ぐために使用時に下限を切る。
-        const float riseLimit = (std::max)(maxRiseSpeed_, 0.0f);
-        vel.y = std::clamp(vel.y, -riseLimit * 4.0f, riseLimit);
+        const float riseLimit = (std::max)(p_.maxRiseSpeed, 0.0f);
+        vel.y = std::clamp(vel.y, -riseLimit * p_.maxSinkSpeedRatio, riseLimit);
 
         // Rigidbody が速度を積分してくれる場合は位置更新を任せる。
         // 二重に足すと速度が 2 倍で効いてしまう。
@@ -440,16 +472,16 @@ protected:
         // -------------------------------------------------------------
         // 水面の傾きに姿勢を合わせる
         // -------------------------------------------------------------
-        if (alignToSurface_ && useFourSamples_ && sampleRadius_ > 0.0f && submergence_ > 0.0f) {
-            const float spanFwd = sampleRadius_ * 2.0f;
-            const float spanSide = (std::max)(sideRadius * 2.0f, 1e-3f);
+        if (alignToSurface_ && useFourSamples_ && p_.sampleRadius > 0.0f && submergence_ > 0.0f) {
+            const float spanFwd = p_.sampleRadius * 2.0f;
+            const float spanSide = (std::max)(sideRadius * 2.0f, kMinDenominator);
             // 負値が入ると std::clamp の lo > hi になるため下限を切る
-            const float maxTilt = (std::max)(maxTiltDeg_, 0.0f) * 3.14159265f / 180.0f;
+            const float maxTilt = (std::max)(p_.maxTiltDeg, 0.0f) * kPi / kHalfTurnDeg;
 
             // 前後の高さ差 → pitch、左右の高さ差 → roll。
             // 傾きの分母はそれぞれのサンプル間隔にする（船体が細いほど横揺れは大きい）。
-            float pitch = pitchSign_ * std::atan2(hF - hB, spanFwd);
-            float roll  = rollSign_  * std::atan2(hR - hL, spanSide);
+            float pitch = p_.pitchSign * std::atan2(hF - hB, spanFwd);
+            float roll  = p_.rollSign  * std::atan2(hR - hL, spanSide);
             pitch = std::clamp(pitch, -maxTilt, maxTilt);
             roll  = std::clamp(roll,  -maxTilt, maxTilt);
 
@@ -458,9 +490,9 @@ protected:
             roll  *= submergence_;
 
             // 指数平滑（フレームレートに依存しない補間）
-            const float t = RC::ExpSmoothingFactor(tiltSharpness_, deltaTime);
-            tr->rotation.x = RC::Lerp(tr->rotation.x, pitch, t);
-            tr->rotation.z = RC::Lerp(tr->rotation.z, roll, t);
+            const float t = Chaso::ExpSmoothingFactor(p_.tiltSharpness, deltaTime);
+            tr->rotation.x = Chaso::Lerp(tr->rotation.x, pitch, t);
+            tr->rotation.z = Chaso::Lerp(tr->rotation.z, roll, t);
 
         }
     }
@@ -469,27 +501,24 @@ public:
     /// @brief パラメータ編集 UI と、上下動の周期・減衰比などの挙動の見立てを表示する
     void OnImGui() override {
 #if RC_ENABLE_IMGUI
+        // 調整値の表を見出しごとに区切って並べる（表の並びと kIntersectFieldEnd などの区切りは対）
+        const auto fields = TuningFields_();
+        const std::span<const TuningTable::Field> allFields(fields);
+
         ImGui::TextUnformatted("C-01: 交差判定");
-        ImGui::DragFloat("Half Height", &halfHeight_, 0.05f, 0.01f, 50.0f);
-        ImGui::DragFloat("Sample Radius (fore/aft)", &sampleRadius_, 0.05f, 0.0f, 50.0f);
-        ImGui::DragFloat("Sample Radius (side, 0=same)", &sampleRadiusSide_, 0.05f, 0.0f, 50.0f);
+        TuningTable::Draw(allFields.subspan(0, kIntersectFieldEnd), nullptr);
         ImGui::Checkbox("Use 4 Samples", &useFourSamples_);
 
         ImGui::Separator();
         ImGui::TextUnformatted("C-02: 浮力");
-        ImGui::DragFloat("Gravity", &gravity_, 0.05f, 0.0f, 30.0f);
-        ImGui::SliderFloat("Density Ratio", &densityRatio_, 0.05f, 1.5f);
-        ImGui::DragFloat("Linear Drag (bobs)", &linearDrag_, 0.05f, 0.0f, 20.0f);
-        ImGui::DragFloat("Quadratic Drag (splash)", &quadraticDrag_, 0.05f, 0.0f, 20.0f);
-        ImGui::DragFloat("Max Rise Speed", &maxRiseSpeed_, 0.1f, 0.1f, 50.0f);
+        TuningTable::Draw(allFields.subspan(kIntersectFieldEnd, kBuoyancyFieldEnd - kIntersectFieldEnd), nullptr);
 
         ImGui::Separator();
         ImGui::TextUnformatted("浸水（T-15: 撃沈時）");
-        ImGui::SliderFloat("Flooded Density", &floodedDensityRatio_, 0.5f, 3.0f);
-        ImGui::DragFloat("Flood Duration", &floodDuration_, 0.05f, 0.0f, 20.0f);
+        TuningTable::Draw(allFields.subspan(kBuoyancyFieldEnd, kFloodFieldEnd - kBuoyancyFieldEnd), nullptr);
         ImGui::Text("Flood Progress: %.2f  (effective density %.2f)",
                     floodProgress_, effectiveDensity_);
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             bool flooding = self->GetTagInt("flooding", 0) != 0;
             if (ImGui::Checkbox("Flooding", &flooding)) {
                 if (flooding) self->SetTag("flooding", 1);
@@ -499,27 +528,27 @@ public:
 
         // --- 挙動の見立て（ここを見ながら数値を合わせるのが早い） -------------
         // 平衡点まわりを線形化すると単振動になる。
-        //   加速度 = (g / densityRatio_) * (沈み込み率) - g なので、
-        //   平衡から δ ずれたときの復元加速度は (g / (densityRatio_ * 全高)) * δ。
-        //   つまり ω² = g / (densityRatio_ * 全高)。
+        //   加速度 = (g / densityRatio) * (沈み込み率) - g なので、
+        //   平衡から δ ずれたときの復元加速度は (g / (densityRatio * 全高)) * δ。
+        //   つまり ω² = g / (densityRatio * 全高)。
         {
-            const float full = (std::max)(halfHeight_ * 2.0f, 1e-3f);
-            const float dens = (std::max)(densityRatio_, 1e-3f);
-            const float omega = std::sqrt((std::max)(gravity_, 0.0f) / (dens * full));
-            const float period = (omega > 1e-4f) ? (6.28318531f / omega) : 0.0f;
-            // 減衰比：平衡点では 沈み込み率 == densityRatio_ なので k = linearDrag_ * densityRatio_
-            const float zeta = (omega > 1e-4f)
-                ? ((std::max)(linearDrag_, 0.0f) * dens) / (2.0f * omega) : 0.0f;
+            const float full = (std::max)(p_.halfHeight * 2.0f, kMinDenominator);
+            const float dens = (std::max)(p_.densityRatio, kMinDenominator);
+            const float omega = std::sqrt((std::max)(p_.gravity, 0.0f) / (dens * full));
+            const float period = (omega > kMinOmega) ? (kTwoPi / omega) : 0.0f;
+            // 減衰比：平衡点では 沈み込み率 == densityRatio なので k = linearDrag * densityRatio
+            const float zeta = (omega > kMinOmega)
+                ? ((std::max)(p_.linearDrag, 0.0f) * dens) / (2.0f * omega) : 0.0f;
             const char* feel =
-                (zeta < 0.15f) ? "ぷかぷか跳ね続ける" :
-                (zeta < 0.55f) ? "2〜3回跳ねて収まる（狙い）" :
-                (zeta < 1.0f)  ? "ほとんど跳ねない" : "跳ねずにじわっと戻る";
+                (zeta < kZetaBouncy) ? "ぷかぷか跳ね続ける" :
+                (zeta < kZetaTarget) ? "2〜3回跳ねて収まる（狙い）" :
+                (zeta < kZetaCritical) ? "ほとんど跳ねない" : "跳ねずにじわっと戻る";
             ImGui::Separator();
             ImGui::Text("上下動の周期   : %.2f s", period);
             ImGui::Text("減衰比         : %.2f  %s", zeta, feel);
             ImGui::Text("水没時の浮力   : %+.2f m/s^2 (重力比 %.2f)",
-                        gravity_ / dens - gravity_, (gravity_ > 0.0f) ? (1.0f / dens - 1.0f) : 0.0f);
-            ImGui::Text("平衡時の露出   : 水面上に %.0f %%", (1.0f - dens) * 100.0f);
+                        p_.gravity / dens - p_.gravity, (p_.gravity > 0.0f) ? (1.0f / dens - 1.0f) : 0.0f);
+            ImGui::Text("平衡時の露出   : 水面上に %.0f %%", (1.0f - dens) * kPercent);
             ImGui::TextWrapped(
                 "跳ね返りが遅いなら Density Ratio を下げるか物体を小さくする（周期が縮む）。"
                 "着水で潜りすぎるなら Quadratic Drag を上げる。跳ねすぎるなら Linear Drag を上げる。");
@@ -527,10 +556,7 @@ public:
 
         ImGui::Separator();
         ImGui::Checkbox("Align To Surface", &alignToSurface_);
-        ImGui::DragFloat("Tilt Sharpness", &tiltSharpness_, 0.1f, 0.1f, 30.0f);
-        ImGui::DragFloat("Max Tilt (deg)", &maxTiltDeg_, 0.5f, 0.0f, 80.0f);
-        ImGui::DragFloat("Pitch Sign", &pitchSign_, 1.0f, -1.0f, 1.0f);
-        ImGui::DragFloat("Roll Sign", &rollSign_, 1.0f, -1.0f, 1.0f);
+        TuningTable::Draw(allFields.subspan(kFloodFieldEnd), nullptr);
         ImGui::Checkbox("Debug Draw", &debugDraw_);
 
         ImGui::Separator();
@@ -538,9 +564,9 @@ public:
             ImGui::TextUnformatted("[!] WaterComponent が見つかりません");
         }
         ImGui::Text("Water Height : %.3f", waterHeight_);
-        ImGui::Text("Submergence  : %.1f %%", submergence_ * 100.0f);
-        ImGui::Text("Equilibrium  : %.1f %% (= Density Ratio)", densityRatio_ * 100.0f);
-        if (auto* rb = GetComponent<RigidbodyComponent>()) {
+        ImGui::Text("Submergence  : %.1f %%", submergence_ * kPercent);
+        ImGui::Text("Equilibrium  : %.1f %% (= Density Ratio)", p_.densityRatio * kPercent);
+        if (auto* rb = GetComponent<Chaso::RigidbodyComponent>()) {
             ImGui::Text("Velocity Y   : %.3f (Rigidbody)", rb->velocity.y);
         } else {
             ImGui::Text("Velocity Y   : %.3f (self)", velocity_.y);
@@ -553,18 +579,18 @@ public:
     void OnDebugRender() override {
 #if RC_ENABLE_IMGUI
         if (!debugDraw_ || !hasWater_) return;
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (!tr) return;
 
-        const RC::Vector4 waterLineColor = { 0.2f, 0.7f, 1.0f, 1.0f };
-        const RC::Vector4 bottomColor    = { 1.0f, 0.4f, 0.2f, 1.0f };
+        const Chaso::Vector4 waterLineColor = kWaterLineColor;
+        const Chaso::Vector4 bottomColor    = kBottomColor;
 
         // 水面のサンプル点（4点なら十字に描く）
-        const float r = sampleRadius_;
-        const float rs = (sampleRadiusSide_ > 0.0f) ? sampleRadiusSide_ : sampleRadius_;
+        const float r = p_.sampleRadius;
+        const float rs = (p_.sampleRadiusSide > 0.0f) ? p_.sampleRadiusSide : p_.sampleRadius;
         const float cy = std::cos(tr->rotation.y);
         const float sy = std::sin(tr->rotation.y);
-        const RC::Vector3 pts[4] = {
+        const Chaso::Vector3 pts[kSampleCount] = {
             { tr->position.x + sy * r,  0.0f, tr->position.z + cy * r },
             { tr->position.x - sy * r,  0.0f, tr->position.z - cy * r },
             { tr->position.x + cy * rs, 0.0f, tr->position.z - sy * rs },
@@ -572,23 +598,24 @@ public:
         };
         if (useFourSamples_ && r > 0.0f) {
             for (const auto& p : pts) {
-                const RC::Vector3 s = { p.x, SampleWater(p.x, p.z), p.z };
-                RC::DrawWireSphere3D(s, 0.15f, waterLineColor, 8, 8, true);
+                const Chaso::Vector3 s = { p.x, SampleWater(p.x, p.z), p.z };
+                Chaso::DrawWireSphere3D(s, kSamplePointRadius, waterLineColor,
+                                        kSamplePointSegments, kSamplePointSegments, true);
             }
-            RC::DrawLine3D({ pts[0].x, SampleWater(pts[0].x, pts[0].z), pts[0].z },
+            Chaso::DrawLine3D({ pts[0].x, SampleWater(pts[0].x, pts[0].z), pts[0].z },
                            { pts[1].x, SampleWater(pts[1].x, pts[1].z), pts[1].z },
                            waterLineColor, true);
-            RC::DrawLine3D({ pts[2].x, SampleWater(pts[2].x, pts[2].z), pts[2].z },
+            Chaso::DrawLine3D({ pts[2].x, SampleWater(pts[2].x, pts[2].z), pts[2].z },
                            { pts[3].x, SampleWater(pts[3].x, pts[3].z), pts[3].z },
                            waterLineColor, true);
         }
 
         // 喫水線（水面）と底面を線でつないで、沈み込み量を目で見えるようにする
-        const RC::Vector3 waterPt = { tr->position.x, waterHeight_, tr->position.z };
-        const RC::Vector3 bottomPt = { tr->position.x, tr->position.y - halfHeight_, tr->position.z };
-        RC::DrawWireSphere3D(waterPt, 0.2f, waterLineColor, 10, 10, true);
-        RC::DrawWireSphere3D(bottomPt, 0.2f, bottomColor, 10, 10, true);
-        RC::DrawLine3D(waterPt, bottomPt, bottomColor, true);
+        const Chaso::Vector3 waterPt = { tr->position.x, waterHeight_, tr->position.z };
+        const Chaso::Vector3 bottomPt = { tr->position.x, tr->position.y - p_.halfHeight, tr->position.z };
+        Chaso::DrawWireSphere3D(waterPt, kMarkerRadius, waterLineColor, kMarkerSegments, kMarkerSegments, true);
+        Chaso::DrawWireSphere3D(bottomPt, kMarkerRadius, bottomColor, kMarkerSegments, kMarkerSegments, true);
+        Chaso::DrawLine3D(waterPt, bottomPt, bottomColor, true);
 #endif
     }
 };

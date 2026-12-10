@@ -16,7 +16,7 @@
 #include <assimp/version.h>
 #endif
 
-using namespace RC;
+namespace Chaso {
 namespace fs = std::filesystem;
 
 static constexpr float kPi = std::numbers::pi_v<float>;
@@ -258,7 +258,7 @@ Node ModelMesh::ReadNode_(const aiNode *node) const {
   aiMatrix4x4 a = node->mTransformation;
   a.Transpose();
 
-  RC::Matrix4x4 m = MakeIdentity4x4();
+  Chaso::Matrix4x4 m = MakeIdentity4x4();
   for (int r = 0; r < 4; ++r) {
     for (int c = 0; c < 4; ++c) {
       m.m[r][c] = a[r][c];
@@ -301,9 +301,9 @@ Node ModelMesh::ReadNode_(const aiNode *node) const {
 }
 
 void ModelMesh::BuildDrawItems_(const Node &node,
-                                const RC::Matrix4x4 &parentWorld) {
+                                const Chaso::Matrix4x4 &parentWorld) {
   // Nodeの累積：childWorld = local * parentWorld
-  const RC::Matrix4x4 nodeWorld = Multiply(node.localMatrix, parentWorld);
+  const Chaso::Matrix4x4 nodeWorld = Multiply(node.localMatrix, parentWorld);
 
   // nodeが参照しているmeshを、VB/IB範囲に変換して描画単位にする
   for (uint32_t mi : node.meshIndices) {
@@ -371,7 +371,7 @@ void ModelMesh::EnsureSphericalUVIfMissing() {
 }
 
 void ModelMesh::ComputeBounds_(const std::vector<VertexData> &vertices) {
-  auto isIdentity = [](const RC::Matrix4x4 &m) {
+  auto isIdentity = [](const Chaso::Matrix4x4 &m) {
     for (int r = 0; r < 4; ++r) {
       for (int c = 0; c < 4; ++c) {
         const float expect = (r == c) ? 1.0f : 0.0f;
@@ -381,11 +381,11 @@ void ModelMesh::ComputeBounds_(const std::vector<VertexData> &vertices) {
     return true;
   };
 
-  RC::BoundingBox total = RC::BoundingBox::Empty();
+  Chaso::BoundingBox total = Chaso::BoundingBox::Empty();
   allNodeWorldIdentity_ = true;
 
   auto rangeBounds = [&](uint32_t start, uint32_t count) {
-    RC::BoundingBox b = RC::BoundingBox::Empty();
+    Chaso::BoundingBox b = Chaso::BoundingBox::Empty();
     const uint32_t end = (std::min)(static_cast<uint32_t>(vertices.size()), start + count);
     for (uint32_t i = start; i < end; ++i) {
       const auto &p = vertices[i].position;
@@ -399,17 +399,17 @@ void ModelMesh::ComputeBounds_(const std::vector<VertexData> &vertices) {
   } else {
     for (const auto &it : drawItems_) {
       if (!isIdentity(it.nodeWorld)) allNodeWorldIdentity_ = false;
-      const RC::BoundingBox b = rangeBounds(it.vertexStart, it.vertexCount);
+      const Chaso::BoundingBox b = rangeBounds(it.vertexStart, it.vertexCount);
       if (!b.IsValid()) continue;
       // ノード行列で回した 8 頂点を包む（保守的）
-      const RC::BoundingBox w = b.Transformed(it.nodeWorld);
-      total = RC::BoundingBox::Union(total, w);
+      const Chaso::BoundingBox w = b.Transformed(it.nodeWorld);
+      total = Chaso::BoundingBox::Union(total, w);
     }
   }
 
   // 頂点が無い・壊れている場合は「十分大きい箱」にしてカリングで消えないようにする
   if (!total.IsValid()) {
-    total = RC::BoundingBox::FromCenterHalf({0.0f, 0.0f, 0.0f}, {1.0e4f, 1.0e4f, 1.0e4f});
+    total = Chaso::BoundingBox::FromCenterHalf({0.0f, 0.0f, 0.0f}, {1.0e4f, 1.0e4f, 1.0e4f});
   }
   localBounds_ = total;
 }
@@ -499,7 +499,7 @@ void ModelMesh::ExtractSkinData_(const aiScene *scene,
         // InverseBindPoseMatrix をエンジンの行列形式に変換する
         aiMatrix4x4 a = bone->mOffsetMatrix;
         a.Transpose(); // Assimp は列優先（column-major）、エンジンは行優先（row-major）
-        RC::Matrix4x4 m = MakeIdentity4x4();
+        Chaso::Matrix4x4 m = MakeIdentity4x4();
         for (int r = 0; r < 4; ++r)
           for (int c = 0; c < 4; ++c)
             m.m[r][c] = a[r][c];
@@ -712,15 +712,17 @@ void ModelMesh::CompactMaterials_() {
   }
 }
 
-RC::Matrix4x4 ModelMesh::MakeAxisFlipX_() {
-  RC::Matrix4x4 m = MakeIdentity4x4();
+Chaso::Matrix4x4 ModelMesh::MakeAxisFlipX_() {
+  Chaso::Matrix4x4 m = MakeIdentity4x4();
   m.m[0][0] = -1.0f;
   return m;
 }
 
-RC::Matrix4x4 ModelMesh::ConvertNodeMatrixRHtoLH_(const RC::Matrix4x4 &m) {
+Chaso::Matrix4x4 ModelMesh::ConvertNodeMatrixRHtoLH_(const Chaso::Matrix4x4 &m) {
   // 行ベクトル（row-vector）想定：頂点を p' = p * C（C は X 反転）で左手化しているので、
   // 行列も M' = C * M * C で同じ座標系に揃える。
-  const RC::Matrix4x4 C = MakeAxisFlipX_();
+  const Chaso::Matrix4x4 C = MakeAxisFlipX_();
   return Multiply(Multiply(C, m), C);
 }
+
+} // namespace Chaso

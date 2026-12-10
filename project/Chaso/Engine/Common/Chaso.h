@@ -1,6 +1,6 @@
 #pragma once
 
-/// @file RC.h
+/// @file Chaso.h
 /// @brief エンジンの主要な機能を一括でインクルードするためのマスターヘッダー
 
 #include "EngineConfig.h"
@@ -28,3 +28,6 @@
 
 // --- パーティクル ---
 #include "GPUParticle.h"
+
+namespace Chaso {
+} // namespace Chaso

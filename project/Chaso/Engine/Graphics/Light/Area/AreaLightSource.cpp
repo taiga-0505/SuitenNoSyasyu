@@ -2,8 +2,7 @@
 #include <cmath>
 #include <string>
 
-namespace RC {
-
+namespace Chaso {
 /// @brief ベクトルを正規化する（長さがほぼ 0 なら +X を返す）
 /// @param v 正規化するベクトル
 /// @return 正規化したベクトル
@@ -48,12 +47,12 @@ void AreaLightSource::SetSize(float width, float height) {
   data_.halfHeight = height * 0.5f;
 }
 
-::AreaLight AreaLightSource::DataForGPU() const {
-  ::AreaLight out = data_;
+::Chaso::AreaLight AreaLightSource::DataForGPU() const {
+  ::Chaso::AreaLight out = data_;
   if (!enabled_) {
     out.intensity = 0.0f; // シェーダ側が intensity<=0 を continue する
   }
   return out;
 }
 
-} // namespace RC
+} // namespace Chaso

@@ -6,6 +6,7 @@
 #include "imgui/imgui.h"
 #endif
 
+namespace Chaso {
 Controller::Controller() {
     ZeroMemory(&state_, sizeof(XINPUT_STATE));
     ZeroMemory(&preState_, sizeof(XINPUT_STATE));
@@ -118,3 +119,5 @@ void Controller::DrawImGui(const char* label) {
     ImGui::Dummy(ImVec2(0.0f, 5.0f));
 #endif
 }
+
+} // namespace Chaso

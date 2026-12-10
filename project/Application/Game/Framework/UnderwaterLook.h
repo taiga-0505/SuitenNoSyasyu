@@ -30,28 +30,28 @@ namespace UnderwaterLook {
 // ------------------------------------------------------------------
 // 既定値（Params の初期値。SceneManager が使う画面色もここから作る）
 // ------------------------------------------------------------------
-inline constexpr RC::Vector4 kDefaultShallowFog = {0.0f, 0.30f, 0.60f, 1.0f}; ///< 水面直下のフォグ色
-inline constexpr RC::Vector4 kDefaultDeepFog = {0.0f, 0.012f, 0.03f, 1.0f};   ///< 深海のフォグ色
-inline constexpr RC::Vector4 kDefaultTint = {0.2f, 0.5f, 1.0f, 1.0f};         ///< 水中の色味（乗算）
+inline constexpr Chaso::Vector4 kDefaultShallowFog = {0.0f, 0.30f, 0.60f, 1.0f}; ///< 水面直下のフォグ色
+inline constexpr Chaso::Vector4 kDefaultDeepFog = {0.0f, 0.012f, 0.03f, 1.0f};   ///< 深海のフォグ色
+inline constexpr Chaso::Vector4 kDefaultTint = {0.2f, 0.5f, 1.0f, 1.0f};         ///< 水中の色味（乗算）
 
 /// @brief 最深部で Underwater シェーダが出す画面色（= deepFog * tint）
 /// @details SceneManager の Dive 遷移は Dissolve でこの色へ抜ける。Title 側は
 ///          この色まで暗くしてから遷移を要求し、Game 側はこの色から浮上を始めるので、
 ///          切り替えの継ぎ目が見えない。deepFogColor / tintColor の既定値を変えたら
 ///          ここも合わせること（JSON で個別に変えた場合は継ぎ目がわずかに見える）。
-inline constexpr RC::Vector4 kAbyssScreenColor = {
+inline constexpr Chaso::Vector4 kAbyssScreenColor = {
     kDefaultDeepFog.x * kDefaultTint.x, kDefaultDeepFog.y * kDefaultTint.y,
     kDefaultDeepFog.z * kDefaultTint.z, 1.0f};
 
 /// @brief 水中の見た目のパラメータ（JSON / ImGui から調整する）
 struct Params {
   // ---- フォグ：水面直下 ----
-  RC::Vector4 shallowFogColor = kDefaultShallowFog; ///< フォグ色
+  Chaso::Vector4 shallowFogColor = kDefaultShallowFog; ///< フォグ色
   float shallowFogStart = 10.0f;                    ///< フォグが掛かり始める距離（m）
   float shallowFogEnd = 150.0f;                     ///< フォグ色に塗りつぶされる距離（m）
 
   // ---- フォグ：深海 ----
-  RC::Vector4 deepFogColor = kDefaultDeepFog; ///< フォグ色
+  Chaso::Vector4 deepFogColor = kDefaultDeepFog; ///< フォグ色
   float deepFogStart = 0.0f;                  ///< フォグが掛かり始める距離（m）
   float deepFogEnd = 7.0f;                    ///< フォグ色に塗りつぶされる距離（m）
 
@@ -61,7 +61,7 @@ struct Params {
   float deepBias = 1.35f;
 
   // ---- Underwater シェーダのその他 ----
-  RC::Vector4 tintColor = kDefaultTint; ///< フォグ後の色に乗算する色味
+  Chaso::Vector4 tintColor = kDefaultTint; ///< フォグ後の色に乗算する色味
   /// @brief 屈折のうねりの振幅（UV。0.004 で 720p 時に約 3px）
   float distortionForce = 0.004f;
 
@@ -83,7 +83,7 @@ struct Params {
   /// @brief JSON へ書き出す（呼び出し側は自分の Serialize の 1 キーに入れる）
   /// @return 全パラメータを持つ JSON オブジェクト（色は [r, g, b, a] の配列）
   nlohmann::json ToJson() const {
-    auto v4 = [](const RC::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
+    auto v4 = [](const Chaso::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
     return {
         {"shallowFogColor", v4(shallowFogColor)},
         {"shallowFogStart", shallowFogStart},
@@ -113,7 +113,7 @@ struct Params {
     auto readF = [&](const char *key, float &out) {
       if (j.contains(key) && j[key].is_number()) out = j[key].get<float>();
     };
-    auto readV4 = [&](const char *key, RC::Vector4 &out) {
+    auto readV4 = [&](const char *key, Chaso::Vector4 &out) {
       if (!j.contains(key)) return;
       const auto &c = j[key];
       if (c.is_array() && c.size() >= 4) {
@@ -159,7 +159,7 @@ inline float DepthFactor(const Params &p, float depth) {
 /// @param depth 水面からの深さ（m）。水面より上なら 0 として扱う
 /// @details 毎フレーム呼んでよい（値は定数バッファへ直接書かれる）。
 ///          Underwater の lerpFactor はここでは触らない（SetLerp を使う）。
-inline void ApplyFogByDepth(PostProcess *pp, const Params &p, float depth) {
+inline void ApplyFogByDepth(Chaso::PostProcess *pp, const Params &p, float depth) {
   if (!pp) return;
   const float t = DepthFactor(p, (std::max)(depth, 0.0f));
   auto mix = [t](float a, float b) { return a + (b - a) * t; };
@@ -181,8 +181,8 @@ inline void ApplyFogByDepth(PostProcess *pp, const Params &p, float depth) {
 /// @details PostProcess の既定値（水面 Y=150、距離減衰 300→150）は本作の水面（Y=0）と
 ///          合っておらず、そのままだと網目も光柱もほぼ出ない。ここで揃える。
 /// @param sunDir  光の進む向き（DirectionalLightComponent::direction）。nullptr なら既定の斜め下
-inline void SetupLight(PostProcess *pp, const Params &p, float waterHeight,
-                       const RC::Vector3 *sunDir = nullptr) {
+inline void SetupLight(Chaso::PostProcess *pp, const Params &p, float waterHeight,
+                       const Chaso::Vector3 *sunDir = nullptr) {
   if (!pp) return;
   if (sunDir) pp->SetLightShaftSunDirection(sunDir->x, sunDir->y, sunDir->z);
   pp->SetCausticsWater(waterHeight, p.causticsFadeDepth);
@@ -199,22 +199,22 @@ inline void SetupLight(PostProcess *pp, const Params &p, float waterHeight,
 ///          後ろに置かないと模様がジオメトリからずれる（RailShooterController と同じ順）。
 ///          既に積まれているものは AddEffect 側が無視するので、重ねて呼んでも安全。
 /// @param pp 対象の PostProcess（nullptr なら何もしない）
-inline void AddStack(PostProcess *pp) {
+inline void AddStack(Chaso::PostProcess *pp) {
   if (!pp) return;
-  pp->AddEffect(PostEffectType::LightShaft);
-  pp->AddEffect(PostEffectType::Caustics);
-  pp->AddEffect(PostEffectType::Underwater);
-  pp->AddEffect(PostEffectType::Vignette); // 密閉感・水圧
+  pp->AddEffect(Chaso::PostEffectType::LightShaft);
+  pp->AddEffect(Chaso::PostEffectType::Caustics);
+  pp->AddEffect(Chaso::PostEffectType::Underwater);
+  pp->AddEffect(Chaso::PostEffectType::Vignette); // 密閉感・水圧
 }
 
 /// @brief 水中エフェクト一式をスタックから外す
 /// @param pp 対象の PostProcess（nullptr なら何もしない）
-inline void RemoveStack(PostProcess *pp) {
+inline void RemoveStack(Chaso::PostProcess *pp) {
   if (!pp) return;
-  pp->RemoveEffect(PostEffectType::Underwater);
-  pp->RemoveEffect(PostEffectType::Caustics);
-  pp->RemoveEffect(PostEffectType::LightShaft);
-  pp->RemoveEffect(PostEffectType::Vignette);
+  pp->RemoveEffect(Chaso::PostEffectType::Underwater);
+  pp->RemoveEffect(Chaso::PostEffectType::Caustics);
+  pp->RemoveEffect(Chaso::PostEffectType::LightShaft);
+  pp->RemoveEffect(Chaso::PostEffectType::Vignette);
   GameAudioFx::SetUnderwater(0.0f); // 見た目の水中を外したら音のこもりも外す
 }
 
@@ -222,7 +222,7 @@ inline void RemoveStack(PostProcess *pp) {
 /// @details 見た目と音の「水中」がずれないよう、同じブレンド率でバスのローパス（GameAudioFx）も動かす。
 /// @param pp   対象の PostProcess（nullptr なら何もしない）
 /// @param lerp ブレンド率（0: 水上 〜 1: 完全に水中。範囲外は丸める）
-inline void SetLerp(PostProcess *pp, float lerp) {
+inline void SetLerp(Chaso::PostProcess *pp, float lerp) {
   if (!pp) return;
   lerp = std::clamp(lerp, 0.0f, 1.0f);
   pp->SetUnderwaterLerpFactor(lerp);

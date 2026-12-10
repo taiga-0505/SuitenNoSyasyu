@@ -6,6 +6,7 @@
 #include <string>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class WaterComponent
 /// @brief 水面（海・湖）を描画するコンポーネント
 /// @details 波のシミュレーション・水の色・描画のパラメータを持つ。
@@ -37,8 +38,8 @@ public:
   float WindRotation() const { return windDirection * 0.01745329252f - kDefaultWindAngle; }
 
   // --- 水の色 ---
-  RC::Vector4 shallowColor = {0.1f, 0.5f, 0.6f, 0.85f}; ///< 浅瀬の色（RGBA）
-  RC::Vector4 deepColor    = {0.02f, 0.1f, 0.25f, 0.95f}; ///< 深みの色（RGBA）
+  Chaso::Vector4 shallowColor = {0.1f, 0.5f, 0.6f, 0.85f}; ///< 浅瀬の色（RGBA）
+  Chaso::Vector4 deepColor    = {0.02f, 0.1f, 0.25f, 0.95f}; ///< 深みの色（RGBA）
 
   // --- マテリアルのパラメータ ---
   float fresnelPower = 3.0f;      ///< フレネルの指数
@@ -54,7 +55,7 @@ public:
   float choppiness       = 0.6f;   ///< 詳細波の尖り（0〜1。山が鋭く、谷が平らになる）
   float whitecapStrength = 0.8f;   ///< 波頭の白波の濃さ（0 で無効）
   float whitecapCoverage = 0.5f;   ///< 白波の量（0〜1。大きいほど広く出る）
-  RC::Vector4 sssColor   = {0.10f, 0.62f, 0.52f, 0.9f}; ///< 波頭を透ける光の色 (rgb) と強さ (a)。a=0 で無効
+  Chaso::Vector4 sssColor   = {0.10f, 0.62f, 0.52f, 0.9f}; ///< 波頭を透ける光の色 (rgb) と強さ (a)。a=0 で無効
   float clarity          = 3.0f;   ///< 透明度 m。奥の物体がこの距離より近いと浅瀬色に寄せて透かす（0 で無効）
   float detailFadeDistance = 150.0f; ///< この距離に向けて細かい法線を弱め、太陽の照り返しを広げる（0 で無効）
   float normalTileSize   = 0.0f;   ///< 法線マップ 1 枚のワールドサイズ m（0 で従来どおり平面の UV に貼る）
@@ -68,7 +69,7 @@ public:
   /// @brief 水そのものが光る色 (rgb) と強さ (a。0 で無効)
   /// @details 光源に照らされなくても足される発光。洞窟の入口から水中へ差し込んだ光で
   ///          水が下から光って見える「青の洞窟」のような見た目に使う。正面ほど強く、掠める角度（映り込み）では弱い
-  RC::Vector4 glowColor = {0.05f, 0.45f, 0.85f, 0.0f};
+  Chaso::Vector4 glowColor = {0.05f, 0.45f, 0.85f, 0.0f};
 
   // --- 屈折（スクリーンテクスチャ）---
   bool  refraction         = true;  ///< 水を描く前の画面を法線で歪めて透かす（false で従来の αブレンド）
@@ -76,7 +77,7 @@ public:
   float edgeFade           = 0.5f;  ///< 物体との交差部をぼかす幅 m
 
   // --- FFT オーシャン（RenderFFTOcean。主波・詳細波に足す）---
-  // ※ 浮力などの CPU 側にも入る（RC::SampleWaterWaveHeight は GPU で計算した水面を読む）
+  // ※ 浮力などの CPU 側にも入る（Chaso::SampleWaterWaveHeight は GPU で計算した水面を読む）
   // ※ 風向きは主波・詳細波と共通の windDirection を使う
   // ※ 常設: 既定で有効。シーン JSON に fftEnabled が無い水面もすべて FFT を足す。
   //   切りたい水面だけ fftEnabled = false（または fftHeightScale = 0）を保存する
@@ -90,8 +91,8 @@ public:
 
   /// @brief FFT オーシャンの設定を組み立てる
   /// @return RenderFFTOcean に渡す設定
-  RC::FFTOceanSettings ToFFTSettings() const {
-    RC::FFTOceanSettings s;
+  Chaso::FFTOceanSettings ToFFTSettings() const {
+    Chaso::FFTOceanSettings s;
     s.enabled = fftEnabled && visible;
     s.tileSize = fftTileSize;
     s.windSpeed = fftWindSpeed;
@@ -236,3 +237,5 @@ public:
     if (j.contains("normalMapPath")) normalMapPath = j["normalMapPath"].get<std::string>();
   }
 };
+
+} // namespace Chaso

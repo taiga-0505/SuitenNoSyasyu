@@ -6,6 +6,7 @@
 #include "Framework/App.h"
 #include "Common/Log/Log.h"
 #include "Game/Framework/StateMachine.h"
+#include "Game/Framework/UiLayout.h"
 #include "Common/Tween/Easing.h"
 
 #if RC_ENABLE_IMGUI
@@ -52,7 +53,7 @@
 // 「段階 1 つ = クラス 1 つ」にまとめ、次の段階は各状態クラス自身が決めるようにした。
 
 /// @brief ウェーブ戦闘の進行を管理するスクリプト
-class WaveManagerScript : public ScriptableEntity {
+class WaveManagerScript : public Chaso::ScriptableEntity {
 public:
   // -------------------------------------------------------------------
   // 外部から参照する状態
@@ -111,12 +112,12 @@ public:
     // 実機でウェーブの前後を行き来しながら調整するための操作
     ImGui::DragInt("Debug Wave Id", &debugWaveId_, 1.0f, 1, 99);
     if (ImGui::Button("Request Wave")) {
-      if (Entity *self = GetEntity()) self->SetTag("wave_request", debugWaveId_);
+      if (Chaso::Entity *self = GetEntity()) self->SetTag("wave_request", debugWaveId_);
     }
     ImGui::SameLine();
     if (ImGui::Button("Force Clear")) {
       if (activeWaveId_ != 0) {
-        if (Entity *self = GetEntity()) self->SetTag("wave_force_clear", activeWaveId_);
+        if (Chaso::Entity *self = GetEntity()) self->SetTag("wave_force_clear", activeWaveId_);
       }
     }
   }
@@ -130,7 +131,7 @@ protected:
   /// @brief 読み込んだフォントを解放する
   void OnDestroy() override {
     auto unload = [](int &handle) {
-      if (handle >= 0) { RC::UnloadFont(handle); handle = -1; }
+      if (handle >= 0) { Chaso::UnloadFont(handle); handle = -1; }
     };
     unload(headingFont_);
     unload(itemFont_);
@@ -162,7 +163,7 @@ private:
   /// @brief JSON の配列から RGBA 色を読み込む
   /// @param j 読み込み元（要素数 4 以上の配列のときだけ反映する）
   /// @param out 書き込み先の色
-  static void ReadColor(const nlohmann::json &j, RC::Vector4 &out) {
+  static void ReadColor(const nlohmann::json &j, Chaso::Vector4 &out) {
     if (j.is_array() && j.size() >= 4) {
       out = {j[0].get<float>(), j[1].get<float>(), j[2].get<float>(), j[3].get<float>()};
     }
@@ -176,7 +177,7 @@ private:
     // wave_active だけでは足りない。Intro 中と Cleared 中は湧かせていないので
     // wave_active が 0 のままで、外からは Idle と区別が付かないため、
     // クリア演出中に次のウェーブを要求できてしまう。
-    if (Entity *self = GetEntity()) {
+    if (Chaso::Entity *self = GetEntity()) {
       self->SetTag("wave_busy", busy ? 1 : 0);
     }
   }
@@ -195,7 +196,7 @@ private:
     // クリア表示が出ている間はレールを止めたままにしたいので、
     // 全滅した瞬間ではなく表示が終わってから立てる。
     ++wavesCleared_;
-    if (Entity *self = GetEntity()) {
+    if (Chaso::Entity *self = GetEntity()) {
       self->SetTag("wave_cleared_id", activeWaveId_);
       self->SetTag("waves_cleared", wavesCleared_);
       self->SetTag("wave_active", 0);
@@ -220,7 +221,7 @@ private:
   /// @return 担当スポナーが全員 spawn_done を出していれば true（担当が 0 個のときも true）。シーンが無ければ false
   bool AreSpawnersDone(int waveId, int &spawnerCountOut) {
     spawnerCountOut = 0;
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return false;
 
     bool allDone = true;
@@ -240,7 +241,7 @@ private:
   /// @param waveId 対象ウェーブ id
   /// @return 生存している敵の数
   int CountAliveEnemies(int waveId) {
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return 0;
 
     int alive = 0;
@@ -257,7 +258,7 @@ private:
   /// @details 通常の撃破処理を通すとスコアが加算されてしまうため、実体だけを落とす。
   /// @param waveId 対象ウェーブ id
   void DespawnRemaining(int waveId) {
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
     for (const auto &e : scene->GetEntities()) {
       if (!e) continue;
@@ -286,31 +287,18 @@ private:
   static constexpr float kBarY = 14.0f;
 
   // 色（PauseMenu / Result と共通の生成り／鼠）
-  static constexpr RC::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
-  static constexpr RC::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
+  static constexpr Chaso::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
+  static constexpr Chaso::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
 
-  /// @brief 1280x720 基準の座標を実画面の座標へ変換するための倍率とオフセット
-  struct Layout {
-    float s = 1.0f;  ///< 1280x720 → 実解像度の倍率
-    float ox = 0.0f; ///< レターボックスの横オフセット
-    float oy = 0.0f; ///< レターボックスの縦オフセット
-    float fs = 1.0f; ///< DrawString に渡す scale（ロード時スケールとの比）
-  };
+  /// @brief 基準座標を実画面座標へ変換するための倍率とオフセット（UiLayout.h）
+  using Layout = UiLayout::Layout;
   Layout L_;
 
   /// @brief 1280x720 基準のレイアウトを実解像度へ合わせる倍率と、レターボックスのオフセットを求める
   void UpdateLayout() {
     float screenW = kDesignW, screenH = kDesignH;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
-    L_.s = (std::min)(screenW / kDesignW, screenH / kDesignH);
-    if (L_.s <= 0.0f) L_.s = 1.0f;
-    L_.ox = (screenW - kDesignW * L_.s) * 0.5f;
-    L_.oy = (screenH - kDesignH * L_.s) * 0.5f;
-    L_.fs = (fontScale_ > 0.0f) ? (L_.s / fontScale_) : 1.0f;
+    UiLayout::GetScreenSize(screenW, screenH);
+    L_ = UiLayout::Layout::Fit(screenW, screenH, fontScale_);
   }
 
   /// @brief 基準座標の X を画面座標へ変換する
@@ -326,11 +314,6 @@ private:
   /// @return 画面上の長さ（ピクセル）
   float S(float v) const { return v * L_.s; }
 
-  /// @brief 色のアルファに係数を掛けた色を返す
-  /// @param c 元の色
-  /// @param a アルファに掛ける係数
-  /// @return アルファだけを変えた色
-  static RC::Vector4 WithAlpha(const RC::Vector4 &c, float a) { return {c.x, c.y, c.z, c.w * a}; }
 
   /// @brief 影付きテキスト（PauseMenu::Text と同じ）
   /// @param font フォントハンドル（負なら何もしない）
@@ -340,48 +323,48 @@ private:
   /// @param color 文字色（影の濃さもこのアルファに合わせる）
   /// @param align 文字揃え
   /// @param scale ロード時の大きさに対する追加の拡大率
-  void Text(int font, const std::string &text, float x, float y, const RC::Vector4 &color,
-            TextAlign align = TextAlign::Left, float scale = 1.0f) const {
+  void Text(int font, const std::string &text, float x, float y, const Chaso::Vector4 &color,
+            Chaso::TextAlign align = Chaso::TextAlign::Left, float scale = 1.0f) const {
     if (font < 0 || text.empty()) return;
     const float sc = scale * L_.fs;
     const float sh = S(2.0f);
-    RC::DrawString(font, text, {x + sh, y + sh}, {0.0f, 0.02f, 0.05f, 0.55f * color.w}, sc, align);
-    RC::DrawString(font, text, {x, y}, color, sc, align);
+    Chaso::DrawString(font, text, {x + sh, y + sh}, {0.0f, 0.02f, 0.05f, 0.55f * color.w}, sc, align);
+    Chaso::DrawString(font, text, {x, y}, color, sc, align);
   }
   /// @brief フォントの行の高さを画面上の大きさで取得する
   /// @param font フォントハンドル
   /// @param scale ロード時の大きさに対する追加の拡大率
   /// @return 行の高さ（ピクセル）。フォントが無ければ kItemPx 相当で代用する
   float LineH(int font, float scale = 1.0f) const {
-    return (font >= 0) ? RC::GetFontLineHeight(font, scale * L_.fs) : S(kItemPx) * scale;
+    return (font >= 0) ? Chaso::GetFontLineHeight(font, scale * L_.fs) : S(kItemPx) * scale;
   }
 
   /// @brief 墨のパネル（二重の細枠 ＋ 四隅の飾り。PauseMenu::DrawPanel と同じ）
   /// @param l,t,w,h 1280x720 基準の矩形
   /// @param a 不透明度の係数（0〜1）
   void DrawPanel(float l, float t, float w, float h, float a) const {
-    const RC::Vector2 tl = {X(l), Y(t)};
-    const RC::Vector2 br = {X(l + w), Y(t + h)};
-    RC::DrawBox(tl, br, WithAlpha(panelColor_, a));
+    const Chaso::Vector2 tl = {X(l), Y(t)};
+    const Chaso::Vector2 br = {X(l + w), Y(t + h)};
+    Chaso::DrawBox(tl, br, UiLayout::WithAlpha(panelColor_, a));
 
     // 内側に二重の細枠
     const float in1 = S(6.0f), in2 = S(11.0f);
-    RC::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, WithAlpha(kInk, 0.55f * a), kWire);
-    RC::DrawBox({tl.x + in2, tl.y + in2}, {br.x - in2, br.y - in2}, WithAlpha(kInk, 0.22f * a), kWire);
+    Chaso::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, UiLayout::WithAlpha(kInk, 0.55f * a), Chaso::kWire);
+    Chaso::DrawBox({tl.x + in2, tl.y + in2}, {br.x - in2, br.y - in2}, UiLayout::WithAlpha(kInk, 0.22f * a), Chaso::kWire);
 
     // 四隅の L 字の飾り（角ごとに横線と縦線を 1 本ずつ）
     const float arm = S(22.0f);
     const float th = (std::max)(1.0f, S(2.0f));
-    const RC::Vector4 c = WithAlpha(accentColor_, 0.9f * a);
+    const Chaso::Vector4 c = UiLayout::WithAlpha(accentColor_, 0.9f * a);
     const float o = S(2.0f);
-    RC::DrawLine({tl.x + o, tl.y + o}, {tl.x + o + arm, tl.y + o}, c, th);
-    RC::DrawLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
-    RC::DrawLine({br.x - o, tl.y + o}, {br.x - o - arm, tl.y + o}, c, th);
-    RC::DrawLine({br.x - o, tl.y + o}, {br.x - o, tl.y + o + arm}, c, th);
-    RC::DrawLine({tl.x + o, br.y - o}, {tl.x + o + arm, br.y - o}, c, th);
-    RC::DrawLine({tl.x + o, br.y - o}, {tl.x + o, br.y - o - arm}, c, th);
-    RC::DrawLine({br.x - o, br.y - o}, {br.x - o - arm, br.y - o}, c, th);
-    RC::DrawLine({br.x - o, br.y - o}, {br.x - o, br.y - o - arm}, c, th);
+    Chaso::DrawLine({tl.x + o, tl.y + o}, {tl.x + o + arm, tl.y + o}, c, th);
+    Chaso::DrawLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
+    Chaso::DrawLine({br.x - o, tl.y + o}, {br.x - o - arm, tl.y + o}, c, th);
+    Chaso::DrawLine({br.x - o, tl.y + o}, {br.x - o, tl.y + o + arm}, c, th);
+    Chaso::DrawLine({tl.x + o, br.y - o}, {tl.x + o + arm, br.y - o}, c, th);
+    Chaso::DrawLine({tl.x + o, br.y - o}, {tl.x + o, br.y - o - arm}, c, th);
+    Chaso::DrawLine({br.x - o, br.y - o}, {br.x - o - arm, br.y - o}, c, th);
+    Chaso::DrawLine({br.x - o, br.y - o}, {br.x - o, br.y - o - arm}, c, th);
   }
 
   /// @brief 画面上部にウェーブ番号と残り数を出す
@@ -393,13 +376,13 @@ private:
 
     // 画面上部中央にパネルと内枠を描く
     const float l = (kDesignW - kBarW) * 0.5f;
-    const RC::Vector2 tl = {X(l), Y(kBarY)};
-    const RC::Vector2 br = {X(l + kBarW), Y(kBarY + h)};
-    RC::DrawBox(tl, br, panelColor_);
+    const Chaso::Vector2 tl = {X(l), Y(kBarY)};
+    const Chaso::Vector2 br = {X(l + kBarW), Y(kBarY + h)};
+    Chaso::DrawBox(tl, br, panelColor_);
     const float in1 = S(4.0f);
-    RC::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, WithAlpha(kInk, 0.4f), kWire);
+    Chaso::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, UiLayout::WithAlpha(kInk, 0.4f), Chaso::kWire);
     // 左端のアクセント帯
-    RC::DrawBox(tl, {tl.x + S(6.0f), br.y}, accentColor_);
+    Chaso::DrawBox(tl, {tl.x + S(6.0f), br.y}, accentColor_);
 
     // せり出しきるまでは文字を出さない
     if (reveal < 0.999f) return;
@@ -407,7 +390,7 @@ private:
     char buf[32];
     std::snprintf(buf, sizeof(buf), "WAVE %d", activeWaveId_);
     const float textY = Y(kBarY) + (S(kBarH) - LineH(itemFont_)) * 0.5f;
-    Text(itemFont_, buf, X(l + 22.0f), textY, kInk, TextAlign::Left);
+    Text(itemFont_, buf, X(l + 22.0f), textY, kInk, Chaso::TextAlign::Left);
 
     // 残り数：少ないうちは金の丸で、多いときは数字で
     if (showRemaining) {
@@ -417,17 +400,17 @@ private:
       const float pipX = br.x - S(22.0f);
       if (remainingEnemies_ > 0 && remainingEnemies_ <= kMaxPips) {
         for (int i = 0; i < remainingEnemies_; ++i) {
-          RC::DrawCircle({pipX - gap * static_cast<float>(i), pipY}, pipR, accentColor_);
+          Chaso::DrawCircle({pipX - gap * static_cast<float>(i), pipY}, pipR, accentColor_);
         }
       } else if (remainingEnemies_ > kMaxPips) {
         std::snprintf(buf, sizeof(buf), "残り %d", remainingEnemies_);
         const float ly = Y(kBarY) + (S(kBarH) - LineH(labelFont_)) * 0.5f;
-        Text(labelFont_, buf, br.x - S(18.0f), ly, kMuted, TextAlign::Right);
+        Text(labelFont_, buf, br.x - S(18.0f), ly, kMuted, Chaso::TextAlign::Right);
       }
     } else {
       // Spawning 中は「出現中」を小さく添える
       const float ly = Y(kBarY) + (S(kBarH) - LineH(labelFont_)) * 0.5f;
-      Text(labelFont_, "出現中", br.x - S(18.0f), ly, WithAlpha(kMuted, 0.9f), TextAlign::Right);
+      Text(labelFont_, "出現中", br.x - S(18.0f), ly, UiLayout::WithAlpha(kMuted, 0.9f), Chaso::TextAlign::Right);
     }
   }
 
@@ -445,7 +428,7 @@ private:
     if (a <= 0.01f) return;
 
     // 背後をわずかに沈める（PauseMenu の dim より軽く。プレイは止まっていないので）
-    RC::DrawBox({0.0f, 0.0f}, {X(kDesignW) + L_.ox, Y(kDesignH) + L_.oy},
+    Chaso::DrawBox({0.0f, 0.0f}, {X(kDesignW) + L_.ox, Y(kDesignH) + L_.oy},
                 {0.02f, 0.03f, 0.06f, 0.30f * a});
 
     // 画面中央にパネルを置く
@@ -456,23 +439,23 @@ private:
     // 見出し ＋ 下線 ＋ 小さな添え字（PauseMenu::DrawHeading と同じ組み方）
     const float cx = X(kDesignW * 0.5f);
     const float top = Y(t + kClearPadTop);
-    Text(headingFont_, "WAVE CLEAR", cx, top, WithAlpha(kInk, a), TextAlign::Center);
+    Text(headingFont_, "WAVE CLEAR", cx, top, UiLayout::WithAlpha(kInk, a), Chaso::TextAlign::Center);
 
     const float lineY = top + LineH(headingFont_) + S(4.0f);
     const float halfW = S(kClearPanelW * 0.5f - 40.0f);
-    RC::DrawLine({cx - halfW, lineY}, {cx + halfW, lineY}, WithAlpha(accentColor_, 0.7f * a),
+    Chaso::DrawLine({cx - halfW, lineY}, {cx + halfW, lineY}, UiLayout::WithAlpha(accentColor_, 0.7f * a),
                  (std::max)(1.0f, S(1.5f)));
 
     char buf[32];
     std::snprintf(buf, sizeof(buf), "WAVE %d", activeWaveId_);
-    Text(labelFont_, buf, cx, lineY + S(8.0f), WithAlpha(kMuted, 0.9f * a), TextAlign::Center, 0.85f);
+    Text(labelFont_, buf, cx, lineY + S(8.0f), UiLayout::WithAlpha(kMuted, 0.9f * a), Chaso::TextAlign::Center, 0.85f);
 
     // 再進行を示す帯。右へ流れて「この先へ進む」ことを伝える。
     const float sweep = (clearDuration_ > 0.0f) ? std::clamp(stateTimer_ / clearDuration_, 0.0f, 1.0f) : 1.0f;
     const float barY = Y(t + kClearPanelH) + S(18.0f);
     const float barW = S(kClearPanelW * 0.7f);
     const float barX = cx - barW * 0.5f;
-    RC::DrawBox({barX, barY}, {barX + barW * sweep, barY + S(4.0f)}, WithAlpha(accentColor_, a));
+    Chaso::DrawBox({barX, barY}, {barX + barW * sweep, barY + S(4.0f)}, UiLayout::WithAlpha(accentColor_, a));
   }
 
   static constexpr int kMaxPips = 8; ///< 丸で残り数を出す上限
@@ -484,8 +467,8 @@ private:
   bool showClearBanner_ = true;  ///< クリア時に "WAVE CLEAR" のパネルを出すか
   /// @brief 使うフォント（PauseMenu / Result と同じ KiwiMaru）
   std::string fontPath_ = "Resources/fonts/Kiwi_Maru/KiwiMaru-Medium.ttf";
-  RC::Vector4 panelColor_ = {0.06f, 0.08f, 0.11f, 0.92f};  ///< パネルの色（PauseMenu と同じ墨）
-  RC::Vector4 accentColor_ = {0.88f, 0.74f, 0.38f, 1.0f};  ///< アクセント色（PauseMenu と同じ金）
+  Chaso::Vector4 panelColor_ = {0.06f, 0.08f, 0.11f, 0.92f};  ///< パネルの色（PauseMenu と同じ墨）
+  Chaso::Vector4 accentColor_ = {0.88f, 0.74f, 0.38f, 1.0f};  ///< アクセント色（PauseMenu と同じ金）
 
   // --- 実行時の状態 ---
   StateMachine<WaveManagerScript> fsm_; ///< 進行段階のステートマシン
@@ -546,7 +529,7 @@ public:
                 float deltaTime) override {
     (void)machine;
     (void)deltaTime;
-    Entity *self = owner.GetEntity();
+    Chaso::Entity *self = owner.GetEntity();
     if (!self) return;
     const int requested = self->GetTagInt("wave_request", 0);
     if (requested != 0) {
@@ -660,7 +643,7 @@ void WaveManagerScript::IntroState::OnUpdate(WaveManagerScript &owner,
   (void)deltaTime;
   if (owner.stateTimer_ >= owner.introDuration_) {
     // スポナーはこのタグを見て湧かせるので、Intro が終わってから公開する
-    if (Entity *self = owner.GetEntity()) {
+    if (Chaso::Entity *self = owner.GetEntity()) {
       self->SetTag("wave_active", owner.activeWaveId_);
     }
     machine.ChangeState<SpawningState>();
@@ -677,7 +660,7 @@ void WaveManagerScript::SpawningState::OnUpdate(WaveManagerScript &owner,
     // 担当スポナーが 1 つも無い＝データの設定漏れ。
     // ここで待ち続けるとレールが永久に止まって原因が見えなくなるため、
     // 警告を出して素通りさせる。
-    Log::Print("[WaveManagerScript] no spawner for wave " +
+    Chaso::Log::Print("[WaveManagerScript] no spawner for wave " +
                std::to_string(owner.activeWaveId_) + ". skipping.");
     owner.EnterCleared();
     return;
@@ -702,7 +685,7 @@ void WaveManagerScript::OnCreate() {
   // タグは Entity::Serialize で JSON に往復するため、プレイ中に保存されたシーンでは
   // waves_cleared などが焼き付いている可能性がある。残っているとリトライ時に
   // 「もうクリア済み」と誤判定してウェーブが素通りする。
-  if (Entity *self = GetEntity()) {
+  if (Chaso::Entity *self = GetEntity()) {
     self->ClearTag("wave_request");
     self->ClearTag("wave_force_clear");
     self->SetTag("wave_active", 0);
@@ -718,7 +701,7 @@ void WaveManagerScript::OnCreate() {
 
   // フォントは基準解像度（1280x720）のサイズ × 実解像度のスケールでロードする（PauseMenu と同じ）
   float w = kDesignW, h = kDesignH;
-  if (SceneContext *ctx = GetSceneContext()) {
+  if (Chaso::SceneContext *ctx = GetSceneContext()) {
     if (ctx->app && ctx->app->width > 0 && ctx->app->height > 0) {
       w = static_cast<float>(ctx->app->width);
       h = static_cast<float>(ctx->app->height);
@@ -729,8 +712,8 @@ void WaveManagerScript::OnCreate() {
 
   // 基準解像度でのサイズ（px）にスケールを掛けてフォントを読み込むヘルパー
   auto load = [&](float designPx) {
-    const int handle = RC::LoadFont(fontPath_, std::round(designPx * fontScale_), 1024);
-    if (handle < 0) Log::Print("[WaveManagerScript] failed to load font: " + fontPath_);
+    const int handle = Chaso::LoadFont(fontPath_, std::round(designPx * fontScale_), 1024);
+    if (handle < 0) Chaso::Log::Print("[WaveManagerScript] failed to load font: " + fontPath_);
     return handle;
   };
   headingFont_ = load(kHeadingPx);
@@ -739,7 +722,7 @@ void WaveManagerScript::OnCreate() {
 }
 
 void WaveManagerScript::OnUpdate(float deltaTime) {
-  Entity *self = GetEntity();
+  Chaso::Entity *self = GetEntity();
   if (!self) return;
 
   stateTimer_ += deltaTime;
@@ -761,7 +744,7 @@ void WaveManagerScript::OnUpdate(float deltaTime) {
   if (self->GetTagInt("wave_demo_abort", 0) == 1) {
     self->ClearTag("wave_demo_abort");
     if (activeWaveId_ != 0) DespawnRemaining(activeWaveId_);
-    Log::Print("[WaveManagerScript] demo abort (wave " + std::to_string(activeWaveId_) + ")");
+    Chaso::Log::Print("[WaveManagerScript] demo abort (wave " + std::to_string(activeWaveId_) + ")");
     activeWaveId_ = 0;
     remainingEnemies_ = 0;
     peakEnemies_ = 0;
@@ -790,24 +773,24 @@ void WaveManagerScript::StartWave(int waveId) {
   activeWaveId_ = waveId;
   remainingEnemies_ = 0;
   peakEnemies_ = 0;
-  if (Entity *self = GetEntity()) {
+  if (Chaso::Entity *self = GetEntity()) {
     // 待ち合わせは wave_cleared_id の「一致」で見るので、開始時に必ず 0 へ戻す。
     // 同じ id のウェーブを 2 度回したときに、前回の値で即クリア扱いになるのを防ぐ。
     self->SetTag("wave_cleared_id", 0);
     self->SetTag("wave_active", 0); // Intro の間はまだ湧かせない
   }
   fsm_.ChangeState<IntroState>();
-  Log::Print("[WaveManagerScript] wave " + std::to_string(waveId) + " start");
+  Chaso::Log::Print("[WaveManagerScript] wave " + std::to_string(waveId) + " start");
 }
 
 void WaveManagerScript::EnterCleared() {
   remainingEnemies_ = 0;
-  if (Entity *self = GetEntity()) {
+  if (Chaso::Entity *self = GetEntity()) {
     // 湧かせ直しを防ぐため、クリア表示に入った時点で募集を締め切る
     self->SetTag("wave_active", 0);
   }
   fsm_.ChangeState<ClearedState>();
-  Log::Print("[WaveManagerScript] wave " + std::to_string(activeWaveId_) + " cleared");
+  Chaso::Log::Print("[WaveManagerScript] wave " + std::to_string(activeWaveId_) + " cleared");
 }
 
 REGISTER_SCRIPT(WaveManagerScript)

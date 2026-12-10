@@ -18,6 +18,7 @@
 #include "Common/Tween/Easing.h"
 #include "Game/Framework/WaterCameraFx.h"
 #include "Game/Framework/TransitionDemo.h"
+#include "Game/Framework/UiLayout.h"
 
 #if RC_ENABLE_IMGUI
 #include "imgui/imgui.h"
@@ -92,7 +93,7 @@
 ///     （IdleState / SharkChaseState / RiseState / FinishedState）に分け、
 ///     次の状態は状態クラス自身が StateMachine::ChangeState で決めるようにした。
 ///     ステージ名カードと GAME START の表示は浮上と並行して時間で消えるだけなので、状態には含めない。
-class DeepRiseIntroScript : public ScriptableEntity {
+class DeepRiseIntroScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 待機状態で作る
   DeepRiseIntroScript() {
@@ -192,24 +193,24 @@ protected:
   /// @brief フォントを読み込み、入り方（dive 遷移か）に応じて浮上演出を始めるか決める
   void OnCreate() override {
     if (showStartText) {
-      startFont_ = RC::LoadFont(startFontPath, startFontSize);
+      startFont_ = Chaso::LoadFont(startFontPath, startFontSize);
       if (startFont_ < 0) {
-        Log::Print("[DeepRiseIntroScript] failed to load font: " + startFontPath);
+        Chaso::Log::Print("[DeepRiseIntroScript] failed to load font: " + startFontPath);
       }
     }
 
     // ステージ名カード：ステージ 1〜5 のときだけフォントを用意する（テスト用 Game では出さない）
     cardStage_ = -1;
-    if (Scene *scene = GetScene()) cardStage_ = StageProgress::IndexOf(scene->Name());
+    if (Chaso::Scene *scene = GetScene()) cardStage_ = StageProgress::IndexOf(scene->Name());
     if (showStageCard && cardStage_ >= 0) LoadCardFonts();
 
     // 再生するか: alwaysPlay か、タイトルから dive 遷移で入ったとき
     bool play = alwaysPlay;
-    if (SceneContext *ctx = GetSceneContext()) {
-      play = play || (ctx->lastTransition == SceneTransition::Dive);
+    if (Chaso::SceneContext *ctx = GetSceneContext()) {
+      play = play || (ctx->lastTransition == Chaso::SceneTransition::Dive);
       // 編集モード（Stopped）でもスクリプトは作られる。そこで再生すると、カメラを
       // 深海へ動かした状態やタグがエディタの保存で JSON に焼き付くので、再生中だけ始める
-      if (!ctx->isPlaying()) play = false;
+      if (!ctx->IsPlaying()) play = false;
     }
     // 見せ用デモ（エフェクト）は開始演出を飛ばし、すぐ見せ場を始める
     if constexpr (TransitionDemo::SkipsStageIntro()) play = false;
@@ -218,7 +219,7 @@ protected:
     } else {
       // 再生しないときも、前回のプレイで保存されたタグが残っていると
       // レールが永遠に動かないので必ず消す
-      if (Entity *self = GetEntity()) self->ClearTag(kTagIntroPlaying);
+      if (Chaso::Entity *self = GetEntity()) self->ClearTag(kTagIntroPlaying);
     }
   }
 
@@ -262,19 +263,19 @@ protected:
       fsm_.ApplyPending(*this);
     }
     ClearOutlineExclusion();
-    if (Entity *self = GetEntity()) self->ClearTag(kTagIntroPlaying);
+    if (Chaso::Entity *self = GetEntity()) self->ClearTag(kTagIntroPlaying);
     if (auto e = bubbles_.lock()) e->Destroy();
     bubbles_.reset();
     if (startFont_ >= 0) {
-      RC::UnloadFont(startFont_);
+      Chaso::UnloadFont(startFont_);
       startFont_ = -1;
     }
     if (cardTitleFont_ >= 0) {
-      RC::UnloadFont(cardTitleFont_);
+      Chaso::UnloadFont(cardTitleFont_);
       cardTitleFont_ = -1;
     }
     if (cardLabelFont_ >= 0) {
-      RC::UnloadFont(cardLabelFont_);
+      Chaso::UnloadFont(cardLabelFont_);
       cardLabelFont_ = -1;
     }
     cardActive_ = false;
@@ -302,51 +303,47 @@ protected:
 
     // ---- 1280x720 基準 → 実解像度 ----
     float screenW = kDesignW, screenH = kDesignH;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(screenW, screenH);
     float s = (std::min)(screenW / kDesignW, screenH / kDesignH);
     if (s <= 0.0f) s = 1.0f;
     const float ox = (screenW - kDesignW * s) * 0.5f;
     const float oy = (screenH - kDesignH * s) * 0.5f;
     const float fs = (cardFontScale_ > 0.0f) ? (s / cardFontScale_) : 1.0f;
-    auto P = [&](float x, float y) { return RC::Vector2{ox + x * s, oy + y * s}; };
+    auto P = [&](float x, float y) { return Chaso::Vector2{ox + x * s, oy + y * s}; };
 
     // ---- 文字列と縦のレイアウト（添え書き + 間隔 + ステージ名の塊を画面の 44% の高さに中央寄せ）----
     const StageProgress::StageInfo &info = StageProgress::Info(cardStage_);
     const std::string label = "STAGE " + std::to_string(cardStage_ + 1) + "  /  " + info.subtitle;
     const std::string title = info.title;
 
-    const float labelH = RC::GetFontLineHeight(cardLabelFont_, fs) / s;
-    const float titleH = RC::GetFontLineHeight(cardTitleFont_, fs) / s;
+    const float labelH = Chaso::GetFontLineHeight(cardLabelFont_, fs) / s;
+    const float titleH = Chaso::GetFontLineHeight(cardTitleFont_, fs) / s;
     const float gap = 6.0f;
     const float cx = kDesignW * 0.5f;
     const float top = kDesignH * 0.44f - (labelH + gap + titleH) * 0.5f + rise;
 
     // 添え書き（STAGE n / 欧文名）：淡い水色
-    RC::DrawString(cardLabelFont_, label, P(cx, top), {0.62f, 0.86f, 1.0f, 0.85f * alpha}, fs,
-                   TextAlign::Center);
+    Chaso::DrawString(cardLabelFont_, label, P(cx, top), {0.62f, 0.86f, 1.0f, 0.85f * alpha}, fs,
+                   Chaso::TextAlign::Center);
 
     // ステージ名：周りに水色のにじみを 4 方向に敷いてから本体を重ねる（暗い水中で光って見える）
     const float titleY = top + labelH + gap;
     const float glow = 2.5f;
-    const RC::Vector4 glowColor = {0.35f, 0.75f, 1.0f, 0.22f * alpha};
-    RC::DrawString(cardTitleFont_, title, P(cx - glow, titleY), glowColor, fs, TextAlign::Center);
-    RC::DrawString(cardTitleFont_, title, P(cx + glow, titleY), glowColor, fs, TextAlign::Center);
-    RC::DrawString(cardTitleFont_, title, P(cx, titleY - glow), glowColor, fs, TextAlign::Center);
-    RC::DrawString(cardTitleFont_, title, P(cx, titleY + glow), glowColor, fs, TextAlign::Center);
-    RC::DrawString(cardTitleFont_, title, P(cx, titleY), {0.96f, 0.99f, 1.0f, alpha}, fs,
-                   TextAlign::Center);
+    const Chaso::Vector4 glowColor = {0.35f, 0.75f, 1.0f, 0.22f * alpha};
+    Chaso::DrawString(cardTitleFont_, title, P(cx - glow, titleY), glowColor, fs, Chaso::TextAlign::Center);
+    Chaso::DrawString(cardTitleFont_, title, P(cx + glow, titleY), glowColor, fs, Chaso::TextAlign::Center);
+    Chaso::DrawString(cardTitleFont_, title, P(cx, titleY - glow), glowColor, fs, Chaso::TextAlign::Center);
+    Chaso::DrawString(cardTitleFont_, title, P(cx, titleY + glow), glowColor, fs, Chaso::TextAlign::Center);
+    Chaso::DrawString(cardTitleFont_, title, P(cx, titleY), {0.96f, 0.99f, 1.0f, alpha}, fs,
+                   Chaso::TextAlign::Center);
 
     // 下線：中央から左右へ伸びる細い光の線
     const float lineY = titleY + titleH + 8.0f;
     const float halfW = 190.0f * WaterCameraFx::EaseOutPow(t / (std::max)(inEnd + 0.25f, 1e-3f), 3.0f);
     if (halfW > 0.5f) {
-      const RC::Vector2 a = P(cx - halfW, lineY);
-      const RC::Vector2 b = P(cx + halfW, lineY + 1.5f);
-      RC::DrawBox(a, b, {0.55f, 0.85f, 1.0f, 0.7f * alpha});
+      const Chaso::Vector2 a = P(cx - halfW, lineY);
+      const Chaso::Vector2 b = P(cx + halfW, lineY + 1.5f);
+      Chaso::DrawBox(a, b, {0.55f, 0.85f, 1.0f, 0.7f * alpha});
     }
   }
 
@@ -357,11 +354,8 @@ protected:
     // 画面サイズはウィンドウから取得し、取れなければ 1280x720 を仮定する
     float screenW = 1280.0f;
     float screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    auto &rc = Chaso::GetRenderContext();
+    UiLayout::GetScreenSize(screenW, screenH);
 
     // 出た瞬間に少し大きく → すぐ等倍、終わりは薄れて消える
     const float elapsed = startTextDuration - startTextTimer_;
@@ -371,8 +365,8 @@ protected:
                                           (startTextDuration * 0.3f));
     const float alpha = fadeIn * fadeOut;
 
-    const float lineH = RC::GetFontLineHeight(startFont_, pop);
-    const RC::Vector2 pos{screenW * 0.5f, screenH * 0.42f - lineH * 0.5f};
+    const float lineH = Chaso::GetFontLineHeight(startFont_, pop);
+    const Chaso::Vector2 pos{screenW * 0.5f, screenH * 0.42f - lineH * 0.5f};
 
     // DepthBasedOutline は 2D まで描き終えた画に「深度の段差」で暗い線を乗せるので、
     // 岩の縁（特に斜めに見える側面）の上に文字を置くと文字が塗り潰される。
@@ -383,15 +377,15 @@ protected:
     const float bandTop = pos.y - bandPad;
     const float bandBottom = pos.y + lineH + bandPad;
     if (startBandAlpha > 0.0f) {
-      RC::DrawBox({0.0f, bandTop}, {screenW, bandBottom},
+      Chaso::DrawBox({0.0f, bandTop}, {screenW, bandBottom},
                   {0.02f, 0.05f, 0.10f, startBandAlpha * alpha});
     }
 
     // 右下へずらした暗い影を先に描き、その上に本体の文字を重ねる
-    RC::DrawString(startFont_, startText, {pos.x + 3.0f, pos.y + 3.0f},
-                   {0.0f, 0.03f, 0.08f, 0.65f * alpha}, pop, TextAlign::Center);
-    RC::DrawString(startFont_, startText, pos, {0.97f, 0.98f, 1.0f, alpha}, pop,
-                   TextAlign::Center);
+    Chaso::DrawString(startFont_, startText, {pos.x + 3.0f, pos.y + 3.0f},
+                   {0.0f, 0.03f, 0.08f, 0.65f * alpha}, pop, Chaso::TextAlign::Center);
+    Chaso::DrawString(startFont_, startText, pos, {0.97f, 0.98f, 1.0f, alpha}, pop,
+                   Chaso::TextAlign::Center);
 
     // 帯の矩形を輪郭線の除外矩形として登録する（表示終了時に ClearOutlineExclusion で外す）
     if (auto *pp = rc.GetPostProcess()) {
@@ -423,18 +417,14 @@ private:
   void LoadCardFonts() {
     // 実解像度と 1280x720 の比率（縦横の小さいほう）をフォントの拡大率にする
     float w = kDesignW, h = kDesignH;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
-      w = static_cast<float>(rc.Ctx()->app->width);
-      h = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(w, h);
     cardFontScale_ = (std::min)(w / kDesignW, h / kDesignH);
     if (cardFontScale_ <= 0.0f) cardFontScale_ = 1.0f;
     // ステージ名は日本語（漢字）を含むので、アトラスは広めに取る
-    cardTitleFont_ = RC::LoadFont(startFontPath, std::round(kCardTitlePx * cardFontScale_), 2048);
-    cardLabelFont_ = RC::LoadFont(startFontPath, std::round(kCardLabelPx * cardFontScale_), 1024);
+    cardTitleFont_ = Chaso::LoadFont(startFontPath, std::round(kCardTitlePx * cardFontScale_), 2048);
+    cardLabelFont_ = Chaso::LoadFont(startFontPath, std::round(kCardLabelPx * cardFontScale_), 1024);
     if (cardTitleFont_ < 0 || cardLabelFont_ < 0) {
-      Log::Print("[DeepRiseIntroScript] failed to load stage card font: " + startFontPath);
+      Chaso::Log::Print("[DeepRiseIntroScript] failed to load stage card font: " + startFontPath);
     }
   }
 
@@ -449,7 +439,7 @@ private:
   /// @brief 浮上演出を開始する。現在のカメラ位置・向きを目標にし、riseDepth 下から見上げた状態へ移す
   /// @note intro_playing タグを立て、ステージ名カードと泡の射出もここで始める
   void Begin() {
-    auto *tr = GetComponent<TransformComponent>();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
 
     // 現在の位置・向きを到達目標として記録し、開始位置は真下 riseDepth、向きは見上げに置き換える
@@ -460,21 +450,21 @@ private:
     t_ = 0.0f;
     chase_.Cleanup();
 
-    if (Entity *self = GetEntity()) self->SetTag(kTagIntroPlaying, 1);
+    if (Chaso::Entity *self = GetEntity()) self->SetTag(kTagIntroPlaying, 1);
 
     // 水面の高さはシーンの WaterComponent から（無ければ 0）
     waterY_ = 0.0f;
-    if (Scene *scene = GetScene()) {
+    if (Chaso::Scene *scene = GetScene()) {
       for (const auto &e : scene->GetEntities()) {
-        if (!e || !e->GetComponent<WaterComponent>()) continue;
-        if (auto *wtr = e->GetComponent<TransformComponent>()) waterY_ = wtr->position.y;
+        if (!e || !e->GetComponent<Chaso::WaterComponent>()) continue;
+        if (auto *wtr = e->GetComponent<Chaso::TransformComponent>()) waterY_ = wtr->position.y;
         break;
       }
     }
 
     // サメ追跡カットシーン：先にそちらを再生し、カメラを返してもらってから浮上する
     if (sharkChase.enabled) {
-      if (Scene *scene = GetScene()) {
+      if (Chaso::Scene *scene = GetScene()) {
         cardActive_ = false;
         chase_.Begin(scene, GetSceneContext(), sharkChase, goalPos_, startRot_, *tr);
         fsm_.ChangeState<SharkChaseState>();
@@ -486,7 +476,7 @@ private:
           SetBubbleEmission(kBubbleEmitPerFrame);
           bubbleEmitting_ = true;
         }
-        Log::Print("[DeepRiseIntroScript] shark chase begin");
+        Chaso::Log::Print("[DeepRiseIntroScript] shark chase begin");
         return;
       }
     }
@@ -502,7 +492,7 @@ private:
   ///                    false なら startPos_（goal の真下 riseDepth）から
   /// @return 始められたら true（カメラの Transform が無ければ false）
   bool BeginRise(bool fromCurrent = false) {
-    auto *tr = GetComponent<TransformComponent>();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!tr) return false;
     if (fromCurrent) startPos_ = tr->position;
     t_ = 0.0f;
@@ -510,7 +500,7 @@ private:
     tr->position = startPos_;
     tr->rotation = startRot_;
 
-    if (Entity *self = GetEntity()) self->SetTag(kTagIntroPlaying, 1);
+    if (Chaso::Entity *self = GetEntity()) self->SetTag(kTagIntroPlaying, 1);
 
     // ステージ名カード（フォントが用意できていて、ステージ 1〜5 のときだけ）
     cardTime_ = 0.0f;
@@ -525,7 +515,7 @@ private:
     } else {
       SetBubbleEmission(0);
     }
-    Log::Print("[DeepRiseIntroScript] rise begin (depth " + std::to_string(riseDepth) + "m)");
+    Chaso::Log::Print("[DeepRiseIntroScript] rise begin (depth " + std::to_string(riseDepth) + "m)");
     return true;
   }
 
@@ -533,14 +523,14 @@ private:
   void ClearOutlineExclusion() {
     if (!outlineExcluded_) return;
     outlineExcluded_ = false;
-    if (auto *pp = RC::GetRenderContext().GetPostProcess()) {
+    if (auto *pp = Chaso::GetRenderContext().GetPostProcess()) {
       pp->SetOutlineExclusions(nullptr, 0);
     }
   }
 
   /// @brief カメラを浮上の目標位置・向き（演出開始前の状態）へ戻す
   void RestoreCamera() {
-    if (auto *tr = GetComponent<TransformComponent>()) {
+    if (auto *tr = GetComponent<Chaso::TransformComponent>()) {
       tr->position = goalPos_;
       tr->rotation = goalRot_;
     }
@@ -550,17 +540,17 @@ private:
   /// @param dt 前フレームからの経過時間（秒）
   /// @return 浮上しきったら true（呼び出し側の RiseState が Finish して FinishedState へ進む）
   bool UpdateRise(float dt) {
-    auto *tr = GetComponent<TransformComponent>();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!tr) return false;
 
     // 位置は EaseOutPow で「速く出て水面手前で減速」させる
     t_ += dt;
     const float u = t_ / (std::max)(riseDuration, 1e-3f);
     const float e = WaterCameraFx::EaseOutPow(u, riseEase);
-    tr->position = RC::Lerp(startPos_, goalPos_, e);
+    tr->position = Chaso::Lerp(startPos_, goalPos_, e);
     // 向きは水面へ向かう途中で水平へ戻していく（位置より少し先に落ち着く）
     const float r = Smooth01(u / 0.85f);
-    tr->rotation = RC::Lerp(startRot_, goalRot_, r);
+    tr->rotation = Chaso::Lerp(startRot_, goalRot_, r);
 
     // 泡は水中でしか出さない。GPU パーティクルは水面で消えないので、
     // 湧かせ始めから寿命ぶん昇っても水面に届かない深さまでで射出を止める
@@ -577,43 +567,43 @@ private:
 
   /// @brief 浮上を終える。カメラを目標へ合わせ、タグと泡を止めて GAME START を出す（状態の切り替えは RiseState が行う）
   void Finish() {
-    auto *tr = GetComponent<TransformComponent>();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (tr) {
       tr->position = goalPos_;
       tr->rotation = goalRot_;
     }
-    if (Entity *self = GetEntity()) self->ClearTag(kTagIntroPlaying);
+    if (Chaso::Entity *self = GetEntity()) self->ClearTag(kTagIntroPlaying);
     SetBubbleEmission(0);
     bubbleEmitting_ = false;
 
     // 浮上していた時間をプレイ時間に含めない
-    if (Scene *scene = GetScene()) {
-      if (GameModeBase *gm = scene->GetGameMode()) {
-        if (GameStateBase *gs = gm->GetGameState()) gs->ResetElapsedTime();
+    if (Chaso::Scene *scene = GetScene()) {
+      if (Chaso::GameModeBase *gm = scene->GetGameMode()) {
+        if (Chaso::GameStateBase *gs = gm->GetGameState()) gs->ResetElapsedTime();
       }
     }
 
     if (showStartText) startTextTimer_ = startTextDuration;
-    Log::Print("[DeepRiseIntroScript] surfaced. GAME START");
+    Chaso::Log::Print("[DeepRiseIntroScript] surfaced. GAME START");
   }
 
   // ---- 泡（GPU パーティクル）----
 
   /// @brief 浮上中に流す泡の GPU パーティクルエンティティを生成して設定する
   void SpawnBubbleEmitter() {
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
     auto e = scene->CreateEntity("RiseBubbles");
-    auto &etr = e->AddComponent<TransformComponent>();
+    auto &etr = e->AddComponent<Chaso::TransformComponent>();
     etr.position = startPos_;
-    auto &gpu = e->AddComponent<GPUParticleComponent>();
+    auto &gpu = e->AddComponent<Chaso::GPUParticleComponent>();
     if (auto *ps = gpu.particleSystem.get()) {
       ps->SetPipelinePrefix("gpu_particle_bubble");
-      ps->SetParticleType(ParticleType::Default);
-      ps->SetBlendMode(kBlendModeNormal);
+      ps->SetParticleType(Chaso::ParticleType::Default);
+      ps->SetBlendMode(Chaso::kBlendModeNormal);
       ps->SetMaxParticles(1024);
       ps->SetEmitCount(0);
-      ps->emitterShape_ = EmitterShape::Box;
+      ps->emitterShape_ = Chaso::EmitterShape::Box;
       // 奥行きを薄くしてカメラの至近に湧かないようにする（至近の泡は画面いっぱいの玉になる）
       ps->shapeBoxSize_ = {12.0f, 5.0f, 6.0f};
       // 速度は 1 フレームあたりの移動量（UpdateParticle.CS は translate += velocity）
@@ -637,22 +627,22 @@ private:
   void SetBubbleEmission(uint32_t perFrame) {
     auto e = bubbles_.lock();
     if (!e) return;
-    if (auto *gpu = e->GetComponent<GPUParticleComponent>()) {
+    if (auto *gpu = e->GetComponent<Chaso::GPUParticleComponent>()) {
       if (gpu->particleSystem) gpu->particleSystem->SetEmitCount(perFrame);
     }
   }
 
   /// @brief 泡の射出点をカメラの前方・少し下へ追従させる
   /// @param camTr カメラの Transform
-  void UpdateBubbleEmitter(const TransformComponent &camTr) {
+  void UpdateBubbleEmitter(const Chaso::TransformComponent &camTr) {
     auto e = bubbles_.lock();
     if (!e) return;
-    auto *tr = e->GetComponent<TransformComponent>();
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     // カメラの向いている方向（rotation.x = 0 で +Z、負で見上げ）の 10m 先、少し下から湧かせる。
     // 射出点の上端が水面へ近づきすぎないよう、箱の上端は水面より kBubbleStopDepth 下に抑える
     const float rx = camTr.rotation.x;
-    const RC::Vector3 fwd = {0.0f, -std::sin(rx), std::cos(rx)};
+    const Chaso::Vector3 fwd = {0.0f, -std::sin(rx), std::cos(rx)};
     float y = camTr.position.y + fwd.y * 10.0f - 3.0f;
     const float boxHalfH = 2.5f;
     y = (std::min)(y, waterY_ - kBubbleStopDepth - boxHalfH);
@@ -661,14 +651,14 @@ private:
 
   /// @brief カットシーン中、泡の射出点をタコのまわりへ置く（浅くなったら射出を止める）
   /// @param center タコの位置
-  void UpdateBubbleEmitterAt(const RC::Vector3 &center) {
+  void UpdateBubbleEmitterAt(const Chaso::Vector3 &center) {
     if (bubbleEmitting_ && (waterY_ - center.y) < kBubbleStopDepth) {
       SetBubbleEmission(0);
       bubbleEmitting_ = false;
     }
     auto e = bubbles_.lock();
     if (!e) return;
-    auto *tr = e->GetComponent<TransformComponent>();
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     const float boxHalfH = 2.5f;
     const float y = (std::min)(center.y - 1.0f, waterY_ - kBubbleStopDepth - boxHalfH);
@@ -711,7 +701,7 @@ private:
   public:
     /// @brief カットシーンを進め、カメラを返してもらったら（または途中で片付けられたら）今の位置から Rise へ
     void OnUpdate(DeepRiseIntroScript &o, StateMachine<DeepRiseIntroScript> &m, float dt) override {
-      auto *tr = o.GetComponent<TransformComponent>();
+      auto *tr = o.GetComponent<Chaso::TransformComponent>();
       if (o.chase_.IsActive()) {
         o.chase_.Update(dt, tr);
         if (tr) o.UpdateBubbleEmitterAt(o.chase_.OctopusPos());
@@ -754,11 +744,11 @@ private:
   StateMachine<DeepRiseIntroScript> fsm_; ///< 待機 / サメ追跡 / 浮上 / 完了
   SharkChaseCutscene chase_; ///< 浮上前のサメ追跡カットシーン
   float t_ = 0.0f;
-  RC::Vector3 startPos_{};
-  RC::Vector3 goalPos_{};
-  RC::Vector3 startRot_{};
-  RC::Vector3 goalRot_{};
-  std::weak_ptr<Entity> bubbles_;
+  Chaso::Vector3 startPos_{};
+  Chaso::Vector3 goalPos_{};
+  Chaso::Vector3 startRot_{};
+  Chaso::Vector3 goalRot_{};
+  std::weak_ptr<Chaso::Entity> bubbles_;
   bool bubbleEmitting_ = false;
   float waterY_ = 0.0f;
   int startFont_ = -1;

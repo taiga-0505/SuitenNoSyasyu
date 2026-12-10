@@ -11,8 +11,7 @@
 #include <cmath>
 #include <vector>
 
-namespace RC {
-
+namespace Chaso {
 // =============================================================================
 // 跡のシミュレーション（SandSimulation.CS.hlsl）
 // =============================================================================
@@ -74,7 +73,7 @@ static SandTexelCoord s_mapCenter[2];                    ///< 各ハイトマッ
 static int s_currIdx = 0;                                ///< 最新のハイトマップ
 static float s_desiredX = 0.0f;                          ///< 指定された中心（ワールド X）
 static float s_desiredZ = 0.0f;                          ///< 指定された中心（ワールド Z）
-static RC::DynamicCB<SandSimCB> s_simCB;                 ///< シミュレーションの CB
+static Chaso::DynamicCB<SandSimCB> s_simCB;                 ///< シミュレーションの CB
 static std::vector<PendingDig> s_pendingDigs;            ///< 次の Update で使う「掘る」
 static std::vector<PendingSmooth> s_pendingSmooths;      ///< 次の Update で使う「均す」
 static float s_heightKeep = 0.9997f;                     ///< 跡の高さの毎フレーム残存率
@@ -339,7 +338,7 @@ struct SandParamsCB {
   Vector4 mark;        ///< x: 跡の陰影の強さ, y: 掘りたての暗さ
 };
 
-static RC::DynamicCB<SandParamsCB> s_sandCB; ///< 砂の見た目の CB（描くたびに今の値を送る）
+static Chaso::DynamicCB<SandParamsCB> s_sandCB; ///< 砂の見た目の CB（描くたびに今の値を送る）
 
 int CreateSandTerrain(const float *heights, uint32_t countX, uint32_t countZ, float width, float depth) {
   if (!heights || countX < 2 || countZ < 2 || width <= 0.0f || depth <= 0.0f) return -1;
@@ -456,4 +455,4 @@ void DrawSand(int meshHandle, const SandLook &look) {
   }, "Sand", meshHandle);
 }
 
-} // namespace RC
+} // namespace Chaso

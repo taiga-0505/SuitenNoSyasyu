@@ -1,7 +1,7 @@
 // ============================================================================
 // RenderPrimitive.cpp
 // ----------------------------------------------------------------------------
-// RC::名前空間の Primitive2D / Primitive3D / Fog API 実装
+// Chaso::名前空間の Primitive2D / Primitive3D / Fog API 実装
 // ============================================================================
 
 #include "RenderCommon.h"
@@ -18,7 +18,28 @@
 #include <cmath>
 #include <algorithm>
 
-namespace RC {
+namespace Chaso {
+namespace {
+constexpr float kDefaultThickness = 1.0f; ///< 太さを指定しない 2D 図形の枠線の太さ（ピクセル）
+
+/// @brief 2D プリミティブを即時描画する共通の手順（描画できる状態か確かめ → PSO を設定 → 形を設定 → 描画）
+/// @param setShape Primitive2D に形を設定する関数（Primitive2D & を受け取る）
+template <class SetShape> void DrawPrimitive2DNow(SetShape &&setShape) {
+  auto &ctx = GetRenderContext();
+  if (!ctx.IsInitialized() || !ctx.CL()) {
+    return;
+  }
+  if (!ctx.BindPipeline("primitive2d")) {
+    return;
+  }
+  Primitive2D *prim = ctx.EnsurePrimitive2D();
+  if (!prim) {
+    return;
+  }
+  setShape(*prim);
+  prim->Draw(ctx.CL());
+}
+} // namespace
 
 // ============================================================================
 // Primitive2D（即時描画）
@@ -26,109 +47,41 @@ namespace RC {
 
 void DrawLine(const Vector2 &pos1, const Vector2 &pos2, const Vector4 &color,
               float thickness, float feather) {
-  auto &ctx = GetRenderContext();
-  if (!ctx.IsInitialized() || !ctx.CL()) {
-    return;
-  }
-
-  if (!ctx.BindPipeline("primitive2d")) {
-    return;
-  }
-
-  auto *prim = ctx.EnsurePrimitive2D();
-  if (!prim) {
-    return;
-  }
-
-  prim->SetLine(pos1, pos2, thickness, color, feather);
-  prim->Draw(ctx.CL());
+  DrawPrimitive2DNow([&](Primitive2D &p) {
+    p.SetLine(pos1, pos2, thickness, color, feather);
+  });
 }
 
 void DrawBox(const Vector2 &pos1, const Vector2 &pos2, const Vector4 &color,
-             kFillMode fillMode, float feather) {
-  auto &ctx = GetRenderContext();
-  if (!ctx.IsInitialized() || !ctx.CL()) {
-    return;
-  }
-
-  if (!ctx.BindPipeline("primitive2d")) {
-    return;
-  }
-
-  auto *prim = ctx.EnsurePrimitive2D();
-  if (!prim) {
-    return;
-  }
-
-  float thickness = 1.0f;
-  prim->SetRect(pos1, pos2, fillMode, thickness, color, feather);
-  prim->Draw(ctx.CL());
+             FillMode fillMode, float feather) {
+  DrawPrimitive2DNow([&](Primitive2D &p) {
+    p.SetRect(pos1, pos2, fillMode, kDefaultThickness, color, feather);
+  });
 }
 
 void DrawCircle(const Vector2 &center, float radius, const Vector4 &color,
-                kFillMode fillMode, float feather) {
-  auto &ctx = GetRenderContext();
-  if (!ctx.IsInitialized() || !ctx.CL()) {
-    return;
-  }
-
-  if (!ctx.BindPipeline("primitive2d")) {
-    return;
-  }
-
-  auto *prim = ctx.EnsurePrimitive2D();
-  if (!prim) {
-    return;
-  }
-
-  float thickness = 1.0f;
-  prim->SetCircle(center, radius, fillMode, thickness, color, feather);
-  prim->Draw(ctx.CL());
+                FillMode fillMode, float feather) {
+  DrawPrimitive2DNow([&](Primitive2D &p) {
+    p.SetCircle(center, radius, fillMode, kDefaultThickness, color, feather);
+  });
 }
 
 void DrawRing(const Vector2 &center, float innerRadius, float thickness,
               const Vector4 &color, float feather) {
-  auto &ctx = GetRenderContext();
-  if (!ctx.IsInitialized() || !ctx.CL()) {
-    return;
-  }
-
-  if (!ctx.BindPipeline("primitive2d")) {
-    return;
-  }
-
-  auto *prim = ctx.EnsurePrimitive2D();
-  if (!prim) {
-    return;
-  }
-
-  // 枠線モードの円は「半径 r の円周を中心に太さ thickness の帯」なので、
-  // 円周を帯の中央（innerRadius + thickness / 2）に置く
-  thickness = (std::max)(thickness, 1.0f);
-  prim->SetCircle(center, innerRadius + thickness * 0.5f, kWire, thickness, color, feather);
-  prim->Draw(ctx.CL());
+  DrawPrimitive2DNow([&](Primitive2D &p) {
+    // 枠線モードの円は「半径 r の円周を中心に太さ thickness の帯」なので、
+    // 円周を帯の中央（innerRadius + thickness / 2）に置く
+    thickness = (std::max)(thickness, kDefaultThickness);
+    p.SetCircle(center, innerRadius + thickness * 0.5f, kWire, thickness, color, feather);
+  });
 }
 
 void DrawTriangle(const Vector2 &pos1, const Vector2 &pos2,
                   const Vector2 &pos3, const Vector4 &color,
-                  kFillMode fillMode, float feather) {
-  auto &ctx = GetRenderContext();
-  if (!ctx.IsInitialized() || !ctx.CL()) {
-    return;
-  }
-
-  if (!ctx.BindPipeline("primitive2d")) {
-    return;
-  }
-
-  auto *prim = ctx.EnsurePrimitive2D();
-  if (!prim) {
-    return;
-  }
-
-  float thickness = 1.0f;
-  prim->SetTriangle(pos1, pos2, pos3, fillMode, thickness, color, feather);
-  prim->Draw(ctx.CL());
+                  FillMode fillMode, float feather) {
+  DrawPrimitive2DNow([&](Primitive2D &p) {
+    p.SetTriangle(pos1, pos2, pos3, fillMode, kDefaultThickness, color, feather);
+  });
 }
 
 namespace {
@@ -508,4 +461,4 @@ void SetFogOverlayColor(const Vector4 &color) {
   ctx.SetFogColor(color);
 }
 
-} // namespace RC
+} // namespace Chaso

@@ -23,7 +23,7 @@ class EntityPool {
 public:
   /// @brief 取り出した結果
   struct Lease {
-    std::shared_ptr<Entity> entity; ///< 取り出したエンティティ（失敗時は nullptr）
+    std::shared_ptr<Chaso::Entity> entity; ///< 取り出したエンティティ（失敗時は nullptr）
     bool isNew = false;             ///< 新規作成したなら true（ランタイム初期化が必要）
   };
 
@@ -36,7 +36,7 @@ public:
   /// @return 取り出したエンティティと、新規作成かどうか
   /// @details 再利用したものはアクティブに戻し、"reused" タグを立てる
   ///          （WaterBullet などがこのタグを見て OnCreate 相当の初期化をやり直す）。
-  Lease Acquire(Scene& scene) const {
+  Lease Acquire(Chaso::Scene& scene) const {
     if (auto reused = FindInactive(scene)) {
       reused->SetActive(true);
       reused->SetTag("reused", 1);
@@ -51,8 +51,8 @@ public:
   /// @return 非アクティブなエンティティの一覧（最大 maxCount 個）
   /// @details 散弾のように 1 フレームで複数発を出すとき、同じ弾を二重に取らないよう
   ///          先にまとめて確保するために使う。
-  std::vector<std::shared_ptr<Entity>> CollectInactive(Scene& scene, std::size_t maxCount) const {
-    std::vector<std::shared_ptr<Entity>> result;
+  std::vector<std::shared_ptr<Chaso::Entity>> CollectInactive(Chaso::Scene& scene, std::size_t maxCount) const {
+    std::vector<std::shared_ptr<Chaso::Entity>> result;
     for (const auto& e : scene.GetEntities()) {
       if (result.size() >= maxCount) break;
       if (IsReusable(e)) result.push_back(e);
@@ -62,7 +62,7 @@ public:
 
   /// @brief エンティティをプールへ返す（非アクティブにする）
   /// @param entity 返すエンティティ
-  static void Release(Entity& entity) { entity.SetActive(false); }
+  static void Release(Chaso::Entity& entity) { entity.SetActive(false); }
 
   /// @brief プール対象のエンティティ名
   /// @return エンティティ名
@@ -72,14 +72,14 @@ private:
   /// @brief 再利用できるエンティティか（同名・非アクティブ・破棄予約なし）
   /// @param e 調べるエンティティ
   /// @return 再利用できるなら true
-  bool IsReusable(const std::shared_ptr<Entity>& e) const {
+  bool IsReusable(const std::shared_ptr<Chaso::Entity>& e) const {
     return e && !e->IsActive() && !e->IsPendingDestroy() && e->GetName() == entityName_;
   }
 
   /// @brief 非アクティブな同名エンティティを探す
   /// @param scene 探すシーン
   /// @return 見つかったエンティティ（無ければ nullptr）
-  std::shared_ptr<Entity> FindInactive(Scene& scene) const {
+  std::shared_ptr<Chaso::Entity> FindInactive(Chaso::Scene& scene) const {
     for (const auto& e : scene.GetEntities()) {
       if (IsReusable(e)) return e;
     }

@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "../InputCommon.h"
 
+namespace Chaso {
 /// @class Keyboard
 /// @brief DirectInput を使用したキーボード入力を管理するクラス
 /// @details 全てのキー（256 キー）の押下状態をフレームごとに監視し、トリガー判定やリリース判定を提供する。
@@ -43,3 +44,5 @@ private:
     BYTE key_[256] = {};                                ///< 現在の全キー状態
     BYTE preKey_[256] = {};                             ///< 1 フレーム前の全キー状態
 };
+
+} // namespace Chaso

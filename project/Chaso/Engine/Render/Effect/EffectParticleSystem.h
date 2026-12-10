@@ -25,12 +25,11 @@
 
 #include "Math/BoundingBox.h"
 #include "Math/MathTypes.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <cstdint>
 #include <vector>
 
-namespace RC {
-
+namespace Chaso {
 class RenderContext;
 
 /// @enum EffectParticleKind
@@ -172,4 +171,4 @@ private:
   Stats lastStats_{}; ///< 前フレームの統計（確定済み）
 };
 
-} // namespace RC
+} // namespace Chaso

@@ -122,7 +122,7 @@ inline bool IsKeyboardMouse(const Chaso::InputBinding &b) {
 /// @param accept 数える割り当てを選ぶ関数（bool(const Chaso::InputBinding&)）
 /// @return 選んだ割り当てで押していれば true
 template <class Pred> bool PressedIf(const char *action, Pred accept) {
-  const Input *input = Input::GetInstance();
+  const Chaso::Input *input = Chaso::Input::GetInstance();
   if (!input) return false;
   const auto &actions = Actions();
   float sum = 0.0f;
@@ -147,12 +147,12 @@ template <class Pred> bool PressedIf(const char *action, Pred accept) {
     case Chaso::InputBinding::Device::PadAxis: {
       const auto stick = [](SHORT s) { return (std::max)(-1.0f, static_cast<float>(s) / 32767.0f); };
       switch (b.code) {
-      case Chaso::InputBinding::LX: v = stick(input->GetXInputThumbLX()); break;
-      case Chaso::InputBinding::LY: v = stick(input->GetXInputThumbLY()); break;
-      case Chaso::InputBinding::RX: v = stick(input->GetXInputThumbRX()); break;
-      case Chaso::InputBinding::RY: v = stick(input->GetXInputThumbRY()); break;
-      case Chaso::InputBinding::LT: v = static_cast<float>(input->GetXInputLeftTrigger()) / 255.0f; break;
-      case Chaso::InputBinding::RT: v = static_cast<float>(input->GetXInputRightTrigger()) / 255.0f; break;
+      case Chaso::InputBinding::kLX: v = stick(input->GetXInputThumbLX()); break;
+      case Chaso::InputBinding::kLY: v = stick(input->GetXInputThumbLY()); break;
+      case Chaso::InputBinding::kRX: v = stick(input->GetXInputThumbRX()); break;
+      case Chaso::InputBinding::kRY: v = stick(input->GetXInputThumbRY()); break;
+      case Chaso::InputBinding::kLT: v = static_cast<float>(input->GetXInputLeftTrigger()) / 255.0f; break;
+      case Chaso::InputBinding::kRT: v = static_cast<float>(input->GetXInputRightTrigger()) / 255.0f; break;
       default: break;
       }
       v = Chaso::InputActions::ApplyDeadZone(v, actions.DeadZone());

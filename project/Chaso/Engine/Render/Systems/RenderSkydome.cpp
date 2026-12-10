@@ -1,15 +1,14 @@
 // ============================================================================
 // RenderSkydome.cpp
 // ----------------------------------------------------------------------------
-// RC::名前空間の Skydome 描画 API 実装
+// Chaso::名前空間の Skydome 描画 API 実装
 // ============================================================================
 
 #include "RenderCommon.h"
 #include "RenderContext.h"
 #include "Skydome/Skydome.h"
 
-namespace RC {
-
+namespace Chaso {
 int GenerateSkydomeEx(int textureHandle, float radius, unsigned int sliceCount,
                       unsigned int stackCount) {
   auto &ctx = GetRenderContext();
@@ -89,4 +88,4 @@ void SetSkydomeColor(int skydomeHandle, const Vector4 &color) {
   GetRenderContext().Skydomes().SetColor(skydomeHandle, color);
 }
 
-} // namespace RC
+} // namespace Chaso

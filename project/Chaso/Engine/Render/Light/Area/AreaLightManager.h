@@ -1,14 +1,13 @@
 #pragma once
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 #include "Light/Area/AreaLightSource.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <array>
 #include <d3d12.h>
 #include <vector>
 #include <wrl/client.h>
 
-namespace RC {
-
+namespace Chaso {
 /// @class AreaLightManager
 /// @brief 矩形エリアライト（Rect AreaLight）を管理するマネージャクラス
 /// @details 最大 kMaxActive 個のアクティブなエリアライトを管理し、まとめて GPU（b5 スロット）へ転送する。
@@ -16,7 +15,7 @@ namespace RC {
 class AreaLightManager {
 public:
   /// @brief 同時に有効化できるエリアライトの最大数
-  /// @details struct.h の kMaxAreaLights（= HLSL の MAX_AREA_LIGHTS）と同じ値にする。
+  /// @details EngineTypes.h の kMaxAreaLights（= HLSL の MAX_AREA_LIGHTS）と同じ値にする。
   static constexpr int kMaxActive = static_cast<int>(kMaxAreaLights);
 
   /// @brief 既定のライト（ハンドル 0）と定数バッファを用意する
@@ -133,9 +132,9 @@ private:
 
   /// @brief 定数バッファ。値は CPU 側（mapped_ が指す）に持ち、アドレスを求められたときに今フレームの領域へ送る
   /// @details 以前は Map しっぱなしの固定 CB だった（CPU と GPU を並行させると上書き競合が起きる）。
-  DynamicCB<::AreaLightsCB> dyn_;
+  DynamicCB<::Chaso::AreaLightsCB> dyn_;
   bool hasCB_ = false;                          ///< CB を使える状態か（デバイス初期化後）
-  ::AreaLightsCB *mapped_ = nullptr;                       ///< 書き込み先（= dyn_.Ptr()）
+  ::Chaso::AreaLightsCB *mapped_ = nullptr;                       ///< 書き込み先（= dyn_.Ptr()）
 };
 
-} // namespace RC
+} // namespace Chaso

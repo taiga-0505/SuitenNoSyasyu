@@ -3,8 +3,7 @@
 #include <cmath>
 #include <math.h>
 
-using namespace RC;
-
+namespace Chaso {
 //==================================
 // Vector3 関連関数
 //==================================
@@ -100,7 +99,7 @@ Vector3 Vector3Transform(const Vector3 &vector, const Matrix4x4 &matrix) {
   return result;
 }
 
-Vector3 project(const Vector3 &v1, const Vector3 &v2) {
+Vector3 Project(const Vector3 &v1, const Vector3 &v2) {
   float dot = Dot(v1, v2);
   float lengthSq = Dot(v2, v2); // v2 の長さの 2 乗
 
@@ -114,7 +113,7 @@ Vector3 project(const Vector3 &v1, const Vector3 &v2) {
   return result;
 }
 
-Vector3 closestPoint(const Vector3 &point, const Segment &segment) {
+Vector3 ClosestPoint(const Vector3 &point, const Segment &segment) {
 
   // 線分の始点
   const Vector3 &a = segment.origin;
@@ -192,173 +191,61 @@ Matrix4x4 Multiply(const Matrix4x4 &m1, const Matrix4x4 &m2) {
   return result;
 }
 
+namespace {
+
+/// @brief 4x4 行列から 1 行と 1 列を除いた 3x3 小行列の行列式（小行列式）を求める
+/// @param m       元の行列
+/// @param skipRow 除く行
+/// @param skipCol 除く列
+/// @return 小行列式
+float Minor3x3(const Matrix4x4 &m, int skipRow, int skipCol) {
+  float a[3][3] = {};
+  int i = 0;
+  for (int r = 0; r < 4; ++r) {
+    if (r == skipRow) {
+      continue;
+    }
+    int j = 0;
+    for (int c = 0; c < 4; ++c) {
+      if (c == skipCol) {
+        continue;
+      }
+      a[i][j++] = m.m[r][c];
+    }
+    ++i;
+  }
+  return a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) -
+         a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) +
+         a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+}
+
+/// @brief 余因子（符号付きの小行列式）を求める
+/// @param m   元の行列
+/// @param row 行
+/// @param col 列
+/// @return (-1)^(row+col) × 小行列式
+float Cofactor(const Matrix4x4 &m, int row, int col) {
+  const float sign = ((row + col) % 2 == 0) ? 1.0f : -1.0f;
+  return sign * Minor3x3(m, row, col);
+}
+
+} // namespace
+
 Matrix4x4 Inverse(const Matrix4x4 &m) {
-  // 行列式 |A|
-  float det = 0;
+  // 行列式 |A|（1 行目で余因子展開）
+  float det = 0.0f;
+  for (int c = 0; c < 4; ++c) {
+    det += m.m[0][c] * Cofactor(m, 0, c);
+  }
+  const float invDet = 1.0f / det;
 
+  // 逆行列 = 余因子行列の転置 / |A|
   Matrix4x4 result;
-
-  // 行列式の計算
-  det = (m.m[0][0] * m.m[1][1] * m.m[2][2] * m.m[3][3]) +
-        (m.m[0][0] * m.m[1][2] * m.m[2][3] * m.m[3][1]) +
-        (m.m[0][0] * m.m[1][3] * m.m[2][1] * m.m[3][2])
-
-        - (m.m[0][0] * m.m[1][3] * m.m[2][2] * m.m[3][1]) -
-        (m.m[0][0] * m.m[1][2] * m.m[2][1] * m.m[3][3]) -
-        (m.m[0][0] * m.m[1][1] * m.m[2][3] * m.m[3][2])
-
-        - (m.m[0][1] * m.m[1][0] * m.m[2][2] * m.m[3][3]) -
-        (m.m[0][2] * m.m[1][0] * m.m[2][3] * m.m[3][1]) -
-        (m.m[0][3] * m.m[1][0] * m.m[2][1] * m.m[3][2])
-
-        + (m.m[0][3] * m.m[1][0] * m.m[2][2] * m.m[3][1]) +
-        (m.m[0][2] * m.m[1][0] * m.m[2][1] * m.m[3][3]) +
-        (m.m[0][1] * m.m[1][0] * m.m[2][3] * m.m[3][2])
-
-        + (m.m[0][1] * m.m[1][2] * m.m[2][0] * m.m[3][3]) +
-        (m.m[0][2] * m.m[1][3] * m.m[2][0] * m.m[3][1]) +
-        (m.m[0][3] * m.m[1][1] * m.m[2][0] * m.m[3][2])
-
-        - (m.m[0][3] * m.m[1][2] * m.m[2][0] * m.m[3][1]) -
-        (m.m[0][2] * m.m[1][1] * m.m[2][0] * m.m[3][3]) -
-        (m.m[0][1] * m.m[1][3] * m.m[2][0] * m.m[3][2])
-
-        - (m.m[0][1] * m.m[1][2] * m.m[2][3] * m.m[3][0]) -
-        (m.m[0][2] * m.m[1][3] * m.m[2][1] * m.m[3][0]) -
-        (m.m[0][3] * m.m[1][1] * m.m[2][2] * m.m[3][0])
-
-        + (m.m[0][3] * m.m[1][2] * m.m[2][1] * m.m[3][0]) +
-        (m.m[0][2] * m.m[1][1] * m.m[2][3] * m.m[3][0]) +
-        (m.m[0][1] * m.m[1][3] * m.m[2][2] * m.m[3][0]);
-
-  result.m[0][0] = 1 / det *
-                   ((m.m[1][1] * m.m[2][2] * m.m[3][3]) +
-                    (m.m[1][2] * m.m[2][3] * m.m[3][1]) +
-                    (m.m[1][3] * m.m[2][1] * m.m[3][2]) -
-                    (m.m[1][3] * m.m[2][2] * m.m[3][1]) -
-                    (m.m[1][2] * m.m[2][1] * m.m[3][3]) -
-                    (m.m[1][1] * m.m[2][3] * m.m[3][2]));
-
-  result.m[0][1] = 1 / det *
-                   ((-1 * m.m[0][1] * m.m[2][2] * m.m[3][3]) -
-                    (m.m[0][2] * m.m[2][3] * m.m[3][1]) -
-                    (m.m[0][3] * m.m[2][1] * m.m[3][2]) +
-                    (m.m[0][3] * m.m[2][2] * m.m[3][1]) +
-                    (m.m[0][2] * m.m[2][1] * m.m[3][3]) +
-                    (m.m[0][1] * m.m[2][3] * m.m[3][2]));
-
-  result.m[0][2] = 1 / det *
-                   ((m.m[0][1] * m.m[1][2] * m.m[3][3]) +
-                    (m.m[0][2] * m.m[1][3] * m.m[3][1]) +
-                    (m.m[0][3] * m.m[1][1] * m.m[3][2]) -
-                    (m.m[0][3] * m.m[1][2] * m.m[3][1]) -
-                    (m.m[0][2] * m.m[1][1] * m.m[3][3]) -
-                    (m.m[0][1] * m.m[1][3] * m.m[3][2]));
-
-  result.m[0][3] = 1 / det *
-                   ((-1 * m.m[0][1] * m.m[1][2] * m.m[2][3]) -
-                    (m.m[0][2] * m.m[1][3] * m.m[2][1]) -
-                    (m.m[0][3] * m.m[1][1] * m.m[2][2]) +
-                    (m.m[0][3] * m.m[1][2] * m.m[2][1]) +
-                    (m.m[0][2] * m.m[1][1] * m.m[2][3]) +
-                    (m.m[0][1] * m.m[1][3] * m.m[2][2]));
-
-  result.m[1][0] = 1 / det *
-                   ((-1 * m.m[1][0] * m.m[2][2] * m.m[3][3]) -
-                    (m.m[1][2] * m.m[2][3] * m.m[3][0]) -
-                    (m.m[1][3] * m.m[2][0] * m.m[3][2]) +
-                    (m.m[1][3] * m.m[2][2] * m.m[3][0]) +
-                    (m.m[1][2] * m.m[2][0] * m.m[3][3]) +
-                    (m.m[1][0] * m.m[2][3] * m.m[3][2]));
-
-  result.m[1][1] = 1 / det *
-                   ((m.m[0][0] * m.m[2][2] * m.m[3][3]) +
-                    (m.m[0][2] * m.m[2][3] * m.m[3][0]) +
-                    (m.m[0][3] * m.m[2][0] * m.m[3][2]) -
-                    (m.m[0][3] * m.m[2][2] * m.m[3][0]) -
-                    (m.m[0][2] * m.m[2][0] * m.m[3][3]) -
-                    (m.m[0][0] * m.m[2][3] * m.m[3][2]));
-
-  result.m[1][2] = 1 / det *
-                   ((-1 * m.m[0][0] * m.m[1][2] * m.m[3][3]) -
-                    (m.m[0][2] * m.m[1][3] * m.m[3][0]) -
-                    (m.m[0][3] * m.m[1][0] * m.m[3][2]) +
-                    (m.m[0][3] * m.m[1][2] * m.m[3][0]) +
-                    (m.m[0][2] * m.m[1][0] * m.m[3][3]) +
-                    (m.m[0][0] * m.m[1][3] * m.m[3][2]));
-
-  result.m[1][3] = 1 / det *
-                   ((m.m[0][0] * m.m[1][2] * m.m[2][3]) +
-                    (m.m[0][2] * m.m[1][3] * m.m[2][0]) +
-                    (m.m[0][3] * m.m[1][0] * m.m[2][2]) -
-                    (m.m[0][3] * m.m[1][2] * m.m[2][0]) -
-                    (m.m[0][2] * m.m[1][0] * m.m[2][3]) -
-                    (m.m[0][0] * m.m[1][3] * m.m[2][2]));
-
-  result.m[2][0] = 1 / det *
-                   ((m.m[1][0] * m.m[2][1] * m.m[3][3]) +
-                    (m.m[1][1] * m.m[2][3] * m.m[3][0]) +
-                    (m.m[1][3] * m.m[2][0] * m.m[3][1]) -
-                    (m.m[1][3] * m.m[2][1] * m.m[3][0]) -
-                    (m.m[1][1] * m.m[2][0] * m.m[3][3]) -
-                    (m.m[1][0] * m.m[2][3] * m.m[3][1]));
-
-  result.m[2][1] = 1 / det *
-                   ((-1 * m.m[0][0] * m.m[2][1] * m.m[3][3]) -
-                    (m.m[0][1] * m.m[2][3] * m.m[3][0]) -
-                    (m.m[0][3] * m.m[2][0] * m.m[3][1]) +
-                    (m.m[0][3] * m.m[2][1] * m.m[3][0]) +
-                    (m.m[0][1] * m.m[2][0] * m.m[3][3]) +
-                    (m.m[0][0] * m.m[2][3] * m.m[3][1]));
-
-  result.m[2][2] = 1 / det *
-                   ((m.m[0][0] * m.m[1][1] * m.m[3][3]) +
-                    (m.m[0][1] * m.m[1][3] * m.m[3][0]) +
-                    (m.m[0][3] * m.m[1][0] * m.m[3][1]) -
-                    (m.m[0][3] * m.m[1][1] * m.m[3][0]) -
-                    (m.m[0][1] * m.m[1][0] * m.m[3][3]) -
-                    (m.m[0][0] * m.m[1][3] * m.m[3][1]));
-
-  result.m[2][3] = 1 / det *
-                   ((-1 * m.m[0][0] * m.m[1][1] * m.m[2][3]) -
-                    (m.m[0][1] * m.m[1][3] * m.m[2][0]) -
-                    (m.m[0][3] * m.m[1][0] * m.m[2][1]) +
-                    (m.m[0][3] * m.m[1][1] * m.m[2][0]) +
-                    (m.m[0][1] * m.m[1][0] * m.m[2][3]) +
-                    (m.m[0][0] * m.m[1][3] * m.m[2][1]));
-
-  result.m[3][0] = 1 / det *
-                   ((-1 * m.m[1][0] * m.m[2][1] * m.m[3][2]) -
-                    (m.m[1][1] * m.m[2][2] * m.m[3][0]) -
-                    (m.m[1][2] * m.m[2][0] * m.m[3][1]) +
-                    (m.m[1][2] * m.m[2][1] * m.m[3][0]) +
-                    (m.m[1][1] * m.m[2][0] * m.m[3][2]) +
-                    (m.m[1][0] * m.m[2][2] * m.m[3][1]));
-
-  result.m[3][1] = 1 / det *
-                   ((m.m[0][0] * m.m[2][1] * m.m[3][2]) +
-                    (m.m[0][1] * m.m[2][2] * m.m[3][0]) +
-                    (m.m[0][2] * m.m[2][0] * m.m[3][1]) -
-                    (m.m[0][2] * m.m[2][1] * m.m[3][0]) -
-                    (m.m[0][1] * m.m[2][0] * m.m[3][2]) -
-                    (m.m[0][0] * m.m[2][2] * m.m[3][1]));
-
-  result.m[3][2] = 1 / det *
-                   ((-1 * m.m[0][0] * m.m[1][1] * m.m[3][2]) -
-                    (m.m[0][1] * m.m[1][2] * m.m[3][0]) -
-                    (m.m[0][2] * m.m[1][0] * m.m[3][1]) +
-                    (m.m[0][2] * m.m[1][1] * m.m[3][0]) +
-                    (m.m[0][1] * m.m[1][0] * m.m[3][2]) +
-                    (m.m[0][0] * m.m[1][2] * m.m[3][1]));
-
-  result.m[3][3] = 1 / det *
-                   ((m.m[0][0] * m.m[1][1] * m.m[2][2]) +
-                    (m.m[0][1] * m.m[1][2] * m.m[2][0]) +
-                    (m.m[0][2] * m.m[1][0] * m.m[2][1]) -
-                    (m.m[0][2] * m.m[1][1] * m.m[2][0]) -
-                    (m.m[0][1] * m.m[1][0] * m.m[2][2]) -
-                    (m.m[0][0] * m.m[1][2] * m.m[2][1]));
-
+  for (int i = 0; i < 4; ++i) {
+    for (int j = 0; j < 4; ++j) {
+      result.m[i][j] = Cofactor(m, j, i) * invDet;
+    }
+  }
   return result;
 }
 
@@ -402,7 +289,7 @@ Matrix4x4 MakeRotateMatrix(ShaftType shaft, float radian) {
   }
 
   switch (shaft) {
-  case X:
+  case ShaftType::X:
 
     result.m[0][0] = 1.0f;
     result.m[1][1] = std::cosf(radian);
@@ -412,7 +299,7 @@ Matrix4x4 MakeRotateMatrix(ShaftType shaft, float radian) {
     result.m[3][3] = 1.0f;
 
     break;
-  case Y:
+  case ShaftType::Y:
 
     result.m[0][0] = std::cosf(radian);
     result.m[0][2] = -std::sinf(radian);
@@ -422,7 +309,7 @@ Matrix4x4 MakeRotateMatrix(ShaftType shaft, float radian) {
     result.m[3][3] = 1.0f;
 
     break;
-  case Z:
+  case ShaftType::Z:
 
     result.m[0][0] = std::cosf(radian);
     result.m[0][1] = std::sinf(radian);
@@ -539,9 +426,9 @@ Matrix4x4 MakeAffineMatrix(const Vector3 &scale, const Vector3 &rotate,
   Matrix4x4 resultScaleMatrix = MakeScaleMatrix(scale);
 
   // 回転行列 R
-  Matrix4x4 resultRotateXMatrix = MakeRotateMatrix(X, rotate.x);
-  Matrix4x4 resultRotateYMatrix = MakeRotateMatrix(Y, rotate.y);
-  Matrix4x4 resultRotateZMatrix = MakeRotateMatrix(Z, rotate.z);
+  Matrix4x4 resultRotateXMatrix = MakeRotateMatrix(ShaftType::X, rotate.x);
+  Matrix4x4 resultRotateYMatrix = MakeRotateMatrix(ShaftType::Y, rotate.y);
+  Matrix4x4 resultRotateZMatrix = MakeRotateMatrix(ShaftType::Z, rotate.z);
   Matrix4x4 resultRotateMatrix = Multiply(
       resultRotateXMatrix, Multiply(resultRotateYMatrix, resultRotateZMatrix));
 
@@ -667,3 +554,5 @@ Matrix4x4 MakeViewportMatrix(float left, float top, float width, float height,
 
   return result;
 }
+
+} // namespace Chaso

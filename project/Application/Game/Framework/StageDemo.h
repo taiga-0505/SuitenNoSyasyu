@@ -34,10 +34,10 @@ namespace TransitionDemo {
 /// @brief ステージ側のデモに毎フレーム渡す入力
 /// @details 不変条件の無い受け渡し用の値の束なので struct のままにしている。
 struct StageDemoFrame {
-  Scene *scene = nullptr;                    ///< シーン
-  SceneContext *ctx = nullptr;               ///< シーンコンテキスト（再生中かの判定）
-  Entity *cam = nullptr;                     ///< Camera エンティティ（nullptr にしない）
-  const TransformComponent *camTr = nullptr; ///< カメラの Transform（nullptr にしない）
+  Chaso::Scene *scene = nullptr;                    ///< シーン
+  Chaso::SceneContext *ctx = nullptr;               ///< シーンコンテキスト（再生中かの判定）
+  Chaso::Entity *cam = nullptr;                     ///< Camera エンティティ（nullptr にしない）
+  const Chaso::TransformComponent *camTr = nullptr; ///< カメラの Transform（nullptr にしない）
   bool scriptEnabled = true;                 ///< 呼び出し側スクリプトの enabled
   bool outroStarted = false;                 ///< 呼び出し側の「力尽きた演出」がもう始まっているか
   float dt = 0.0f;                           ///< 経過時間（秒。0 より大きいときだけ呼ばれる）
@@ -50,7 +50,7 @@ public:
 
   /// @brief 状態を初期化し、前回のプレイで残ったデモのタグを消す（OnCreate で呼ぶ）
   /// @param cam Camera エンティティ（nullptr なら状態だけ初期化）
-  virtual void Reset(Entity *cam) = 0;
+  virtual void Reset(Chaso::Entity *cam) = 0;
 
   /// @brief デモを 1 フレーム進める（カメラが動いたあとに呼ぶ）
   /// @param f このフレームの入力
@@ -58,7 +58,7 @@ public:
 
   /// @brief 片付け（OnDestroy で呼ぶ）
   /// @param cam Camera エンティティ（nullptr ならタグは触らない）
-  virtual void End(Entity *cam) = 0;
+  virtual void End(Chaso::Entity *cam) = 0;
 
   /// @brief 画面全体に敷く暗転の濃さ（暗転を使わないデモは 0）
   /// @return 0〜1
@@ -81,14 +81,14 @@ class NoStageDemo final : public StageDemo {
 public:
   /// @brief 残ったデモのタグを消す
   /// @param cam Camera エンティティ（nullptr なら何もしない）
-  void Reset(Entity *cam) override {
+  void Reset(Chaso::Entity *cam) override {
     if (cam) ClearRun::ClearTags(*cam);
   }
   /// @brief 何もしない
   void Update(const StageDemoFrame &) override {}
   /// @brief 残ったデモのタグを消す
   /// @param cam Camera エンティティ（nullptr なら何もしない）
-  void End(Entity *cam) override {
+  void End(Chaso::Entity *cam) override {
     if (cam) ClearRun::ClearTags(*cam);
   }
   /// @brief デモの名前
@@ -100,18 +100,18 @@ class ClearStageDemo final : public StageDemo {
 public:
   /// @brief ClearRun の状態とタグを初期化する
   /// @param cam Camera エンティティ（nullptr なら状態だけ初期化）
-  void Reset(Entity *cam) override { run_.Reset(cam); }
+  void Reset(Chaso::Entity *cam) override { run_.Reset(cam); }
 
   /// @brief 再生中だけ ClearRun を進める（編集モードではサメを作らない）
   /// @param f このフレームの入力
   void Update(const StageDemoFrame &f) override {
-    if (!f.ctx || !f.ctx->isPlaying()) return;
+    if (!f.ctx || !f.ctx->IsPlaying()) return;
     run_.Update(f.scene, *f.cam, *f.camTr, WaterCameraFx::FindWaterY(f.scene), f.dt);
   }
 
   /// @brief タグを消し、出したサメを片付ける
   /// @param cam Camera エンティティ（nullptr ならタグは触らない）
-  void End(Entity *cam) override { run_.End(cam); }
+  void End(Chaso::Entity *cam) override { run_.End(cam); }
 
   /// @brief 暗転の濃さ
   /// @return 0〜1
@@ -131,7 +131,7 @@ class GameOverStageDemo final : public StageDemo {
 public:
   /// @brief タイマーを初期化し、残ったデモのタグを消す
   /// @param cam Camera エンティティ（nullptr なら状態だけ初期化）
-  void Reset(Entity *cam) override {
+  void Reset(Chaso::Entity *cam) override {
     if (cam) ClearRun::ClearTags(*cam);
     timer_ = 0.0f;
     fallbackT_ = 0.0f;
@@ -142,10 +142,10 @@ public:
   /// @param f このフレームの入力
   void Update(const StageDemoFrame &f) override {
     if (!f.scriptEnabled) return;
-    Entity &self = *f.cam;
-    const TransformComponent &tr = *f.camTr;
-    Scene *scene = f.scene;
-    if (!f.ctx || !f.ctx->isPlaying() || !scene) return; // 編集モードではサメを作らない
+    Chaso::Entity &self = *f.cam;
+    const Chaso::TransformComponent &tr = *f.camTr;
+    Chaso::Scene *scene = f.scene;
+    if (!f.ctx || !f.ctx->IsPlaying() || !scene) return; // 編集モードではサメを作らない
     frenzy_.Prepare(scene); // 出現の瞬間に止まらないよう先に作って隠しておく
 
     if (!frenzy_.Started()) {
@@ -154,12 +154,12 @@ public:
       if (self.GetTagInt("intro_playing", 0) == 1) return; // 開始演出の間は待つ
       if (!waveSeen_) {
         // WaveManager は Intro〜Cleared の間 wave_busy を 1 にする。最初に立ったものが WAVE 1
-        const Entity *wm = scene->FindEntityByName("WaveManager");
+        const Chaso::Entity *wm = scene->FindEntityByName("WaveManager");
         fallbackT_ += f.dt;
         if ((wm && wm->GetTagInt("wave_busy", 0) == 1) || fallbackT_ >= kWaveFallbackTime) {
           waveSeen_ = true;
           timer_ = 0.0f;
-          Log::Print("[DeathSinkScript] demo: wave started, sharks incoming");
+          Chaso::Log::Print("[DeathSinkScript] demo: wave started, sharks incoming");
         }
         return;
       }
@@ -179,7 +179,7 @@ public:
 
   /// @brief 残ったデモのタグを消し、サメの群れを片付ける
   /// @param cam Camera エンティティ（nullptr ならタグは触らない）
-  void End(Entity *cam) override {
+  void End(Chaso::Entity *cam) override {
     if (cam) ClearRun::ClearTags(*cam);
     frenzy_.Destroy();
   }
@@ -202,18 +202,18 @@ class EffectsStageDemo final : public StageDemo {
 public:
   /// @brief EffectsShowcase の状態とタグを初期化する
   /// @param cam Camera エンティティ（nullptr なら状態だけ初期化）
-  void Reset(Entity *cam) override { show_.Reset(cam); }
+  void Reset(Chaso::Entity *cam) override { show_.Reset(cam); }
 
   /// @brief 再生中だけ見せ場を進める（編集モードでは敵を作らない）
   /// @param f このフレームの入力
   void Update(const StageDemoFrame &f) override {
-    if (!f.scriptEnabled || !f.ctx || !f.ctx->isPlaying()) return;
+    if (!f.scriptEnabled || !f.ctx || !f.ctx->IsPlaying()) return;
     show_.Update(f.scene, f.ctx, *f.cam, *f.camTr, WaterCameraFx::FindWaterY(f.scene), f.dt);
   }
 
   /// @brief タグを消し、出した敵などを片付ける
   /// @param cam Camera エンティティ（nullptr ならタグは触らない）
-  void End(Entity *cam) override { show_.End(cam); }
+  void End(Chaso::Entity *cam) override { show_.End(cam); }
 
   /// @brief 暗転の濃さ
   /// @return 0〜1

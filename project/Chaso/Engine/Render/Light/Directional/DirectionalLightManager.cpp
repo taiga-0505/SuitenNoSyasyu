@@ -1,10 +1,9 @@
 #include "DirectionalLightManager.h"
 
 #include "Dx12/Dx12Core.h" // CreateBufferResource
-#include "function/function.h"
+#include "BufferUtil.h"
 
-namespace RC {
-
+namespace Chaso {
 void DirectionalLightManager::Init(ID3D12Device *device) {
   // 二重に Init されても壊れないよう、先に後始末する
   Term();
@@ -187,4 +186,4 @@ void DirectionalLightManager::SyncCB_(Slot &s) {
   }
 }
 
-} // namespace RC
+} // namespace Chaso

@@ -68,13 +68,13 @@ protected:
 
   /// @brief 敵タグを付け、コライダーが無ければ既定の球コライダーを追加する
   void OnCreate() override {
-    if (Entity* self = GetEntity()) {
+    if (Chaso::Entity* self = GetEntity()) {
       self->SetTag("is_enemy", 1);
 
       // コライダーがなければフェールセーフとして追加
-      if (!self->HasComponent<ColliderComponent>()) {
-        auto* col = &self->AddComponent<ColliderComponent>();
-        col->shape = ColliderComponent::Shape::Sphere;
+      if (!self->HasComponent<Chaso::ColliderComponent>()) {
+        auto* col = &self->AddComponent<Chaso::ColliderComponent>();
+        col->shape = Chaso::ColliderComponent::Shape::Sphere;
         col->radius = 1.0f; // スケール依存
         col->isTrigger = false;
       }
@@ -109,8 +109,8 @@ protected:
   /// @return スポナーの modelPath が指定されていて、モデルで描画しているなら true
   /// @details false ならプリミティブで代用している（modelPath が空）。
   bool IsModelVisual() const {
-    Entity* self = GetEntity();
-    return self && self->GetComponent<ModelRendererComponent>() != nullptr;
+    Chaso::Entity* self = GetEntity();
+    return self && self->GetComponent<Chaso::ModelRendererComponent>() != nullptr;
   }
 
   /// @brief モデルのアニメーションを用意する（AnimationComponent を付けてクリップを登録する）
@@ -118,11 +118,11 @@ protected:
   /// @param defaultClip 最初に再生し、ワンショットのあとに戻るクリップ名
   /// @return 用意した AnimationComponent。プリミティブで代用しているときは nullptr
   /// @details 既にクリップが登録されていれば（シーンに保存されたものなど）そのまま使う。
-  AnimationComponent* SetupModelClips(const std::vector<AnimationClip>& clips, const std::string& defaultClip) {
-    Entity* self = GetEntity();
-    if (!self || !self->GetComponent<ModelRendererComponent>()) return nullptr;
-    auto* anim = self->GetComponent<AnimationComponent>();
-    if (!anim) anim = &self->AddComponent<AnimationComponent>();
+  Chaso::AnimationComponent* SetupModelClips(const std::vector<Chaso::AnimationClip>& clips, const std::string& defaultClip) {
+    Chaso::Entity* self = GetEntity();
+    if (!self || !self->GetComponent<Chaso::ModelRendererComponent>()) return nullptr;
+    auto* anim = self->GetComponent<Chaso::AnimationComponent>();
+    if (!anim) anim = &self->AddComponent<Chaso::AnimationComponent>();
     if (anim->clips.empty()) {
       anim->clips = clips;
       anim->defaultClip = defaultClip;
@@ -133,16 +133,16 @@ protected:
 
   /// @brief モデルのアニメーション（無ければ nullptr）
   /// @return 自身の AnimationComponent
-  AnimationComponent* ModelAnimation() const {
-    Entity* self = GetEntity();
-    return self ? self->GetComponent<AnimationComponent>() : nullptr;
+  Chaso::AnimationComponent* ModelAnimation() const {
+    Chaso::Entity* self = GetEntity();
+    return self ? self->GetComponent<Chaso::AnimationComponent>() : nullptr;
   }
 
 private:
   /// @brief 撃破時の共通処理。最後に OnEnemyDefeated() で派生クラス固有の演出を足す
   /// @details 撃破数の集計はここでは行わず、イベントを発行するだけにする（Observer）。
   void OnDefeated() final {
-    Entity* self = GetEntity();
+    Chaso::Entity* self = GetEntity();
     if (!self) return;
 
     // 撃破を購読者（RailShooterGameMode など）へ通知する
@@ -153,7 +153,7 @@ private:
 
     // 撃破後は弾が当たらないようにする
     self->ClearTag("is_enemy");
-    if (auto* col = self->GetComponent<ColliderComponent>()) {
+    if (auto* col = self->GetComponent<Chaso::ColliderComponent>()) {
       col->SetEnabled(false);
     }
 
@@ -166,20 +166,20 @@ private:
 
   /// @brief 撃破位置に GPU 泡パーティクルのエミッターを生成する
   /// @param self 撃破された自身のエンティティ
-  void SpawnDeathBubbles(Entity& self) {
-    Scene* scene = GetScene();
+  void SpawnDeathBubbles(Chaso::Entity& self) {
+    Chaso::Scene* scene = GetScene();
     if (!scene) return;
     auto emitter = scene->CreateEntity("GPUBubbleEmitter");
-    auto* tr = &emitter->AddComponent<TransformComponent>();
-    if (auto* myTr = self.GetComponent<TransformComponent>()) {
+    auto* tr = &emitter->AddComponent<Chaso::TransformComponent>();
+    if (auto* myTr = self.GetComponent<Chaso::TransformComponent>()) {
       tr->position = myTr->position;
     }
-    auto* gpu = &emitter->AddComponent<GPUParticleComponent>();
+    auto* gpu = &emitter->AddComponent<Chaso::GPUParticleComponent>();
     if (gpu->particleSystem) {
       gpu->particleSystem->SetPipelinePrefix("gpu_particle_bubble");
     }
 
-    auto* nsc = &emitter->AddComponent<NativeScriptComponent>();
+    auto* nsc = &emitter->AddComponent<Chaso::NativeScriptComponent>();
     nsc->AddScript("GPUBubbleEmitter");
     nsc->SetScene(scene);
     if (GetSceneContext()) nsc->SetSceneContext(GetSceneContext());

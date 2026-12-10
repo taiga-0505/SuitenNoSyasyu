@@ -16,7 +16,7 @@ RailShooterGameMode::RailShooterGameMode()
     : enemyDefeatedConnection_(GameEvents::EnemyDefeated().Subscribe(
           [](const EnemyDefeatedInfo&) { GameSession::Get().AddEnemyDefeated(); })) {}
 
-void RailShooterGameMode::OnSceneEnter(Scene& scene, SceneContext& ctx) {
+void RailShooterGameMode::OnSceneEnter(Chaso::Scene& scene, Chaso::SceneContext& ctx) {
     (void)ctx;
     const std::string sceneName = scene.Name();
 
@@ -33,7 +33,7 @@ void RailShooterGameMode::OnSceneEnter(Scene& scene, SceneContext& ctx) {
     }
 }
 
-bool RailShooterGameMode::EvaluateOutcome(Scene& scene, SceneContext& ctx,
+bool RailShooterGameMode::EvaluateOutcome(Chaso::Scene& scene, Chaso::SceneContext& ctx,
                                           std::string& outTrigger) {
     (void)ctx;
     const std::string sceneName = scene.Name();
@@ -135,10 +135,10 @@ bool RailShooterGameMode::EvaluateOutcome(Scene& scene, SceneContext& ctx,
     return true;
 }
 
-void RailShooterGameMode::OnLevelEnemySpawned(Entity& enemy, const std::string& spawnName) {
-    auto* nsc = enemy.GetComponent<NativeScriptComponent>();
+void RailShooterGameMode::OnLevelEnemySpawned(Chaso::Entity& enemy, const std::string& spawnName) {
+    auto* nsc = enemy.GetComponent<Chaso::NativeScriptComponent>();
     if (!nsc) {
-        nsc = &enemy.AddComponent<NativeScriptComponent>();
+        nsc = &enemy.AddComponent<Chaso::NativeScriptComponent>();
     }
     if (spawnName == "Shark") {
         nsc->AddScript("SharkEnemyScript");

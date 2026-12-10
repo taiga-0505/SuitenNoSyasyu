@@ -36,7 +36,10 @@
 #include "Game/Framework/StateMachine.h"
 #include "Game/Framework/PlayerActions.h"
 #include "Game/Framework/PlayerHud.h"
+#include "Game/Framework/TagCodec.h"
+#include "Game/Framework/TuningTable.h"
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <memory>
 #include <utility>
@@ -46,6 +49,13 @@
 #include <vector>
 
 namespace {
+    constexpr float kMinRayLength = 0.0001f; ///< これより短い線分は遮蔽を調べない（長さ 0 のレイを避ける）
+
+    // WaterBullet に渡す弾種（bullet_type タグの値。WaterBullet の BulletKind と同じ並び）
+    constexpr int kBulletTypeNormal = 0; ///< 通常弾
+    constexpr int kBulletTypeSpread = 1; ///< 拡散弾
+    constexpr int kBulletTypeHeavy = 2;  ///< 重い弾
+
     /// @brief start→end の線分が地形（is_terrain タグ付きのコライダー）に遮られるか判定する
     /// @details 以前は全エンティティを回して AABB を自前で組み立て、スラブ法で判定していた（AABB 以外の形は素通り）。
     ///          今はエンジンの Scene::RaycastAll（BVH で候補を絞る）に任せ、当たった物のうち地形があるかだけを見る。
@@ -54,15 +64,15 @@ namespace {
     /// @param start 線分の始点
     /// @param end 線分の終点
     /// @return いずれかの地形と交差していれば true（scene が nullptr なら false）
-    bool RaycastTerrain(Scene* scene, const RC::Vector3& start, const RC::Vector3& end) {
+    bool RaycastTerrain(Chaso::Scene* scene, const Chaso::Vector3& start, const Chaso::Vector3& end) {
         if (!scene) return false;
-        const RC::Vector3 dir = { end.x - start.x, end.y - start.y, end.z - start.z };
+        const Chaso::Vector3 dir = { end.x - start.x, end.y - start.y, end.z - start.z };
         const float length = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-        if (length <= 0.0001f) return false;
+        if (length <= kMinRayLength) return false;
 
-        QueryFilter filter;
+        Chaso::QueryFilter filter;
         filter.includeTriggers = true; // 以前と同じく、地形ならトリガーでも遮るものとして扱う
-        std::vector<RaycastHit> hits;
+        std::vector<Chaso::RaycastHit> hits;
         scene->RaycastAll(start, dir, length, hits, filter);
         for (const auto& hit : hits) {
             if (hit.entity && hit.entity->GetTagInt("is_terrain", 0) == 1) return true;
@@ -97,7 +107,7 @@ namespace {
         /// @param center レティクルの位置（画面中央）
         /// @param shotIndex 何発目か（0 始まり）
         /// @return 狙うスクリーン座標
-        virtual RC::Vector2 AimPoint(const RC::Vector2& center, int shotIndex) const {
+        virtual Chaso::Vector2 AimPoint(const Chaso::Vector2& center, int shotIndex) const {
             (void)shotIndex;
             return center;
         }
@@ -114,38 +124,53 @@ namespace {
         /// @brief HUD（左下の武器表示）のマスの色
         /// @param alpha 不透明度（選択中は濃く、それ以外は薄く）
         /// @return マスの色
-        virtual RC::Vector4 HudColor(float alpha) const = 0;
+        virtual Chaso::Vector4 HudColor(float alpha) const = 0;
     };
 
     /// @brief 通常弾：1 発ずつ、標準の大きさ
     class NormalWeapon final : public IWeapon {
     public:
-        int BulletTypeTag() const override { return 0; }
-        float BulletScale() const override { return 0.3f; }
-        RC::Vector4 HudColor(float alpha) const override { return {0.2f, 0.6f, 1.0f, alpha}; }
+        int BulletTypeTag() const override { return kBulletTypeNormal; }
+        float BulletScale() const override { return kBulletScale; }
+        Chaso::Vector4 HudColor(float alpha) const override { return {kHudRgb.x, kHudRgb.y, kHudRgb.z, alpha}; }
+
+    private:
+        static constexpr float kBulletScale = 0.3f;                    ///< 弾の大きさ（標準）
+        static constexpr Chaso::Vector3 kHudRgb = {0.2f, 0.6f, 1.0f}; ///< HUD のマスの色（青）
     };
 
     /// @brief 拡散弾：小さな弾を左右に 80 ピクセルずつ散らして 3 発
     class SpreadWeapon final : public IWeapon {
     public:
-        int BulletTypeTag() const override { return 1; }
-        int ShotCount() const override { return 3; }
-        RC::Vector2 AimPoint(const RC::Vector2& center, int shotIndex) const override {
-            RC::Vector2 target = center;
-            target.x += (shotIndex - 1) * 80.0f; // -80, 0, 80 ピクセルずらす
+        int BulletTypeTag() const override { return kBulletTypeSpread; }
+        int ShotCount() const override { return kShotCount; }
+        Chaso::Vector2 AimPoint(const Chaso::Vector2& center, int shotIndex) const override {
+            Chaso::Vector2 target = center;
+            target.x += (shotIndex - 1) * kSpreadPx; // -80, 0, 80 ピクセルずらす
             return target;
         }
-        float BulletScale() const override { return 0.2f; }
-        RC::Vector4 HudColor(float alpha) const override { return {0.2f, 0.8f, 0.4f, alpha}; }
+        float BulletScale() const override { return kBulletScale; }
+        Chaso::Vector4 HudColor(float alpha) const override { return {kHudRgb.x, kHudRgb.y, kHudRgb.z, alpha}; }
+
+    private:
+        static constexpr int kShotCount = 3;                           ///< 1 回の射撃で出す弾の数
+        static constexpr float kSpreadPx = 80.0f;                      ///< 隣の弾との狙いのずれ（ピクセル）
+        static constexpr float kBulletScale = 0.2f;                    ///< 弾の大きさ（小さめ）
+        static constexpr Chaso::Vector3 kHudRgb = {0.2f, 0.8f, 0.4f}; ///< HUD のマスの色（緑）
     };
 
     /// @brief 重い弾：大きな弾を 1 発。連射間隔は 2 倍
     class HeavyWeapon final : public IWeapon {
     public:
-        int BulletTypeTag() const override { return 2; }
-        float BulletScale() const override { return 0.6f; }
-        float Cooldown(float baseCooldown) const override { return baseCooldown * 2.0f; }
-        RC::Vector4 HudColor(float alpha) const override { return {0.8f, 0.3f, 0.1f, alpha}; }
+        int BulletTypeTag() const override { return kBulletTypeHeavy; }
+        float BulletScale() const override { return kBulletScale; }
+        float Cooldown(float baseCooldown) const override { return baseCooldown * kCooldownScale; }
+        Chaso::Vector4 HudColor(float alpha) const override { return {kHudRgb.x, kHudRgb.y, kHudRgb.z, alpha}; }
+
+    private:
+        static constexpr float kBulletScale = 0.6f;                    ///< 弾の大きさ（大きめ）
+        static constexpr float kCooldownScale = 2.0f;                  ///< 基準の連射間隔に掛ける倍率
+        static constexpr Chaso::Vector3 kHudRgb = {0.8f, 0.3f, 0.1f}; ///< HUD のマスの色（橙）
     };
 
     /// @brief 持っている武器の一覧と、選択中の武器
@@ -213,12 +238,12 @@ namespace {
 ///              演出（ラジアルブラー・水滴・露出フラッシュ）を各状態の OnEnter に置く。
 ///            - 生存（プレイ中 / クリア後）/ 死亡も State パターン（PlayingState / ClearedState / DeadState）。
 ///              以前は isDead / isGameCleared の 2 つの bool の組み合わせで HUD と操作を分岐していた。
-class RailShooterController : public ScriptableEntity {
+class RailShooterController : public Chaso::ScriptableEntity {
 public:
-    /// @brief 水中の見た目・墨演出・水面フラッシュ・視点操作の設定を JSON に書き出す
+    /// @brief 水中の見た目・墨演出・水面フラッシュ・視点操作の設定と、行動の調整値の表を JSON に書き出す
     /// @return シリアライズした JSON
     nlohmann::json Serialize() override {
-        return {
+        nlohmann::json j = {
             {"underwater", look.ToJson()},
             {"ink", ink.ToJson()},
             {"waterFlash", {
@@ -236,9 +261,11 @@ public:
                 {"maxPitchDeg", maxPitchDeg},
             }},
         };
+        TuningTable::Save(j, TuningFields_());
+        return j;
     }
 
-    /// @brief JSON から水中の見た目・墨演出・水面フラッシュ・視点操作の設定を読み込む
+    /// @brief JSON から水中の見た目・墨演出・水面フラッシュ・視点操作の設定と、行動の調整値の表を読み込む
     /// @param j 読み込む JSON（無いキーは現在値のまま）
     void Deserialize(const nlohmann::json& j) override {
         if (j.contains("underwater")) look.FromJson(j["underwater"]);
@@ -262,6 +289,7 @@ public:
             if (l.contains("maxYawDeg"))           maxYawDeg           = l["maxYawDeg"].get<float>();
             if (l.contains("maxPitchDeg"))         maxPitchDeg         = l["maxPitchDeg"].get<float>();
         }
+        TuningTable::Load(j, TuningFields_());
     }
 
 private:
@@ -282,6 +310,10 @@ private:
         float oy = 0.0f; ///< レターボックス分の Y オフセット
         float fs = 1.0f; ///< フォントの描画倍率（ロード時のスケールとの比）
 
+        static constexpr float kShadowOffset = 2.0f; ///< 影をずらす量（1280x720 基準のピクセル）
+        /// @brief 影の色（a は文字の不透明度に掛ける倍率）
+        static constexpr Chaso::Vector4 kShadowColor = {0.0f, 0.02f, 0.05f, 0.6f};
+
         /// @brief 基準座標で指定した位置に、影（2px ずらした暗色）付きで文字を描く
         /// @param font フォント（負なら描かない）
         /// @param text 文字列（空なら描かない）
@@ -290,18 +322,262 @@ private:
         /// @param color 文字の色
         /// @param align 揃え
         void DrawShadowedText(int font, const std::string& text, float dx, float dy,
-                              const RC::Vector4& color, TextAlign align) const {
+                              const Chaso::Vector4& color, Chaso::TextAlign align) const {
             if (font < 0 || text.empty()) return;
             const float x = ox + dx * s;
             const float y = oy + dy * s;
-            const float sh = 2.0f * s;
-            RC::DrawString(font, text, {x + sh, y + sh}, {0.0f, 0.02f, 0.05f, 0.6f * color.w}, fs, align);
-            RC::DrawString(font, text, {x, y}, color, fs, align);
+            const float sh = kShadowOffset * s;
+            Chaso::DrawString(font, text, {x + sh, y + sh},
+                              {kShadowColor.x, kShadowColor.y, kShadowColor.z, kShadowColor.w * color.w}, fs, align);
+            Chaso::DrawString(font, text, {x, y}, color, fs, align);
         }
     };
 
+    /// @struct Params
+    /// @brief 行動の手触りの調整値（シーン JSON のトップレベルに保存し、Inspector の "Action Tuning" で調整する）
+    /// @details 八腕ロックオン・弾き返し・大墨・潜航・被弾で、関数の中に直接書いていた値をまとめたもの。
+    struct Params {
+        // 八腕ロックオン
+        float lockMuzzleForward = 0.6f;    ///< 追尾弾を出す位置のカメラ前方オフセット（m）
+        float lockMuzzleDown = 0.15f;      ///< 追尾弾を出す位置の下方オフセット（m）
+        float lockShotScale = 0.32f;       ///< 追尾弾の大きさ
+        float lockRecoilScale = 1.5f;      ///< 一斉発射の反動（recoilMax に掛ける倍率）
+        float lockShakeScale = 1.2f;       ///< 一斉発射のカメラシェイク（shakeMax に掛ける倍率）
+        float homingLifetime = 4.0f;       ///< 追尾弾（八腕ロックオン・弾き返し）の寿命（秒）
+        // 弾き返し
+        float deflectShotScale = 0.42f;    ///< 返す墨弾の大きさ
+        float deflectHitStop = 0.05f;      ///< 弾き返した瞬間に止める長さ（実時間の秒）
+        // 大墨
+        float bombMouthForward = 1.2f;     ///< 大玉を吐く位置のカメラ前方オフセット（m）
+        float bombMouthDown = 0.45f;       ///< 大玉を吐く位置の下方オフセット（m。照準の少し下）
+        float bombShellStartScale = 0.25f; ///< 吐いた直後の大玉の大きさ（画面の真ん中を塞がないよう小さく）
+        float bombShellHitRadius = 2.5f;   ///< 敵がこの距離（＋大玉の大きさ）に入ったら弾ける（m）
+        float bombRecoilScale = 2.5f;      ///< 吐いた反動（recoilMax に掛ける倍率）
+        float bombFireShakeScale = 1.8f;   ///< 吐いたときのカメラシェイク（shakeMax に掛ける倍率）
+        float bombHitStop = 0.12f;         ///< 弾けた瞬間に止める長さ（実時間の秒）
+        float bombShakeScale = 3.0f;       ///< 弾けたときのカメラシェイク（shakeMax に掛ける倍率）
+        // 潜航
+        float diveMinAmplitude = 0.5f;     ///< 潜航で下げる量の最小値（m）
+        // 被弾
+        float damageShakeScale = 2.0f;     ///< 被弾のカメラシェイク（shakeMax に掛ける倍率。射撃時の 2 倍）
+        float inkHitShakeScale = 0.6f;     ///< 墨を浴びたときのカメラシェイク（shakeMax に掛ける倍率）
+    };
+    Params p_; ///< 行動の手触りの調整値
+
+    /// @brief 調整値の表（保存・読み込み・Inspector で共通に使う）
+    /// @return 表
+    std::array<TuningTable::Field, 19> TuningFields_() {
+        return {{
+            {"lockMuzzleForward", &p_.lockMuzzleForward, 0.05f, 0.0f, 5.0f, "追尾弾を出す位置の前方オフセット（m）"},
+            {"lockMuzzleDown", &p_.lockMuzzleDown, 0.01f, -2.0f, 2.0f, "追尾弾を出す位置の下方オフセット（m）"},
+            {"lockShotScale", &p_.lockShotScale, 0.01f, 0.05f, 2.0f, "追尾弾の大きさ"},
+            {"lockRecoilScale", &p_.lockRecoilScale, 0.05f, 0.0f, 5.0f, "一斉発射の反動（recoilMax の倍率）"},
+            {"lockShakeScale", &p_.lockShakeScale, 0.05f, 0.0f, 5.0f, "一斉発射の揺れ（shakeMax の倍率）"},
+            {"homingLifetime", &p_.homingLifetime, 0.1f, 0.5f, 10.0f, "追尾弾の寿命（秒）"},
+            {"deflectShotScale", &p_.deflectShotScale, 0.01f, 0.05f, 2.0f, "返す墨弾の大きさ"},
+            {"deflectHitStop", &p_.deflectHitStop, 0.01f, 0.0f, 0.5f, "弾き返しのヒットストップ（秒）"},
+            {"bombMouthForward", &p_.bombMouthForward, 0.05f, 0.0f, 5.0f, "大玉を吐く位置の前方オフセット（m）"},
+            {"bombMouthDown", &p_.bombMouthDown, 0.01f, -2.0f, 2.0f, "大玉を吐く位置の下方オフセット（m）"},
+            {"bombShellStartScale", &p_.bombShellStartScale, 0.01f, 0.05f, 2.0f, "吐いた直後の大玉の大きさ"},
+            {"bombShellHitRadius", &p_.bombShellHitRadius, 0.1f, 0.0f, 20.0f, "大玉が敵のそばで弾ける距離（m）"},
+            {"bombRecoilScale", &p_.bombRecoilScale, 0.05f, 0.0f, 5.0f, "吐いた反動（recoilMax の倍率）"},
+            {"bombFireShakeScale", &p_.bombFireShakeScale, 0.05f, 0.0f, 5.0f, "吐いたときの揺れ（shakeMax の倍率）"},
+            {"bombHitStop", &p_.bombHitStop, 0.01f, 0.0f, 0.5f, "大墨のヒットストップ（秒）"},
+            {"bombShakeScale", &p_.bombShakeScale, 0.05f, 0.0f, 10.0f, "弾けたときの揺れ（shakeMax の倍率）"},
+            {"diveMinAmplitude", &p_.diveMinAmplitude, 0.05f, 0.0f, 5.0f, "潜航で下げる量の最小値（m）"},
+            {"damageShakeScale", &p_.damageShakeScale, 0.05f, 0.0f, 10.0f, "被弾の揺れ（shakeMax の倍率）"},
+            {"inkHitShakeScale", &p_.inkHitShakeScale, 0.05f, 0.0f, 5.0f, "墨を浴びたときの揺れ（shakeMax の倍率）"},
+        }};
+    }
+
+    // --- 計算・タグの固定値 ---
+    static constexpr float kTwoPi = 6.2831853f;          ///< 2π（一周の角度）
+    static constexpr float kHalfPi = 1.5707963f;         ///< π/2（真上の向きの角度）
+    static constexpr float kDirEpsilon = 1e-4f;          ///< これより短いベクトルは向きが決まらないとみなす
+    static constexpr float kMinClipW = 0.1f;             ///< クリップ空間の w がこれ未満ならカメラの後ろとみなす
+    static constexpr int kDefaultEnemyHp = 30;           ///< HP タグが未設定の敵に入れる HP
+    static constexpr int kInkTagUnit = 100;              ///< pending_ink タグで「墨の強さ 1.0」にあたる値（強さ×100 の整数で積まれる）
+    static constexpr int kMinLocksForBonus = 2;          ///< 同時ロックのボーナスが付く最少の数
+    static constexpr int kShakeRandSteps = 100;          ///< カメラシェイクの乱数の刻み数
+    static constexpr float kShakeRandHalf = 50.0f;       ///< 刻み数の半分（乱数を -1〜1 に直すのに使う）
+    static constexpr float kDefaultWaterClarity = 3.0f;  ///< 水の clarity が 0 以下のときの値（Water.PS の屈折と同じ 3m）
+    static constexpr uint32_t kHudFontAtlasSize = 1024;  ///< HUD フォントのアトラスの一辺（ピクセル）
+    static constexpr float kOutlineColor[4] = {0.04f, 0.08f, 0.16f, 0.85f}; ///< 深度アウトラインの色（RGBA）
+    static constexpr float kOutlineThickness = 1.0f;     ///< 深度アウトラインの太さ
+
+    // --- 画面の演出の固定値 ---
+    static constexpr float kDropletDiveSpeed = -1.3f;    ///< 着水時のレンズの気泡の速さ（負で上向き）
+    static constexpr float kDropletEmergeSpeed = 1.3f;   ///< 出水時のレンズの水滴の速さ（正で下向き）
+    static constexpr float kDropletFadeRatio = 0.35f;    ///< 水滴の残り時間がこの割合を切ったら薄めはじめる
+
+    /// @brief スピードブラーの強さ（radialBlurMaxWidth に掛ける倍率。1 で着水と同じ）
+    struct BlurStrength {
+        static constexpr float kEmerge = 0.7f;    ///< 出水（長さ radialBlurDuration にも掛ける）
+        static constexpr float kJust = 1.0f;      ///< 直前回避
+        static constexpr float kLockFull = 0.6f;  ///< 八腕ロックオンを 8 本使い切ったとき
+        static constexpr float kBombFire = 0.5f;  ///< 大墨を吐いたとき
+        static constexpr float kBombBurst = 1.4f; ///< 大墨が弾けたとき
+    };
+
+    /// @brief 墨隠れを出したときに足もとの水面へ落とす墨と波紋
+    struct CloakWaterFx {
+        static constexpr float kInkRadius = 0.05f;     ///< 墨の半径（AddInkSourceAtWorld の radius）
+        static constexpr float kInkAmount = 1.6f;      ///< 墨の量（AddInkSourceAtWorld の amount）
+        static constexpr float kWaveRadius = 0.03f;    ///< 波紋の半径（AddWaveSourceAtWorld の radius）
+        static constexpr float kWaveStrength = -0.3f;  ///< 波紋の強さ（AddWaveSourceAtWorld の strength）
+    };
+
+    /// @brief 行動の文字（照準の上に出す）の色
+    struct PopupColor {
+        static constexpr Chaso::Vector4 kJust = {1.0f, 0.88f, 0.4f, 1.0f};       ///< 見切り（金）
+        static constexpr Chaso::Vector4 kLock = {0.85f, 0.55f, 1.0f, 1.0f};      ///< N 連ロック・ロック数（紫）
+        static constexpr Chaso::Vector4 kDeflect = {0.6f, 0.9f, 1.0f, 1.0f};     ///< 弾き返し（水色）
+        static constexpr Chaso::Vector4 kBomb = {0.85f, 0.75f, 1.0f, 1.0f};      ///< 大墨（薄紫）
+        static constexpr Chaso::Vector4 kDiveDodge = {0.55f, 0.85f, 1.0f, 1.0f}; ///< 潜航回避（青）
+    };
+
+    /// @brief 大墨の見た目の固定値（粒・煙・水面の墨・画面の暗転）
+    struct BombFx {
+        // 吐いたとき（口元のしぶき）
+        static constexpr int kSprayCount = 10;           ///< 口元から散らす墨の粒の数
+        static constexpr float kSprayForward = 3.0f;     ///< 粒を出す位置のカメラ前方オフセット（m。目の前を塞がない距離）
+        static constexpr float kSprayDown = 0.3f;        ///< 粒を出す位置の下方オフセット（m）
+        static constexpr float kSprayScale = 0.05f;      ///< 粒の大きさ
+        static constexpr int kSprayBigEvery = 3;         ///< この個数おきに大きい粒を混ぜる
+        static constexpr float kSprayBigScale = 1.6f;    ///< 大きい粒の倍率
+        static constexpr float kSprayImpact = 0.5f;      ///< 粒の impactFactor
+        // 飛んでいる大玉
+        static constexpr float kWobbleFreq = 26.0f;      ///< 脈打つ速さ（rad/秒）
+        static constexpr float kWobbleAmp = 0.12f;       ///< 脈打つ幅（大きさに対する割合）
+        static constexpr float kGrowTime = 0.12f;        ///< 吐いてから最大の大きさになるまで（秒）
+        static constexpr float kTrailInterval = 0.03f;   ///< 墨の尾を出す間隔（秒）
+        static constexpr float kTrailMinCamDist = 4.0f;  ///< カメラからこの距離（m）以内の間は尾を出さない
+        static constexpr float kTrailCloudScale = 0.35f; ///< 尾の煙の大きさ（大玉の大きさに対する倍率）
+        static constexpr Chaso::Vector4 kTrailCloudColor = {0.03f, 0.028f, 0.042f, 0.7f}; ///< 尾の煙の色
+        static constexpr float kTrailCloudImpact = 0.8f; ///< 尾の煙の impactFactor
+        static constexpr float kTrailDropScale = 0.06f;  ///< 尾からこぼす粒の大きさ
+        static constexpr float kTrailDropImpact = 0.25f; ///< 尾からこぼす粒の impactFactor
+        // 弾けた所
+        static constexpr int kBurstCloudCount = 6;       ///< 弾けた所に出す煙の数（円周上に等間隔）
+        static constexpr float kBurstCloudRadius = 1.2f; ///< 煙を並べる円の半径（m）
+        static constexpr float kBurstCloudLift = 0.3f;   ///< 1 つおきに煙を持ち上げる高さ（m）
+        static constexpr float kBurstCloudScale = 1.4f;  ///< 煙の大きさ
+        static constexpr Chaso::Vector4 kBurstCloudColor = {0.03f, 0.028f, 0.042f, 0.85f}; ///< 煙の色
+        static constexpr float kBurstCloudImpact = 1.8f; ///< 煙の impactFactor
+        static constexpr float kSurfaceMargin = 0.05f;   ///< 水面からこの高さ以内なら水上扱い・粒は水面からこの高さに出す（m）
+        static constexpr int kBurstDropCount = 24;       ///< 弾けた所に出す粒の数
+        static constexpr float kBurstDropScale = 0.12f;  ///< 粒の大きさの基準
+        static constexpr int kBurstDropBigEvery = 5;     ///< この個数おきに大きい粒を混ぜる
+        static constexpr float kBurstDropBigScale = 1.8f; ///< 大きい粒の倍率
+        static constexpr int kBurstDropSteps = 3;        ///< それ以外の粒の大きさの段数
+        static constexpr float kBurstDropStep = 0.25f;   ///< 1 段ごとに足す倍率
+        static constexpr float kBurstDropImpact = 1.4f;  ///< 粒の impactFactor
+        // 前方の水面一帯
+        static constexpr int kSeaSpotCount = 12;         ///< 墨を落とす点の数
+        static constexpr int kSeaSpotRows = 4;           ///< 奥行き方向の段の数
+        static constexpr float kSeaSpotNear = 12.0f;     ///< いちばん手前の段の距離（m。画面を塞がないよう離す）
+        static constexpr float kSeaSpotRowStep = 14.0f;  ///< 段の間隔（m）
+        static constexpr float kSeaSpotSideStep = 14.0f; ///< 横の列の間隔（m）
+        static constexpr float kSeaSpotJitter = 3.0f;    ///< 1 つおきに左右へずらす量（m）
+        static constexpr float kSeaInkRadius = 0.07f;    ///< 墨の半径（AddInkSourceAtWorld の radius）
+        static constexpr float kSeaInkAmount = 2.0f;     ///< 墨の量（AddInkSourceAtWorld の amount）
+        static constexpr float kSeaWaveRadius = 0.05f;   ///< 波紋の半径（AddWaveSourceAtWorld の radius）
+        static constexpr float kSeaWaveStrength = -0.8f; ///< 波紋の強さ（AddWaveSourceAtWorld の strength）
+        static constexpr float kSeaCloudLift = 1.2f;     ///< 煙を出す水面からの高さ（m）
+        static constexpr float kSeaCloudScale = 1.6f;    ///< 煙の大きさ
+        static constexpr Chaso::Vector4 kSeaCloudColor = {0.03f, 0.028f, 0.042f, 0.75f}; ///< 煙の色
+        static constexpr float kSeaCloudImpact = 1.5f;   ///< 煙の impactFactor
+        // 画面の暗転
+        static constexpr float kFlashEv = -1.0f;         ///< 弾けた瞬間の露出（EV）
+        static constexpr float kFlashDuration = 0.5f;    ///< 露出が戻るまで（秒）
+    };
+
+    /// @brief OnRender で描く HUD の見た目（寸法は画面のピクセル。置き場所は PlayerHud が決める）
+    struct HudStyle {
+        static constexpr float kFeather = 1.0f;          ///< 円のアンチエイリアス幅（ピクセル）
+        static constexpr Chaso::Vector4 kCounterColor = {1.0f, 0.82f, 0.25f, 1.0f}; ///< 反撃中の金色（レティクル・帯・文字）
+        static constexpr float kReticleDotHalf = 2.0f;   ///< レティクル中心の点の半分の大きさ
+        static constexpr Chaso::Vector4 kReticleDotColor = {0.0f, 0.0f, 0.0f, 1.0f}; ///< レティクル中心の点の色
+        static constexpr float kWeaponAlphaSelected = 0.9f; ///< 選択中の武器のマスの不透明度
+        static constexpr float kWeaponAlphaIdle = 0.3f;     ///< それ以外の武器のマスの不透明度
+        // 墨隠れのゲージ
+        static constexpr Chaso::Vector4 kCloakReadyColor = {0.72f, 0.45f, 1.0f, 0.95f}; ///< 使えるとき
+        static constexpr Chaso::Vector4 kCloakChargeColor = {0.35f, 0.22f, 0.5f, 0.8f}; ///< 溜まっている途中
+        static constexpr Chaso::Vector4 kCloakBackColor = {0.05f, 0.03f, 0.08f, 0.7f};  ///< 背景
+        static constexpr Chaso::Vector4 kCloakFrameColor = {1.0f, 1.0f, 1.0f, 0.5f};    ///< 枠
+        static constexpr float kCounterBandTop = 5.0f;    ///< 反撃の帯の上端（ゲージの上端から上へ）
+        static constexpr float kCounterBandBottom = 2.0f; ///< 反撃の帯の下端（ゲージの上端から上へ）
+        static constexpr float kDiveBandTop = 3.0f;       ///< 潜航の帯の上端（ゲージの下端から下へ）
+        static constexpr float kDiveBandBottom = 6.0f;    ///< 潜航の帯の下端（ゲージの下端から下へ）
+        static constexpr Chaso::Vector4 kDiveReadyColor = {0.45f, 0.85f, 1.0f, 0.9f};  ///< 潜れるとき
+        static constexpr Chaso::Vector4 kDiveChargeColor = {0.2f, 0.4f, 0.55f, 0.7f};  ///< 再使用待ち
+        // HP ゲージ
+        static constexpr float kBlinkRate = 10.0f;        ///< 無敵中の点滅の速さ（1 秒あたりの切り替え回数。0.1 秒ごと）
+        static constexpr Chaso::Vector4 kHpBackColor = {0.3f, 0.05f, 0.05f, 0.8f}; ///< 背景（敵の頭上 HP バーも同じ）
+        static constexpr float kHpBlue = 0.1f;            ///< 残り HP の色の青成分（赤・緑は HP の割合で決める）
+        static constexpr float kHpAlpha = 0.9f;           ///< 残り HP の不透明度
+        static constexpr Chaso::Vector4 kHpFrameColor = {1.0f, 1.0f, 1.0f, 0.6f};  ///< 枠
+        // 墨ゲージ
+        static constexpr float kInkPulseFreq = 8.0f;      ///< 満タン時に脈打つ速さ（rad/秒）
+        static constexpr float kInkPulseGreen = 0.2f;     ///< 脈打ちで満タンの色の g に足す最大量
+        static constexpr Chaso::Vector4 kInkFullColor = {1.0f, 0.75f, 0.3f, 0.95f};   ///< 満タン（g に脈打ちを足す）
+        static constexpr Chaso::Vector4 kInkChargeColor = {0.45f, 0.3f, 0.75f, 0.9f}; ///< 溜まっている途中
+        static constexpr Chaso::Vector4 kInkBackColor = {0.05f, 0.03f, 0.08f, 0.75f}; ///< 背景
+        static constexpr float kInkFrameAlphaFull = 0.9f; ///< 満タンのときの枠の不透明度
+        static constexpr float kInkFrameAlpha = 0.5f;     ///< それ以外の枠の不透明度
+        // 八腕ロックオン（寸法は 1280x720 基準のピクセル。描くときに画面の倍率を掛ける）
+        static constexpr Chaso::Vector4 kLockColor = {0.85f, 0.45f, 1.0f, 0.9f}; ///< 範囲の輪・マーカーの色
+        static constexpr float kLockRangeAlpha = 0.45f;   ///< 範囲の輪の不透明度
+        static constexpr float kMarkerShrinkTime = 0.15f; ///< マーカーが絞り込むまで（実時間の秒）
+        static constexpr float kMarkerRadius = 16.0f;     ///< 絞り込んだあとのマーカーの半径
+        static constexpr float kMarkerExtraRadius = 30.0f; ///< マークした瞬間に足す半径
+        static constexpr float kMarkerThickness = 3.0f;   ///< マーカーの輪の太さ
+        static constexpr float kMarkerFeather = 1.5f;     ///< マーカーの輪のぼかし（画面のピクセル）
+        static constexpr float kMarkerDotRadius = 3.0f;   ///< マーカー中心の点の半径
+        // 敵の頭上 HP バー
+        static constexpr float kEnemyBarHeadOffset = 1.2f;   ///< 敵の位置からバーを出す高さ（m）
+        static constexpr float kEnemyBarScreenMargin = 50.0f; ///< 画面端からこれ以上内側に収める
+        static constexpr float kEnemyBarW = 100.0f;          ///< バーの幅
+        static constexpr float kEnemyBarH = 10.0f;           ///< バーの高さ
+        static constexpr Chaso::Vector4 kEnemyBarFillColor = {0.9f, 0.2f, 0.2f, 0.9f};  ///< 残り HP
+        static constexpr Chaso::Vector4 kEnemyBarFrameColor = {1.0f, 1.0f, 1.0f, 0.5f}; ///< 枠
+        // 全画面の帯（クリア / GAME OVER）と被弾フラッシュ
+        static constexpr float kBandTop = 0.4f;           ///< 帯の上端（画面の高さに対する割合）
+        static constexpr float kBandBottom = 0.6f;        ///< 帯の下端（画面の高さに対する割合）
+        static constexpr Chaso::Vector4 kClearBandColor = {0.1f, 0.8f, 0.2f, 0.6f}; ///< クリアの帯（緑）
+        static constexpr Chaso::Vector4 kDeadBandColor = {0.8f, 0.1f, 0.1f, 0.7f};  ///< GAME OVER の帯（赤）
+        static constexpr Chaso::Vector3 kDamageFlashRgb = {1.0f, 0.0f, 0.0f};       ///< 被弾フラッシュの色
+        static constexpr float kDamageFlashAlpha = 0.5f;  ///< 被弾フラッシュの最大不透明度
+        // 直前回避の輪
+        static constexpr float kJustRingStart = 30.0f;    ///< 輪の最初の半径
+        static constexpr float kJustRingGrow = 0.6f;      ///< 広がる量（画面の短辺に対する割合）
+        static constexpr float kJustRingAlpha = 0.9f;     ///< 輪の最初の不透明度
+        static constexpr Chaso::Vector3 kJustRingRgb = {1.0f, 0.85f, 0.35f};  ///< 外側の輪の色（金）
+        static constexpr float kJustInnerRatio = 0.8f;    ///< 内側の輪の半径（外側に対する割合）
+        static constexpr Chaso::Vector3 kJustInnerRgb = {0.75f, 0.55f, 1.0f}; ///< 内側の輪の色（紫）
+        static constexpr float kJustInnerAlpha = 0.7f;    ///< 内側の輪の不透明度（外側に対する倍率）
+    };
+
+    /// @brief OnOverlayRender で描く HUD の文字の配置と色（座標は特記なければ 1280x720 基準）
+    struct HudText {
+        static constexpr float kScoreX = 24.0f;           ///< スコア・反撃表示の左端
+        static constexpr float kScoreY = 18.0f;           ///< スコアの上端
+        static constexpr float kCounterY = 56.0f;         ///< 反撃中の倍率表示の上端（スコアの下）
+        static constexpr Chaso::Vector4 kBaseColor = {1.0f, 1.0f, 1.0f, 1.0f};      ///< スコア・クリアの 2 行目（白）
+        static constexpr Chaso::Vector4 kGameOverColor = {1.0f, 0.25f, 0.25f, 1.0f}; ///< GAME OVER（赤）
+        static constexpr Chaso::Vector4 kClearTitleColor = {1.0f, 0.97f, 0.85f, 1.0f}; ///< STAGE CLEAR（クリーム）
+        static constexpr float kClearLineGap = 6.0f;      ///< クリア表示の 1 行目と 2 行目の隙間
+        static constexpr float kPopupOffsetY = 90.0f;     ///< 行動の文字を出す高さ（画面中央から上へ）
+        static constexpr float kPopupRise = 20.0f;        ///< 行動の文字が消えるまでに浮かぶ量
+        static constexpr float kLockCountOffsetY = 70.0f; ///< ロック数を出す高さ（画面中央から下へ）
+        // 大墨のボタン表示（墨ゲージに合わせて画面のピクセルで描く）
+        static constexpr float kBombLabelGap = 6.0f;      ///< 墨ゲージとの隙間（画面のピクセル）
+        static constexpr float kBombLabelShadow = 1.5f;   ///< 影をずらす量（画面のピクセル）
+        static constexpr Chaso::Vector4 kBombLabelColor = {1.0f, 0.85f, 0.4f, 1.0f}; ///< 文字の色（金）
+    };
+
     /// @brief レティクルのスクリーン座標。常に画面中央（毎フレーム解像度から求める）
-    RC::Vector2 cursorPosition = { 640.0f, 360.0f };
+    Chaso::Vector2 cursorPosition = { 640.0f, 360.0f };
 
     // 感度調整用パラメータ（プレイヤーが触る倍率・反転は GameSettings 側。ここは基準値）
     float lookSensitivity = 0.0025f;    ///< マウス 1 カウントあたりの回転量（rad）。GameSettings の倍率を掛けて使う
@@ -315,7 +591,7 @@ private:
     float demoAimSharpness = 7.0f; ///< 見せ用デモで照準を目標へ寄せる速さ（1/秒。大きいほど速く合う）
 
     // 描画設定（仮）
-    RC::Vector4 reticleColor = { 1.0f, 0.0f, 0.0f, 1.0f };
+    Chaso::Vector4 reticleColor = { 1.0f, 0.0f, 0.0f, 1.0f };
     float reticleSize = 10.0f;
 
     // 射撃パラメータ（秒・速さ）
@@ -378,6 +654,11 @@ private:
     static constexpr float kBarrierFormTime = 0.15f;       ///< バリアの網目が中央から画面の外まで広がる時間（ゲーム時間の秒）
     static constexpr float kBarrierReleaseDuration = 0.25f; ///< バリアが解けて消えるまで（実時間の秒）
     static constexpr float kJustFxDuration = 0.8f;  ///< 直前回避の輪・文字が消えるまで（実時間の秒）
+    static constexpr float kBarrierFrontFull = 2.0f;      ///< 網目の前線が画面全体に広がりきった値（InkBarrier に渡す）
+    static constexpr float kBarrierFrontReach = 1.35f;    ///< 広がる途中の前線の最大値（広がりきったら kBarrierFrontFull にする）
+    static constexpr float kBarrierStartStrength = 0.6f;  ///< 張り始めのバリアの濃さ
+    static constexpr float kBarrierGrowStrength = 0.4f;   ///< 網目が広がりきるまでに足す濃さ
+    static constexpr float kBombBarrierSpreadSpeed = 3.0f; ///< 大墨の膜が広がる速さ（演出の長さの 1/3 で広がりきる）
     int justCount_ = 0;                ///< このステージで直前回避を決めた回数（Inspector 表示用）
 
     // --- 墨ゲージ（大墨の溜め） ---
@@ -435,9 +716,9 @@ private:
     bool bombShellFromAir_ = true;     ///< 水上から吐いたか（水上なら水面に落ちた所で弾ける）
     float bombShellAge_ = 0.0f;        ///< 吐いてからの秒数
     float bombShellTrailTimer_ = 0.0f; ///< 墨の尾を出す間隔のタイマー
-    RC::Vector3 bombShellPos_ = { 0.0f, 0.0f, 0.0f }; ///< 大玉の位置
-    RC::Vector3 bombShellVel_ = { 0.0f, 0.0f, 0.0f }; ///< 大玉の速度
-    std::weak_ptr<Entity> bombShell_;  ///< 大玉のエンティティ（初回に作り、以降は表示を切り替えて使い回す）
+    Chaso::Vector3 bombShellPos_ = { 0.0f, 0.0f, 0.0f }; ///< 大玉の位置
+    Chaso::Vector3 bombShellVel_ = { 0.0f, 0.0f, 0.0f }; ///< 大玉の速度
+    std::weak_ptr<Chaso::Entity> bombShell_;  ///< 大玉のエンティティ（初回に作り、以降は表示を切り替えて使い回す）
     static constexpr float kBombFxDuration = 0.8f; ///< 大墨の演出の長さ（実時間の秒）
 
     // --- 潜航（回避） ---
@@ -453,10 +734,11 @@ private:
     float diveAmplitude_ = 0.0f;       ///< 今回どれだけ下げるか（m。潜り始めの高さから決める）
     float diveCooldownTimer_ = 0.0f;   ///< 次に潜れるまでの残り
     bool diveDodged_ = false;          ///< 今回の潜航で潜航回避をもう決めたか
+    static constexpr float kMinDivePhaseTime = 0.01f; ///< 潜る / 浮かぶ時間の下限（0 で割らないため。秒）
 
     // --- 行動の文字（見切り・弾き返し・N 連ロック・大墨・潜航回避） ---
     std::string popupText_;            ///< 照準の上に出す文字
-    RC::Vector4 popupColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    Chaso::Vector4 popupColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     float popupTimer_ = 0.0f;          ///< 文字の残り時間（実時間）
     static constexpr float kPopupDuration = 0.9f;
 
@@ -496,7 +778,7 @@ private:
     /// @details 墨玉（InkBlobScript）が自分に `pending_ink` タグを積むので、それを拾って貼る。
     InkScreenFx ink;
     float waterHeight = 0.0f; ///< 水面の高さ（OnCreate でシーンの WaterComponent から拾う）
-    RC::Vector3 sunDir_ = {-0.5f, -0.8f, 0.5f}; ///< 光の向き（OnCreate でシーンの DirectionalLight から拾う）
+    Chaso::Vector3 sunDir_ = {-0.5f, -0.8f, 0.5f}; ///< 光の向き（OnCreate でシーンの DirectionalLight から拾う）
     bool hasSunDir_ = false;
 
     // HUD テキスト（スコア / GAME OVER）。PauseMenu と同じフォント・同じ 1280x720 基準レイアウトで、
@@ -531,7 +813,7 @@ private:
     /// @brief レール（シーン）が与えるカメラの基準の向き。視点オフセットはこれに足す
     /// @details 開始演出（DeepRiseIntroScript）が rotation を書き換えるので、演出が終わって
     ///          最初に操作を受け付けるフレームで拾う（演出は終了時に元の向きへ戻す）。
-    RC::Vector3 baseRotation_ = { 0.0f, 0.0f, 0.0f };
+    Chaso::Vector3 baseRotation_ = { 0.0f, 0.0f, 0.0f };
     bool lookInitialized_ = false; ///< baseRotation_ を拾ったか
     float lookYaw_ = 0.0f;         ///< 基準からの左右オフセット（rad）
     float lookPitch_ = 0.0f;       ///< 基準からの上下オフセット（rad。正で下向き）
@@ -551,7 +833,7 @@ private:
     ///          （インスペクタをドラッグして視点が回るのを防ぐ）。
     /// @param input 入力管理（nullptr なら false）
     /// @return ゲーム操作として扱ってよければ true
-    static bool IsMouseForGame(Input* input) {
+    static bool IsMouseForGame(Chaso::Input* input) {
         if (!input) return false;
         if (input->IsCursorLocked()) return true;
 #if RC_ENABLE_IMGUI
@@ -564,11 +846,11 @@ private:
     /// @brief カーソルロックの ON/OFF を今のゲーム状態から決めて Input へ反映する
     /// @param input 反映先の入力管理（nullptr なら何もしない）
     /// @param active 操作を受け付けている（再生中でポーズも一時停止もしていない）か
-    void UpdateCursorLock(Input* input, bool active) {
+    void UpdateCursorLock(Chaso::Input* input, bool active) {
         if (!input) return;
         bool want = lockCursor && active;
         // F1 のデバッグカメラ中は右ドラッグで飛び回りたいのでロックしない
-        if (SceneContext* ctx = GetSceneContext()) {
+        if (Chaso::SceneContext* ctx = GetSceneContext()) {
             if (ctx->camera && ctx->camera->IsUsingDebug()) want = false;
         }
         input->SetCursorLocked(want);
@@ -576,7 +858,7 @@ private:
 
     /// @brief 視点オフセットを基準の向きに足してカメラ（自エンティティ）の rotation に書く
     void ApplyLookToTransform() {
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (!tr || !lookInitialized_) return;
         tr->rotation = {
             baseRotation_.x + lookPitch_,
@@ -588,7 +870,7 @@ private:
     /// @brief 自機の弾をまとめる "PlayerBullets" フォルダエンティティを取得する（無ければ作成）
     /// @param scene 検索・作成先のシーン
     /// @return フォルダエンティティの GUID（一度見つけたらキャッシュを返す）
-    uint64_t GetBulletsFolder(Scene* scene) {
+    uint64_t GetBulletsFolder(Chaso::Scene* scene) {
         if (bulletsFolderGuid_ != 0) return bulletsFolderGuid_;
         for (auto& e : scene->GetEntities()) {
             if (e->GetName() == "PlayerBullets" && e->IsFolder()) {
@@ -631,7 +913,7 @@ private:
     /// @brief 自機の位置が水面より下か（水上 / 水中の状態が遷移の判定に使う）
     /// @return 水面より下なら true（Transform が無ければ false）
     bool IsBelowWaterSurface() {
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         return tr && tr->position.y < waterHeight;
     }
 
@@ -639,7 +921,7 @@ private:
     /// @param postProcess 演出を積むポストプロセス
     /// @param speed 流れる速さ（正: 下向き＝重力 / 負: 上向き＝気泡）
     /// @param mode 水滴の出方（Dive: 水面ラインが抜けて気泡が昇る / Surface: 水膜が引いて水滴が流れ出る）
-    void StartScreenDroplets(PostProcess* postProcess, float speed, ScreenDropletSim::Mode mode) {
+    void StartScreenDroplets(Chaso::PostProcess* postProcess, float speed, Chaso::ScreenDropletSim::Mode mode) {
         dropletTimer = dropletDuration;
         dropletSpeed = speed;
         postProcess->SetScreenDropletsIntensity(dropletMaxIntensity);
@@ -651,11 +933,11 @@ private:
 
     /// @brief 水上 → 水中へ入った瞬間の演出（UnderwaterState の OnEnter から呼ぶ）
     void PlayDiveFx() {
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->SetTag("is_underwater", 1);
         }
-        Log::Print("[Event] Transition to Underwater (Dive)");
-        if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+        Chaso::Log::Print("[Event] Transition to Underwater (Dive)");
+        if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
             // 追加順 = 適用順。Underwater が最後に来るようにする。
             // Underwater は UV を歪めるため、それより後に Caustics や
             // LightShaft を乗せるとジオメトリと模様の位置がズレる。
@@ -667,13 +949,13 @@ private:
             UnderwaterLook::AddStack(postProcess);
 
             // 水中突入（ダイブ）時の勢い・スピード感の演出として RadialBlur を積む
-            postProcess->AddEffect(PostEffectType::RadialBlur);
+            postProcess->AddEffect(Chaso::PostEffectType::RadialBlur);
             radialBlurTimer = radialBlurDuration;
             postProcess->SetRadialBlurWidth(radialBlurMaxWidth);
 
             // 遷移時（Dive/水上→水中）：水面のラインが下から上へ抜け、レンズに残った気泡が浮力と走行風で外へ抜けていく
             // 負のスピード値で上方向（気泡）
-            StartScreenDroplets(postProcess, -1.3f, ScreenDropletSim::Mode::Dive);
+            StartScreenDroplets(postProcess, kDropletDiveSpeed, Chaso::ScreenDropletSim::Mode::Dive);
 
             // 着水の衝撃：一瞬だけ暗く沈む
             waterFlash_.Trigger(postProcess, diveFlashEv, diveFlashDuration);
@@ -682,19 +964,19 @@ private:
 
     /// @brief 水中 → 水上へ出た瞬間の演出（SurfaceState の OnEnter から呼ぶ）
     void PlayEmergeFx() {
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->SetTag("is_underwater", 0);
         }
-        Log::Print("[Event] Transition to Surface (Emerge)");
-        if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+        Chaso::Log::Print("[Event] Transition to Surface (Emerge)");
+        if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
             // 出水（浮上）時も一時的にスピードブラーを発生させ離脱の爽快な衝撃を演出
-            postProcess->AddEffect(PostEffectType::RadialBlur);
-            radialBlurTimer = radialBlurDuration * 0.7f;
-            postProcess->SetRadialBlurWidth(radialBlurMaxWidth * 0.7f);
+            postProcess->AddEffect(Chaso::PostEffectType::RadialBlur);
+            radialBlurTimer = radialBlurDuration * BlurStrength::kEmerge;
+            postProcess->SetRadialBlurWidth(radialBlurMaxWidth * BlurStrength::kEmerge);
 
             // 出水時（Emerge/水中→水上）：レンズを覆った水膜が中央から割れて引き、残った水滴が重力と走行風で外へ流れ出る
             // 正のスピード値で下方向（重力）
-            StartScreenDroplets(postProcess, 1.3f, ScreenDropletSim::Mode::Surface);
+            StartScreenDroplets(postProcess, kDropletEmergeSpeed, Chaso::ScreenDropletSim::Mode::Surface);
 
             // 水面を抜けた解放感：一瞬だけ白く飛ぶ
             waterFlash_.Trigger(postProcess, emergeFlashEv, emergeFlashDuration);
@@ -703,7 +985,7 @@ private:
 
     /// @brief 死亡したことをシーン側へ "game_over" タグで通知する（DeadState の OnEnter から呼ぶ）
     void NotifyGameOver() {
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->SetTag("game_over", 1);
         }
     }
@@ -721,9 +1003,9 @@ private:
 
         // 水上にいるときは足もとの水面に墨を広げ、吐いた勢いで波紋も立てる（一人称でも下を見れば分かる）
         if (!IsUnderwater()) {
-            if (auto* tr = GetComponent<TransformComponent>()) {
-                RC::AddInkSourceAtWorld(tr->position.x, tr->position.z, 0.05f, 1.6f);
-                RC::AddWaveSourceAtWorld(tr->position.x, tr->position.z, 0.03f, -0.3f);
+            if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
+                Chaso::AddInkSourceAtWorld(tr->position.x, tr->position.z, CloakWaterFx::kInkRadius, CloakWaterFx::kInkAmount);
+                Chaso::AddWaveSourceAtWorld(tr->position.x, tr->position.z, CloakWaterFx::kWaveRadius, CloakWaterFx::kWaveStrength);
             }
         }
     }
@@ -732,39 +1014,39 @@ private:
     /// @param pp 反映先の PostProcess（nullptr なら何もしない）
     /// @details 張る瞬間は網目が中央から画面の外へ広がり（kBarrierFormTime）、
     ///          隠れ終わったら kBarrierReleaseDuration かけて薄れて消える。直前回避の間は網目が金色になる。
-    void UpdateInkBarrierFx(PostProcess* pp) {
+    void UpdateInkBarrierFx(Chaso::PostProcess* pp) {
         if (!pp) return;
         float strength = 0.0f;
-        float front = 2.0f; // 2 = 画面全体に広がりきっている
+        float front = kBarrierFrontFull; // 2 = 画面全体に広がりきっている
         if (cloakTimer_ > 0.0f) {
-            const float f = RC::Clamp(cloakElapsed_ / kBarrierFormTime, 0.0f, 1.0f);
+            const float f = Chaso::Clamp(cloakElapsed_ / kBarrierFormTime, 0.0f, 1.0f);
             const float ease = 1.0f - (1.0f - f) * (1.0f - f);
-            strength = 0.6f + 0.4f * ease;
-            front = (f < 1.0f) ? 1.35f * ease : 2.0f;
+            strength = kBarrierStartStrength + kBarrierGrowStrength * ease;
+            front = (f < 1.0f) ? kBarrierFrontReach * ease : kBarrierFrontFull;
         } else if (barrierReleaseTimer_ > 0.0f) {
-            const float p = 1.0f - RC::Clamp(barrierReleaseTimer_ / kBarrierReleaseDuration, 0.0f, 1.0f);
+            const float p = 1.0f - Chaso::Clamp(barrierReleaseTimer_ / kBarrierReleaseDuration, 0.0f, 1.0f);
             strength = (1.0f - p) * (1.0f - p);
         }
         // 大墨：墨の膜が中央から一気に画面の外まで広がり、薄れて消える（墨隠れより濃ければこちらを出す）
         if (bombFxTimer_ > 0.0f) {
-            const float p = 1.0f - RC::Clamp(bombFxTimer_ / kBombFxDuration, 0.0f, 1.0f);
-            const float f = RC::Clamp(p * 3.0f, 0.0f, 1.0f); // 最初の 1/3 で広がりきる
+            const float p = 1.0f - Chaso::Clamp(bombFxTimer_ / kBombFxDuration, 0.0f, 1.0f);
+            const float f = Chaso::Clamp(p * kBombBarrierSpreadSpeed, 0.0f, 1.0f); // 最初の 1/3 で広がりきる
             const float bombStrength = 1.0f - p;
             if (bombStrength > strength) {
                 strength = bombStrength;
-                front = (f < 1.0f) ? 1.35f * (1.0f - (1.0f - f) * (1.0f - f)) : 2.0f;
+                front = (f < 1.0f) ? kBarrierFrontReach * (1.0f - (1.0f - f) * (1.0f - f)) : kBarrierFrontFull;
             }
         }
         const float just = (justFxTimer_ > 0.0f)
-            ? RC::Clamp(justFxTimer_ / kJustFxDuration * 2.0f, 0.0f, 1.0f) : 0.0f;
+            ? Chaso::Clamp(justFxTimer_ / kJustFxDuration * 2.0f, 0.0f, 1.0f) : 0.0f;
 
         if (strength > 0.0f) {
-            if (!pp->HasEffect(PostEffectType::InkBarrier)) pp->AddEffect(PostEffectType::InkBarrier);
+            if (!pp->HasEffect(Chaso::PostEffectType::InkBarrier)) pp->AddEffect(Chaso::PostEffectType::InkBarrier);
             pp->SetInkBarrier(strength * barrierStrength, front, just);
             barrierActive_ = true;
         } else if (barrierActive_) {
-            pp->SetInkBarrier(0.0f, 2.0f, 0.0f);
-            pp->RemoveEffect(PostEffectType::InkBarrier);
+            pp->SetInkBarrier(0.0f, kBarrierFrontFull, 0.0f);
+            pp->RemoveEffect(Chaso::PostEffectType::InkBarrier);
             barrierActive_ = false;
         }
     }
@@ -782,25 +1064,25 @@ private:
         // 決めたらすぐ次を出せるようにする（攻めの回避を続けられる）
         cloakCooldownTimer_ = 0.0f;
         AddInkGauge(gaugeOnJust);
-        ShowPopup("墨隠れ　見切り！", { 1.0f, 0.88f, 0.4f, 1.0f });
+        ShowPopup("墨隠れ　見切り！", PopupColor::kJust);
         Chaso::Time::Get().SlowMotion(justSlowScale, justSlowSeconds, justSlowRecover);
         // 着水と同じスピードブラーを短く掛けて「すり抜けた」感じを出す
-        KickRadialBlur(1.0f);
-        Log::Print("[RailShooterController] just ink cloak");
+        KickRadialBlur(BlurStrength::kJust);
+        Chaso::Log::Print("[RailShooterController] just ink cloak");
     }
 
     /// @brief 行動の回数を自分のタグに 1 足す（チュートリアル（TutorialScript）が見て、できたかを判定する）
     /// @param key タグ名（stat_shots / stat_weapon_switch / stat_cloak / stat_just / stat_dive /
     ///            stat_lock_volley / stat_deflect / stat_bomb）
     void BumpStat(const char* key) {
-        if (Entity* self = GetEntity()) self->SetTag(key, self->GetTagInt(key, 0) + 1);
+        if (Chaso::Entity* self = GetEntity()) self->SetTag(key, self->GetTagInt(key, 0) + 1);
     }
 
     /// @brief スピードブラーを短く掛ける（直前回避・大墨・八腕ロックオンで共通）
     /// @param strength 幅の倍率（1 で着水と同じ）
     void KickRadialBlur(float strength) {
-        if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
-            postProcess->AddEffect(PostEffectType::RadialBlur);
+        if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
+            postProcess->AddEffect(Chaso::PostEffectType::RadialBlur);
             radialBlurTimer = radialBlurDuration;
             postProcess->SetRadialBlurWidth(radialBlurMaxWidth * strength);
         }
@@ -809,7 +1091,7 @@ private:
     /// @brief 照準の上に行動の文字を出す
     /// @param text  文字
     /// @param color 色
-    void ShowPopup(const std::string& text, const RC::Vector4& color) {
+    void ShowPopup(const std::string& text, const Chaso::Vector4& color) {
         popupText_ = text;
         popupColor_ = color;
         popupTimer_ = kPopupDuration;
@@ -827,7 +1109,7 @@ private:
         const bool wasFull = (inkGauge_ >= kInkGaugeMax);
         inkGauge_ = (std::min)(kInkGaugeMax, inkGauge_ + amount);
         if (!wasFull && inkGauge_ >= kInkGaugeMax) {
-            Log::Print("[RailShooterController] ink gauge full (bomb ready)");
+            Chaso::Log::Print("[RailShooterController] ink gauge full (bomb ready)");
         }
     }
 
@@ -836,8 +1118,8 @@ private:
     /// @param right [out] 右
     /// @param up    [out] 上
     /// @param fwd   [out] 前
-    static void CameraBasis(RC::Vector3& pos, RC::Vector3& right, RC::Vector3& up, RC::Vector3& fwd) {
-        const RC::Matrix4x4 viewInv = Inverse(RC::GetRenderContext().View());
+    static void CameraBasis(Chaso::Vector3& pos, Chaso::Vector3& right, Chaso::Vector3& up, Chaso::Vector3& fwd) {
+        const Chaso::Matrix4x4 viewInv = Inverse(Chaso::GetRenderContext().View());
         pos = { viewInv.m[3][0], viewInv.m[3][1], viewInv.m[3][2] };
         right = { viewInv.m[0][0], viewInv.m[0][1], viewInv.m[0][2] };
         up = { viewInv.m[1][0], viewInv.m[1][1], viewInv.m[1][2] };
@@ -848,11 +1130,11 @@ private:
     /// @param e 敵
     /// @param out [out] 狙う点
     /// @return Transform があれば true
-    static bool EnemyAimPoint(Entity& e, RC::Vector3& out) {
-        auto* tr = e.GetComponent<TransformComponent>();
+    static bool EnemyAimPoint(Chaso::Entity& e, Chaso::Vector3& out) {
+        auto* tr = e.GetComponent<Chaso::TransformComponent>();
         if (!tr) return false;
         out = tr->position;
-        if (auto* col = e.GetComponent<ColliderComponent>()) {
+        if (auto* col = e.GetComponent<Chaso::ColliderComponent>()) {
             out = { out.x + col->center.x * tr->scale.x, out.y + col->center.y * tr->scale.y,
                     out.z + col->center.z * tr->scale.z };
         }
@@ -862,7 +1144,7 @@ private:
     /// @brief 生きている敵か（is_enemy が付いていて、破棄待ちでない）
     /// @param e 調べるエンティティ（nullptr 可）
     /// @return 生きている敵なら true
-    static bool IsLiveEnemy(const Entity* e) {
+    static bool IsLiveEnemy(const Chaso::Entity* e) {
         return e && e->IsActive() && !e->IsPendingDestroy() && e->GetTagInt("is_enemy", 0) == 1;
     }
 
@@ -875,7 +1157,7 @@ private:
     /// @param screenW 画面の幅（ピクセル）
     /// @param screenH 画面の高さ（ピクセル）
     void UpdateLockOn(bool pressed, float screenW, float screenH) {
-        Scene* scene = GetScene();
+        Chaso::Scene* scene = GetScene();
         if (!scene) return;
         const float realDt = Chaso::Time::Get().UnscaledDeltaTime();
 
@@ -890,11 +1172,11 @@ private:
             lockHeld_ = true;
             if (static_cast<int>(locks_.size()) >= kMaxLocks) return;
 
-            auto& ctx = RC::GetRenderContext();
-            const RC::Matrix4x4 viewProj = Multiply(ctx.View(), ctx.Proj());
+            auto& ctx = Chaso::GetRenderContext();
+            const Chaso::Matrix4x4 viewProj = Multiply(ctx.View(), ctx.Proj());
             const float s = (std::min)(screenW / kDesignW, screenH / kDesignH);
             const float r = lockRadiusPx * s;
-            RC::Vector3 camPos{}, right{}, up{}, fwd{};
+            Chaso::Vector3 camPos{}, right{}, up{}, fwd{};
             CameraBasis(camPos, right, up, fwd);
 
             for (auto& e : scene->GetEntities()) {
@@ -907,12 +1189,12 @@ private:
                 }
                 if (already) continue;
 
-                RC::Vector3 p{};
+                Chaso::Vector3 p{};
                 if (!EnemyAimPoint(*e, p)) continue;
                 // カメラの後ろは除く（クリップ空間の w が小さい）
                 const float w = p.x * viewProj.m[0][3] + p.y * viewProj.m[1][3] + p.z * viewProj.m[2][3] + viewProj.m[3][3];
-                if (w < 0.1f) continue;
-                const RC::Vector3 sp = RC::CameraMath::WorldToScreenPoint(p, { screenW, screenH }, ctx.View(), ctx.Proj());
+                if (w < kMinClipW) continue;
+                const Chaso::Vector3 sp = Chaso::CameraMath::WorldToScreenPoint(p, { screenW, screenH }, ctx.View(), ctx.Proj());
                 const float dx = sp.x - cursorPosition.x;
                 const float dy = sp.y - cursorPosition.y;
                 if (dx * dx + dy * dy > r * r) continue;
@@ -934,33 +1216,35 @@ private:
     void FireLockVolley() {
         const int n = static_cast<int>(locks_.size());
         if (n <= 0) return;
-        RC::Vector3 camPos{}, right{}, up{}, fwd{};
+        Chaso::Vector3 camPos{}, right{}, up{}, fwd{};
         CameraBasis(camPos, right, up, fwd);
         const int damageBonus = lockShotDamageBonus + ((counterTimer_ > 0.0f) ? counterDamageBonus : 0);
         for (int i = 0; i < n; ++i) {
             // 腕の向き：照準を中心に等間隔の放射状（1 本目は真上）
-            const float a = 1.5707963f + 6.2831853f * static_cast<float>(i) / static_cast<float>(n);
+            const float a = kHalfPi + kTwoPi * static_cast<float>(i) / static_cast<float>(n);
             const float ca = std::cos(a) * lockShotSpread;
             const float sa = std::sin(a) * lockShotSpread;
-            const RC::Vector3 dir = { fwd.x + right.x * ca + up.x * sa,
+            const Chaso::Vector3 dir = { fwd.x + right.x * ca + up.x * sa,
                                       fwd.y + right.y * ca + up.y * sa,
                                       fwd.z + right.z * ca + up.z * sa };
-            const RC::Vector3 origin = { camPos.x + fwd.x * 0.6f, camPos.y + fwd.y * 0.6f - 0.15f, camPos.z + fwd.z * 0.6f };
-            SpawnPlayerBullet(origin, dir, lockShotSpeed, 0.32f, 0, damageBonus, locks_[static_cast<size_t>(i)].guid,
-                              4.0f, kHomingBulletColor);
+            const Chaso::Vector3 origin = { camPos.x + fwd.x * p_.lockMuzzleForward,
+                                            camPos.y + fwd.y * p_.lockMuzzleForward - p_.lockMuzzleDown,
+                                            camPos.z + fwd.z * p_.lockMuzzleForward };
+            SpawnPlayerBullet(origin, dir, lockShotSpeed, p_.lockShotScale, kBulletTypeNormal, damageBonus,
+                              locks_[static_cast<size_t>(i)].guid, p_.homingLifetime, kHomingBulletColor);
         }
 
         // 同時に多くマークするほど大きなボーナス
-        if (n >= 2) {
+        if (n >= kMinLocksForBonus) {
             const int bonus = lockBonusPerPair * n * (n - 1);
             AddActionScore(bonus);
             char buf[48];
             std::snprintf(buf, sizeof(buf), "%d 連ロック　+%d", n, bonus);
-            ShowPopup(buf, { 0.85f, 0.55f, 1.0f, 1.0f });
+            ShowPopup(buf, PopupColor::kLock);
         }
-        currentRecoil = recoilMax * 1.5f;
-        currentCameraShake = (std::max)(currentCameraShake, shakeMax * 1.2f);
-        if (n >= kMaxLocks) KickRadialBlur(0.6f); // 8 本の腕を全部使い切ったときだけ一押し
+        currentRecoil = recoilMax * p_.lockRecoilScale;
+        currentCameraShake = (std::max)(currentCameraShake, shakeMax * p_.lockShakeScale);
+        if (n >= kMaxLocks) KickRadialBlur(BlurStrength::kLockFull); // 8 本の腕を全部使い切ったときだけ一押し
         BumpStat("stat_lock_volley");
     }
 
@@ -972,13 +1256,13 @@ private:
     void ProcessDeflects() {
         PlayerActions::TakeDeflects(deflectBuf_);
         if (deflectBuf_.empty() || IsDead()) return;
-        Scene* scene = GetScene();
+        Chaso::Scene* scene = GetScene();
         if (!scene) return;
 
         bool any = false;
         for (const auto& d : deflectBuf_) {
             // 返し先：撃った敵がまだ生きていればそれ、いなければ撃ち落とした位置にいちばん近い敵
-            std::shared_ptr<Entity> target;
+            std::shared_ptr<Chaso::Entity> target;
             if (d.owner != 0) {
                 target = scene->FindEntityByGuid(d.owner);
                 if (!IsLiveEnemy(target.get())) target.reset();
@@ -987,7 +1271,7 @@ private:
                 float best = deflectSearchRadius * deflectSearchRadius;
                 for (auto& e : scene->GetEntities()) {
                     if (!IsLiveEnemy(e.get())) continue;
-                    RC::Vector3 p{};
+                    Chaso::Vector3 p{};
                     if (!EnemyAimPoint(*e, p)) continue;
                     const float dx = p.x - d.position.x, dy = p.y - d.position.y, dz = p.z - d.position.z;
                     const float d2 = dx * dx + dy * dy + dz * dz;
@@ -996,12 +1280,12 @@ private:
             }
             if (!target) continue;
 
-            RC::Vector3 aim{};
+            Chaso::Vector3 aim{};
             if (!EnemyAimPoint(*target, aim)) continue;
-            const RC::Vector3 dir = { aim.x - d.position.x, aim.y - d.position.y, aim.z - d.position.z };
-            SpawnPlayerBullet(d.position, dir, deflectShotSpeed, 0.42f, 0,
+            const Chaso::Vector3 dir = { aim.x - d.position.x, aim.y - d.position.y, aim.z - d.position.z };
+            SpawnPlayerBullet(d.position, dir, deflectShotSpeed, p_.deflectShotScale, kBulletTypeNormal,
                               deflectDamageBonus + ((counterTimer_ > 0.0f) ? counterDamageBonus : 0),
-                              target->Guid(), 4.0f, kHomingBulletColor);
+                              target->Guid(), p_.homingLifetime, kHomingBulletColor);
             ++deflectCount_;
             BumpStat("stat_deflect");
             AddActionScore(deflectScore);
@@ -1009,9 +1293,9 @@ private:
             any = true;
         }
         if (any) {
-            ShowPopup("弾き返し！", { 0.6f, 0.9f, 1.0f, 1.0f });
+            ShowPopup("弾き返し！", PopupColor::kDeflect);
             // 弾き返した瞬間をほんの一瞬止めて、手応えを出す
-            Chaso::Time::Get().HitStop(0.05f, kHitStopScale);
+            Chaso::Time::Get().HitStop(p_.deflectHitStop, kHitStopScale);
         }
     }
 
@@ -1023,19 +1307,19 @@ private:
     /// @details 大玉は山なりに飛び、敵・岩・水面に当たるか bombShellFuse 秒で弾ける（DetonateInkBomb）。
     ///          吐いた瞬間から弾けたあと bombInvincible 秒までは無敵。
     void FireInkBomb() {
-        Scene* scene = GetScene();
+        Chaso::Scene* scene = GetScene();
         if (!scene || bombShellFlying_) return;
         inkGauge_ = 0.0f;
         bombInvincibleTimer_ = bombShellFuse + bombInvincible;
         BumpStat("stat_bomb");
 
-        RC::Vector3 camPos{}, right{}, up{}, fwd{};
+        Chaso::Vector3 camPos{}, right{}, up{}, fwd{};
         CameraBasis(camPos, right, up, fwd);
 
         // 口元（照準の少し下）から、照準の向きへ山なりに吐く
-        bombShellPos_ = { camPos.x + fwd.x * 1.2f - up.x * 0.45f,
-                          camPos.y + fwd.y * 1.2f - up.y * 0.45f,
-                          camPos.z + fwd.z * 1.2f - up.z * 0.45f };
+        bombShellPos_ = { camPos.x + fwd.x * p_.bombMouthForward - up.x * p_.bombMouthDown,
+                          camPos.y + fwd.y * p_.bombMouthForward - up.y * p_.bombMouthDown,
+                          camPos.z + fwd.z * p_.bombMouthForward - up.z * p_.bombMouthDown };
         bombShellVel_ = { fwd.x * bombShellSpeed + up.x * bombShellLift,
                           fwd.y * bombShellSpeed + up.y * bombShellLift,
                           fwd.z * bombShellSpeed + up.z * bombShellLift };
@@ -1044,26 +1328,28 @@ private:
         bombShellFromAir_ = (bombShellPos_.y > waterHeight);
         bombShellFlying_ = true;
 
-        if (Entity* shell = EnsureBombShell(scene)) {
+        if (Chaso::Entity* shell = EnsureBombShell(scene)) {
             shell->SetActive(true);
-            PlaceBombShell(*shell, 0.25f);
+            PlaceBombShell(*shell, p_.bombShellStartScale);
         }
 
         // 吐いた反動：照準が大きく開き、カメラが揺れ、一瞬だけブラー
-        currentRecoil = recoilMax * 2.5f;
-        currentCameraShake = (std::max)(currentCameraShake, shakeMax * 1.8f);
-        KickRadialBlur(0.5f);
+        currentRecoil = recoilMax * p_.bombRecoilScale;
+        currentCameraShake = (std::max)(currentCameraShake, shakeMax * p_.bombFireShakeScale);
+        KickRadialBlur(BlurStrength::kBombFire);
 
         // 口元から墨のしぶきを前へ散らす（目の前を塞がないよう 3m 先から、小さく）
         if (bombShellFromAir_) {
-            for (int i = 0; i < 10; ++i) {
-                RC::EffectParticleSpawn drop;
-                drop.kind = RC::EffectParticleKind::InkDrop;
-                drop.position = { camPos.x + fwd.x * 3.0f, camPos.y + fwd.y * 3.0f - 0.3f, camPos.z + fwd.z * 3.0f };
-                drop.scale = 0.05f * ((i % 3 == 0) ? 1.6f : 1.0f);
+            for (int i = 0; i < BombFx::kSprayCount; ++i) {
+                Chaso::EffectParticleSpawn drop;
+                drop.kind = Chaso::EffectParticleKind::InkDrop;
+                drop.position = { camPos.x + fwd.x * BombFx::kSprayForward,
+                                  camPos.y + fwd.y * BombFx::kSprayForward - BombFx::kSprayDown,
+                                  camPos.z + fwd.z * BombFx::kSprayForward };
+                drop.scale = BombFx::kSprayScale * ((i % BombFx::kSprayBigEvery == 0) ? BombFx::kSprayBigScale : 1.0f);
                 drop.color = kInkBulletColor;
-                drop.impactFactor = 0.5f;
-                RC::SpawnEffectParticle(drop);
+                drop.impactFactor = BombFx::kSprayImpact;
+                Chaso::SpawnEffectParticle(drop);
             }
         }
     }
@@ -1071,19 +1357,19 @@ private:
     /// @brief 大玉のエンティティを用意する（無ければ作る）
     /// @param scene 作るシーン
     /// @return 大玉のエンティティ（作れなければ nullptr）
-    Entity* EnsureBombShell(Scene* scene) {
-        std::shared_ptr<Entity> e = bombShell_.lock();
+    Chaso::Entity* EnsureBombShell(Chaso::Scene* scene) {
+        std::shared_ptr<Chaso::Entity> e = bombShell_.lock();
         if (e && !e->IsPendingDestroy()) return e.get();
         e = scene->CreateEntity("InkBombShell");
         if (!e) return nullptr;
         e->SetParentGuid(GetBulletsFolder(scene));
-        auto& tr = e->AddComponent<TransformComponent>();
+        auto& tr = e->AddComponent<Chaso::TransformComponent>();
         tr.position = bombShellPos_;
-        tr.scale = { 0.25f, 0.25f, 0.25f };
-        auto& pm = e->AddComponent<PrimitiveMeshComponent>();
-        pm.type = PrimitiveType::Sphere;
-        pm.meshHandle = RC::GenerateSphere(1.0f);
-        pm.drawStyle = PrimitiveDrawStyle::Default;
+        tr.scale = { p_.bombShellStartScale, p_.bombShellStartScale, p_.bombShellStartScale };
+        auto& pm = e->AddComponent<Chaso::PrimitiveMeshComponent>();
+        pm.type = Chaso::PrimitiveType::Sphere;
+        pm.meshHandle = Chaso::GenerateSphere(1.0f);
+        pm.drawStyle = Chaso::PrimitiveDrawStyle::Default;
         pm.color = kHomingBulletColor; // 自機の追尾弾と同じ、紫を帯びた墨
         scene->InitDynamicEntityRuntime(*e);
         bombShell_ = e;
@@ -1093,17 +1379,17 @@ private:
     /// @brief 大玉の位置・大きさを Transform とメッシュへ書く
     /// @param shell 大玉のエンティティ
     /// @param scale 大きさ（ぷるぷる脈打たせる前の値）
-    void PlaceBombShell(Entity& shell, float scale) {
-        auto* tr = shell.GetComponent<TransformComponent>();
+    void PlaceBombShell(Chaso::Entity& shell, float scale) {
+        auto* tr = shell.GetComponent<Chaso::TransformComponent>();
         if (!tr) return;
         // 墨の塊らしく、飛びながら縦横に脈打たせる
-        const float wob = std::sin(bombShellAge_ * 26.0f) * 0.12f;
+        const float wob = std::sin(bombShellAge_ * BombFx::kWobbleFreq) * BombFx::kWobbleAmp;
         tr->position = bombShellPos_;
         tr->scale = { scale * (1.0f + wob), scale * (1.0f - wob), scale * (1.0f + wob) };
         // 出した瞬間に前の位置で一瞬描かれないよう、メッシュの位置もすぐ合わせる
-        if (auto* pm = shell.GetComponent<PrimitiveMeshComponent>()) {
+        if (auto* pm = shell.GetComponent<Chaso::PrimitiveMeshComponent>()) {
             if (pm->meshHandle >= 0) {
-                if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) pmTr->translation = tr->position;
+                if (auto* pmTr = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) pmTr->translation = tr->position;
             }
         }
     }
@@ -1112,10 +1398,10 @@ private:
     /// @param deltaTime ゲーム時間の経過秒数
     void UpdateBombShell(float deltaTime) {
         if (!bombShellFlying_) return;
-        Scene* scene = GetScene();
+        Chaso::Scene* scene = GetScene();
         if (!scene) return;
 
-        const RC::Vector3 prev = bombShellPos_;
+        const Chaso::Vector3 prev = bombShellPos_;
         bombShellAge_ += deltaTime;
         bombShellVel_.y += bombShellGravity * deltaTime;
         bombShellPos_ = { prev.x + bombShellVel_.x * deltaTime,
@@ -1123,34 +1409,34 @@ private:
                           prev.z + bombShellVel_.z * deltaTime };
 
         // 大きさ：吐いた直後は小さく、0.12 秒で大きくなる（画面の真ん中を塞がない）
-        const float grow = RC::Clamp(bombShellAge_ / 0.12f, 0.0f, 1.0f);
-        const float scale = 0.25f + (bombShellScale - 0.25f) * grow;
-        std::shared_ptr<Entity> shell = bombShell_.lock();
+        const float grow = Chaso::Clamp(bombShellAge_ / BombFx::kGrowTime, 0.0f, 1.0f);
+        const float scale = p_.bombShellStartScale + (bombShellScale - p_.bombShellStartScale) * grow;
+        std::shared_ptr<Chaso::Entity> shell = bombShell_.lock();
         if (shell) PlaceBombShell(*shell, scale);
 
         // 墨の尾：煙を引き、ときどき墨の粒をこぼす（粒は水面に落ちると墨の点を残す）
         bombShellTrailTimer_ += deltaTime;
-        if (bombShellTrailTimer_ >= 0.03f) {
+        if (bombShellTrailTimer_ >= BombFx::kTrailInterval) {
             bombShellTrailTimer_ = 0.0f;
-            RC::Vector3 camPos{}, right{}, up{}, fwd{};
+            Chaso::Vector3 camPos{}, right{}, up{}, fwd{};
             CameraBasis(camPos, right, up, fwd);
             const float cx = bombShellPos_.x - camPos.x, cy = bombShellPos_.y - camPos.y, cz = bombShellPos_.z - camPos.z;
-            if (cx * cx + cy * cy + cz * cz > 4.0f * 4.0f) {
-                RC::EffectParticleSpawn cloud;
-                cloud.kind = RC::EffectParticleKind::InkCloud;
+            if (cx * cx + cy * cy + cz * cz > BombFx::kTrailMinCamDist * BombFx::kTrailMinCamDist) {
+                Chaso::EffectParticleSpawn cloud;
+                cloud.kind = Chaso::EffectParticleKind::InkCloud;
                 cloud.position = prev;
-                cloud.scale = 0.35f * scale;
-                cloud.color = { 0.03f, 0.028f, 0.042f, 0.7f };
-                cloud.impactFactor = 0.8f;
-                RC::SpawnEffectParticle(cloud);
+                cloud.scale = BombFx::kTrailCloudScale * scale;
+                cloud.color = BombFx::kTrailCloudColor;
+                cloud.impactFactor = BombFx::kTrailCloudImpact;
+                Chaso::SpawnEffectParticle(cloud);
                 if (bombShellPos_.y > waterHeight) {
-                    RC::EffectParticleSpawn drop;
-                    drop.kind = RC::EffectParticleKind::InkDrop;
+                    Chaso::EffectParticleSpawn drop;
+                    drop.kind = Chaso::EffectParticleKind::InkDrop;
                     drop.position = prev;
-                    drop.scale = 0.06f;
+                    drop.scale = BombFx::kTrailDropScale;
                     drop.color = kInkBulletColor;
-                    drop.impactFactor = 0.25f;
-                    RC::SpawnEffectParticle(drop);
+                    drop.impactFactor = BombFx::kTrailDropImpact;
+                    Chaso::SpawnEffectParticle(drop);
                 }
             }
         }
@@ -1163,10 +1449,10 @@ private:
         }
         if (!detonate && RaycastTerrain(scene, prev, bombShellPos_)) detonate = true;
         if (!detonate) {
-            const float hitR = 2.5f + bombShellScale;
+            const float hitR = p_.bombShellHitRadius + bombShellScale;
             for (auto& e : scene->GetEntities()) {
                 if (!IsLiveEnemy(e.get())) continue;
-                RC::Vector3 p{};
+                Chaso::Vector3 p{};
                 if (!EnemyAimPoint(*e, p)) continue;
                 const float dx = p.x - bombShellPos_.x, dy = p.y - bombShellPos_.y, dz = p.z - bombShellPos_.z;
                 if (dx * dx + dy * dy + dz * dz <= hitR * hitR) { detonate = true; break; }
@@ -1183,36 +1469,41 @@ private:
     /// @param at 弾けた位置（ワールド座標）
     /// @details まわりの敵へダメージを積み、敵弾を消し（PlayerActions::BombSerial を進める）、
     ///          前方の水面一帯を墨で染めて大きな波紋を立てる。画面は墨のバリアが一気に広がる演出。
-    void DetonateInkBomb(const RC::Vector3& at) {
-        Scene* scene = GetScene();
+    void DetonateInkBomb(const Chaso::Vector3& at) {
+        Chaso::Scene* scene = GetScene();
         if (!scene) return;
         ++PlayerActions::BombSerial(); // 敵弾はこれを見て消える
         bombFxTimer_ = kBombFxDuration;
         bombInvincibleTimer_ = (std::max)(bombInvincibleTimer_, bombInvincible);
 
-        RC::Vector3 camPos{}, right{}, up{}, fwd{};
+        Chaso::Vector3 camPos{}, right{}, up{}, fwd{};
         CameraBasis(camPos, right, up, fwd);
 
         // 弾けた所に、大玉そのものの墨をはじけさせる（煙と粒）
-        for (int i = 0; i < 6; ++i) {
-            const float a = 6.2831853f * static_cast<float>(i) / 6.0f;
-            RC::EffectParticleSpawn cloud;
-            cloud.kind = RC::EffectParticleKind::InkCloud;
-            cloud.position = { at.x + std::cos(a) * 1.2f, at.y + 0.3f * static_cast<float>(i % 2), at.z + std::sin(a) * 1.2f };
-            cloud.scale = 1.4f;
-            cloud.color = { 0.03f, 0.028f, 0.042f, 0.85f };
-            cloud.impactFactor = 1.8f;
-            RC::SpawnEffectParticle(cloud);
+        for (int i = 0; i < BombFx::kBurstCloudCount; ++i) {
+            const float a = kTwoPi * static_cast<float>(i) / static_cast<float>(BombFx::kBurstCloudCount);
+            Chaso::EffectParticleSpawn cloud;
+            cloud.kind = Chaso::EffectParticleKind::InkCloud;
+            cloud.position = { at.x + std::cos(a) * BombFx::kBurstCloudRadius,
+                               at.y + BombFx::kBurstCloudLift * static_cast<float>(i % 2),
+                               at.z + std::sin(a) * BombFx::kBurstCloudRadius };
+            cloud.scale = BombFx::kBurstCloudScale;
+            cloud.color = BombFx::kBurstCloudColor;
+            cloud.impactFactor = BombFx::kBurstCloudImpact;
+            Chaso::SpawnEffectParticle(cloud);
         }
-        if (at.y >= waterHeight - 0.05f) {
-            for (int i = 0; i < 24; ++i) {
-                RC::EffectParticleSpawn drop;
-                drop.kind = RC::EffectParticleKind::InkDrop;
-                drop.position = { at.x, (std::max)(at.y, waterHeight + 0.05f), at.z };
-                drop.scale = 0.12f * ((i % 5 == 0) ? 1.8f : (1.0f + 0.25f * static_cast<float>(i % 3)));
+        if (at.y >= waterHeight - BombFx::kSurfaceMargin) {
+            for (int i = 0; i < BombFx::kBurstDropCount; ++i) {
+                Chaso::EffectParticleSpawn drop;
+                drop.kind = Chaso::EffectParticleKind::InkDrop;
+                drop.position = { at.x, (std::max)(at.y, waterHeight + BombFx::kSurfaceMargin), at.z };
+                drop.scale = BombFx::kBurstDropScale *
+                             ((i % BombFx::kBurstDropBigEvery == 0)
+                                  ? BombFx::kBurstDropBigScale
+                                  : (1.0f + BombFx::kBurstDropStep * static_cast<float>(i % BombFx::kBurstDropSteps)));
                 drop.color = kInkBulletColor;
-                drop.impactFactor = 1.4f;
-                RC::SpawnEffectParticle(drop);
+                drop.impactFactor = BombFx::kBurstDropImpact;
+                Chaso::SpawnEffectParticle(drop);
             }
         }
 
@@ -1220,7 +1511,7 @@ private:
         int hits = 0;
         for (auto& e : scene->GetEntities()) {
             if (!IsLiveEnemy(e.get())) continue;
-            RC::Vector3 p{};
+            Chaso::Vector3 p{};
             if (!EnemyAimPoint(*e, p)) continue;
             const float dx = p.x - camPos.x, dy = p.y - camPos.y, dz = p.z - camPos.z;
             if (dx * dx + dy * dy + dz * dz > bombRadius * bombRadius) continue;
@@ -1232,31 +1523,32 @@ private:
         // 前方の水面一帯を墨で染め、波紋を立て、墨の煙を上げる（カメラから 12m 以上離して画面を塞がない）
         float hx = fwd.x, hz = fwd.z;
         const float hl = std::sqrt(hx * hx + hz * hz);
-        if (hl > 1e-4f) { hx /= hl; hz /= hl; } else { hx = 0.0f; hz = 1.0f; }
+        if (hl > kDirEpsilon) { hx /= hl; hz /= hl; } else { hx = 0.0f; hz = 1.0f; }
         const float rx = hz, rz = -hx; // 水平の横
-        for (int i = 0; i < 12; ++i) {
-            const float f = 12.0f + 14.0f * static_cast<float>(i % 4);
-            const float side = (static_cast<float>(i / 4) - 1.0f) * 14.0f + ((i % 2) ? 3.0f : -3.0f);
+        for (int i = 0; i < BombFx::kSeaSpotCount; ++i) {
+            const float f = BombFx::kSeaSpotNear + BombFx::kSeaSpotRowStep * static_cast<float>(i % BombFx::kSeaSpotRows);
+            const float side = (static_cast<float>(i / BombFx::kSeaSpotRows) - 1.0f) * BombFx::kSeaSpotSideStep +
+                               ((i % 2) ? BombFx::kSeaSpotJitter : -BombFx::kSeaSpotJitter);
             const float x = camPos.x + hx * f + rx * side;
             const float z = camPos.z + hz * f + rz * side;
-            RC::AddInkSourceAtWorld(x, z, 0.07f, 2.0f);
-            RC::AddWaveSourceAtWorld(x, z, 0.05f, -0.8f);
-            RC::EffectParticleSpawn cloud;
-            cloud.kind = RC::EffectParticleKind::InkCloud;
-            cloud.position = { x, waterHeight + 1.2f, z };
-            cloud.scale = 1.6f;
-            cloud.color = { 0.03f, 0.028f, 0.042f, 0.75f };
-            cloud.impactFactor = 1.5f;
-            RC::SpawnEffectParticle(cloud);
+            Chaso::AddInkSourceAtWorld(x, z, BombFx::kSeaInkRadius, BombFx::kSeaInkAmount);
+            Chaso::AddWaveSourceAtWorld(x, z, BombFx::kSeaWaveRadius, BombFx::kSeaWaveStrength);
+            Chaso::EffectParticleSpawn cloud;
+            cloud.kind = Chaso::EffectParticleKind::InkCloud;
+            cloud.position = { x, waterHeight + BombFx::kSeaCloudLift, z };
+            cloud.scale = BombFx::kSeaCloudScale;
+            cloud.color = BombFx::kSeaCloudColor;
+            cloud.impactFactor = BombFx::kSeaCloudImpact;
+            Chaso::SpawnEffectParticle(cloud);
         }
 
         // 手応え：一瞬止めて、大きく揺らし、ブラーと暗転
-        Chaso::Time::Get().HitStop(0.12f, kHitStopScale);
-        currentCameraShake = shakeMax * 3.0f;
-        KickRadialBlur(1.4f);
-        waterFlash_.Trigger(RC::GetRenderContext().GetPostProcess(), -1.0f, 0.5f);
-        ShowPopup("大墨！", { 0.85f, 0.75f, 1.0f, 1.0f });
-        Log::Print("[RailShooterController] ink bomb hits=" + std::to_string(hits));
+        Chaso::Time::Get().HitStop(p_.bombHitStop, kHitStopScale);
+        currentCameraShake = shakeMax * p_.bombShakeScale;
+        KickRadialBlur(BlurStrength::kBombBurst);
+        waterFlash_.Trigger(Chaso::GetRenderContext().GetPostProcess(), BombFx::kFlashEv, BombFx::kFlashDuration);
+        ShowPopup("大墨！", PopupColor::kBomb);
+        Chaso::Log::Print("[RailShooterController] ink bomb hits=" + std::to_string(hits));
     }
 
     // ------------------------------------------------------------------------
@@ -1265,14 +1557,14 @@ private:
 
     /// @brief 潜り始める（水上にいるときだけ呼ぶ）
     void StartDive() {
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (!tr) return;
         diveTimer_ = 0.0f;
         diveCooldownTimer_ = diveCooldown;
         BumpStat("stat_dive");
         diveDodged_ = false;
         // 今の高さから、水面の diveDepth 下まで下げる量を決める
-        diveAmplitude_ = (std::max)(0.5f, tr->position.y - waterHeight + diveDepth);
+        diveAmplitude_ = (std::max)(p_.diveMinAmplitude, tr->position.y - waterHeight + diveDepth);
     }
 
     /// @brief 潜っている（無敵の）最中か
@@ -1288,20 +1580,20 @@ private:
             const float t = diveTimer_;
             const float total = diveDownTime + diveHoldTime + diveUpTime;
             auto smooth = [](float x) {
-                x = RC::Clamp(x, 0.0f, 1.0f);
+                x = Chaso::Clamp(x, 0.0f, 1.0f);
                 return x * x * (3.0f - 2.0f * x);
             };
             float k = 0.0f;
-            if (t < diveDownTime) k = smooth(t / (std::max)(diveDownTime, 0.01f));
+            if (t < diveDownTime) k = smooth(t / (std::max)(diveDownTime, kMinDivePhaseTime));
             else if (t < diveDownTime + diveHoldTime) k = 1.0f;
-            else k = 1.0f - smooth((t - diveDownTime - diveHoldTime) / (std::max)(diveUpTime, 0.01f));
+            else k = 1.0f - smooth((t - diveDownTime - diveHoldTime) / (std::max)(diveUpTime, kMinDivePhaseTime));
             offset = -diveAmplitude_ * k;
             if (t >= total) {
                 diveTimer_ = -1.0f;
                 offset = 0.0f;
             }
         }
-        if (Entity* self = GetEntity()) self->SetTag("dive_offset_mm", static_cast<int>(offset * 1000.0f));
+        if (Chaso::Entity* self = GetEntity()) self->SetTag("dive_offset_mm", TagCodec::ToMilli(offset));
     }
 
     /// @brief 潜っている最中に攻撃（弾・墨）を受けた：潜航回避にする（1 回の潜航で 1 回まで）
@@ -1310,14 +1602,14 @@ private:
         diveDodged_ = true;
         AddActionScore(diveDodgeScore);
         AddInkGauge(gaugeOnDiveDodge);
-        ShowPopup("潜航回避！", { 0.55f, 0.85f, 1.0f, 1.0f });
+        ShowPopup("潜航回避！", PopupColor::kDiveDodge);
     }
 
     /// @brief 今の画面サイズから HUD の配置（1280x720 基準のレターボックス）を求める
     /// @return HUD の配置
     HudLayout MakeHudLayout() const {
         float screenW = kDesignW, screenH = kDesignH;
-        auto& rc = RC::GetRenderContext();
+        auto& rc = Chaso::GetRenderContext();
         if (rc.Ctx() && rc.Ctx()->app) {
             screenW = static_cast<float>(rc.Ctx()->app->width);
             screenH = static_cast<float>(rc.Ctx()->app->height);
@@ -1337,15 +1629,15 @@ private:
     void DrawScoreText(const HudLayout& layout) const {
         char buf[32];
         std::snprintf(buf, sizeof(buf), "SCORE  %06d", score);
-        layout.DrawShadowedText(scoreFont_, buf, 24.0f, 18.0f, {1.0f, 1.0f, 1.0f, 1.0f}, TextAlign::Left);
+        layout.DrawShadowedText(scoreFont_, buf, HudText::kScoreX, HudText::kScoreY, HudText::kBaseColor, Chaso::TextAlign::Left);
     }
 
     /// @brief 死亡時の HUD 文字：画面中央に GAME OVER だけを出す（DeadState が呼ぶ）
     /// @param layout HUD の配置
     void DrawGameOverText(const HudLayout& layout) const {
-        const float lh = (gameOverFont_ >= 0) ? RC::GetFontLineHeight(gameOverFont_, layout.fs) / layout.s : kGameOverPx;
+        const float lh = (gameOverFont_ >= 0) ? Chaso::GetFontLineHeight(gameOverFont_, layout.fs) / layout.s : kGameOverPx;
         layout.DrawShadowedText(gameOverFont_, "GAME OVER", kDesignW * 0.5f, kDesignH * 0.5f - lh * 0.5f,
-                                {1.0f, 0.25f, 0.25f, 1.0f}, TextAlign::Center);
+                                HudText::kGameOverColor, Chaso::TextAlign::Center);
     }
 
     /// @brief クリア時の HUD 文字（ClearedState が呼ぶ）
@@ -1357,12 +1649,12 @@ private:
         const StageProgress &prog = StageProgress::Get();
         const int stage = prog.Current();
         const bool finalStage = prog.IsFinalStage();
-        const float titleH = (gameOverFont_ >= 0) ? RC::GetFontLineHeight(gameOverFont_, layout.fs) / layout.s : kGameOverPx;
-        const float subH = (scoreFont_ >= 0) ? RC::GetFontLineHeight(scoreFont_, layout.fs) / layout.s : kScorePx;
-        const float gap = 6.0f;
+        const float titleH = (gameOverFont_ >= 0) ? Chaso::GetFontLineHeight(gameOverFont_, layout.fs) / layout.s : kGameOverPx;
+        const float subH = (scoreFont_ >= 0) ? Chaso::GetFontLineHeight(scoreFont_, layout.fs) / layout.s : kScorePx;
+        const float gap = HudText::kClearLineGap;
         const float top = kDesignH * 0.5f - (titleH + gap + subH) * 0.5f;
         layout.DrawShadowedText(gameOverFont_, finalStage ? "ALL CLEAR" : "STAGE CLEAR", kDesignW * 0.5f, top,
-                                {1.0f, 0.97f, 0.85f, 1.0f}, TextAlign::Center);
+                                HudText::kClearTitleColor, Chaso::TextAlign::Center);
 
         std::string sub;
         if (stage >= 0) {
@@ -1374,15 +1666,15 @@ private:
         char scoreBuf[32];
         std::snprintf(scoreBuf, sizeof(scoreBuf), "　　SCORE %06d", score);
         sub += scoreBuf;
-        layout.DrawShadowedText(scoreFont_, sub, kDesignW * 0.5f, top + titleH + gap, {1.0f, 1.0f, 1.0f, 1.0f},
-                                TextAlign::Center);
+        layout.DrawShadowedText(scoreFont_, sub, kDesignW * 0.5f, top + titleH + gap, HudText::kBaseColor,
+                                Chaso::TextAlign::Center);
     }
 
 protected:
     /// @brief プレイヤータグ付け、設定・HUD フォントの読み込み、ポストエフェクト設定、水面高さ・光の向きの取得、開始時の水中状態の初期化を行う
     void OnCreate() override {
         // 敵弾などがタグで自機を識別できるようにする
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->SetTag("is_player", 1);
             self->SetTag("dive_offset_mm", 0);
         }
@@ -1396,47 +1688,46 @@ protected:
         // HUD フォント（PauseMenu と同じく、基準解像度のサイズ × 実解像度スケールでロード）
         {
             float w = kDesignW, h = kDesignH;
-            auto& rc = RC::GetRenderContext();
+            auto& rc = Chaso::GetRenderContext();
             if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
                 w = static_cast<float>(rc.Ctx()->app->width);
                 h = static_cast<float>(rc.Ctx()->app->height);
             }
             hudFontScale_ = (std::min)(w / kDesignW, h / kDesignH);
             if (hudFontScale_ <= 0.0f) hudFontScale_ = 1.0f;
-            scoreFont_ = RC::LoadFont(hudFontPath, std::round(kScorePx * hudFontScale_), 1024);
-            gameOverFont_ = RC::LoadFont(hudFontPath, std::round(kGameOverPx * hudFontScale_), 1024);
+            scoreFont_ = Chaso::LoadFont(hudFontPath, std::round(kScorePx * hudFontScale_), kHudFontAtlasSize);
+            gameOverFont_ = Chaso::LoadFont(hudFontPath, std::round(kGameOverPx * hudFontScale_), kHudFontAtlasSize);
             if (scoreFont_ < 0 || gameOverFont_ < 0) {
-                Log::Print("[RailShooterController] failed to load HUD font: " + hudFontPath);
+                Chaso::Log::Print("[RailShooterController] failed to load HUD font: " + hudFontPath);
             }
         }
 
-        if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+        if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
             // 全体的な視認性向上のため、深度ベースのアウトラインを常時有効化する
-            postProcess->AddEffect(PostEffectType::DepthBasedOutline);
-            float outlineColor[4] = {0.04f, 0.08f, 0.16f, 0.85f};
-            postProcess->SetOutlineColor(outlineColor);
-            postProcess->SetOutlineThickness(1.0f);
+            postProcess->AddEffect(Chaso::PostEffectType::DepthBasedOutline);
+            postProcess->SetOutlineColor(kOutlineColor);
+            postProcess->SetOutlineThickness(kOutlineThickness);
         }
 
         // 水面の高さはシーンの WaterComponent から拾う（無ければ 0）
         // 光柱の向きはシーンの DirectionalLight から拾う（無ければ PostProcess の既定）
         waterHeight = 0.0f;
         float waterClarity = 0.0f; // 水中の輪郭線を薄めるのに使う（水が無ければ 0 = 薄めない）
-        if (Scene* scene = GetScene()) {
+        if (Chaso::Scene* scene = GetScene()) {
             for (auto& e : scene->GetEntities()) {
                 if (!e) continue;
-                if (auto* water = e->GetComponent<WaterComponent>()) {
-                    if (auto* wtr = e->GetComponent<TransformComponent>()) waterHeight = wtr->position.y;
+                if (auto* water = e->GetComponent<Chaso::WaterComponent>()) {
+                    if (auto* wtr = e->GetComponent<Chaso::TransformComponent>()) waterHeight = wtr->position.y;
                     // Water.PS の屈折は clarity <= 0 のとき 3m として扱うので合わせる
-                    waterClarity = (water->clarity > 0.0f) ? water->clarity : 3.0f;
+                    waterClarity = (water->clarity > 0.0f) ? water->clarity : kDefaultWaterClarity;
                 }
-                if (auto* dl = e->GetComponent<DirectionalLightComponent>()) {
+                if (auto* dl = e->GetComponent<Chaso::DirectionalLightComponent>()) {
                     if (dl->visible) { sunDir_ = dl->direction; hasSunDir_ = true; }
                 }
             }
         }
         // 水中の物の輪郭線を、水の濁りに合わせて薄める（深い床の線だけ透けて見えないように）
-        if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+        if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
             postProcess->SetOutlineWaterFade(waterHeight, waterClarity);
         }
 
@@ -1444,20 +1735,20 @@ protected:
         // 着水の演出（ラジアルブラー・水滴）を出さずに、水中エフェクトだけ静かに積んで
         // 「ずっと水中にいた」状態から始める。ここでやらないと最初の Update で
         // 「水上 → 水中」と誤検出して、暗いはずの画面が一瞬明るく抜ける。
-        if (auto* tr = GetComponent<TransformComponent>()) {
+        if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
             const bool startUnderwater = (tr->position.y < waterHeight);
             InitWaterState(startUnderwater); // 演出なしで状態だけ入れる
             transitionTimer = startUnderwater ? 1.0f : 0.0f;
-            if (Entity* self = GetEntity()) {
+            if (Chaso::Entity* self = GetEntity()) {
                 self->SetTag("is_underwater", startUnderwater ? 1 : 0);
             }
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
                 UnderwaterLook::SetupLight(postProcess, look, waterHeight, hasSunDir_ ? &sunDir_ : nullptr);
                 if (startUnderwater) {
                     UnderwaterLook::AddStack(postProcess);
                     UnderwaterLook::SetLerp(postProcess, 1.0f);
                     UnderwaterLook::ApplyFogByDepth(postProcess, look, waterHeight - tr->position.y);
-                    Log::Print("[RailShooterController] starts underwater (silent)");
+                    Chaso::Log::Print("[RailShooterController] starts underwater (silent)");
                 }
             }
         } else {
@@ -1469,15 +1760,15 @@ protected:
     /// @brief 視点操作・射撃・被ダメージ・水中／水上の切り替え演出・HUD 用の状態更新を毎フレーム行う
     /// @param deltaTime 前フレームからの経過時間（秒）。0 のフレームはポーズ中として扱う
     void OnUpdate(float deltaTime) override {
-        auto* input = Input::GetInstance();
+        auto* input = Chaso::Input::GetInstance();
 
         // 視野角（設定画面の値）。CameraComponent::fovY はラジアン。
         // SyncMainCamera はポーズ中も毎フレーム射影行列を作り直すので、ポーズ中に
         // 設定画面で動かした値もその場で見える（dt の判定より前に置く）。
         // 編集モード（停止中）では書かない。書くとシーン JSON のカメラ設定を
         // プレイヤーの設定で上書き保存してしまう。
-        if (SceneContext* ctx = GetSceneContext(); ctx && ctx->isPlaying()) {
-            if (auto* cam = GetComponent<CameraComponent>()) {
+        if (Chaso::SceneContext* ctx = GetSceneContext(); ctx && ctx->IsPlaying()) {
+            if (auto* cam = GetComponent<Chaso::CameraComponent>()) {
                 cam->fovY = GameSettings::Get().FovRadians();
             }
         }
@@ -1549,7 +1840,7 @@ protected:
             const bool canAct = !introPlaying && !clearChart && !IsDead() && !railFinished_;
             if (canAct) AddInkGauge(gaugePassiveRate * deltaTime); // 何もしなくてもゆっくり溜まる
             // チュートリアルが大墨を教えるときにゲージを満タンにする（読んだらタグは消す）
-            if (Entity* self = GetEntity(); self && self->GetTagInt("tutorial_fill_gauge", 0) == 1) {
+            if (Chaso::Entity* self = GetEntity(); self && self->GetTagInt("tutorial_fill_gauge", 0) == 1) {
                 self->ClearTag("tutorial_fill_gauge");
                 inkGauge_ = kInkGaugeMax;
             }
@@ -1572,7 +1863,7 @@ protected:
         // === 水中判定とトランジション ===
 
         float depth = 0.0f; // 水面からの深さ（m）。水上なら 0
-        if (auto* tr = GetComponent<TransformComponent>()) {
+        if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
             depth = (std::max)(waterHeight - tr->position.y, 0.0f);
             // 水面を跨いだかは今の状態（SurfaceState / UnderwaterState）が判定し、
             // 跨いだら次の状態の OnEnter で着水 / 出水の演出を出す
@@ -1591,7 +1882,7 @@ protected:
                 if (transitionTimer < targetTransition) transitionTimer = targetTransition;
             }
 
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
                 // 水上⇔水中は S 字カーブでブレンド（Underwater / Caustics / LightShaft を同じ値で）
                 UnderwaterLook::SetLerp(postProcess, UnderwaterLook::SmoothStep01(transitionTimer));
 
@@ -1605,21 +1896,21 @@ protected:
         // 水中にいる（または出入りの途中の）あいだは、深さに応じてフォグの色と距離を変える。
         // 水面直下は青く遠くまで見え、深くなるほど暗く近くしか見えない（深海）。
         if (underwater || transitionTimer > 0.0f) {
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
                 UnderwaterLook::ApplyFogByDepth(postProcess, look, depth);
             }
         }
 
         // === 露出フラッシュの減衰更新 ===
-        waterFlash_.Update(RC::GetRenderContext().GetPostProcess(), deltaTime);
+        waterFlash_.Update(Chaso::GetRenderContext().GetPostProcess(), deltaTime);
 
         // === RadialBlur タイマーの減衰更新（残り割合の 2 乗で幅を絞り、切れたら除去） ===
         if (radialBlurTimer > 0.0f) {
             radialBlurTimer -= deltaTime;
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
                 if (radialBlurTimer <= 0.0f) {
                     radialBlurTimer = 0.0f;
-                    postProcess->RemoveEffect(PostEffectType::RadialBlur);
+                    postProcess->RemoveEffect(Chaso::PostEffectType::RadialBlur);
                 } else {
                     float progress = radialBlurTimer / radialBlurDuration;
                     postProcess->SetRadialBlurWidth(radialBlurMaxWidth * progress * progress);
@@ -1630,15 +1921,15 @@ protected:
         // === レンズ水滴タイマーの減衰更新 ===
         if (dropletTimer > 0.0f) {
             dropletTimer -= deltaTime;
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
                 if (dropletTimer <= 0.0f) {
                     dropletTimer = 0.0f;
-                    postProcess->RemoveEffect(PostEffectType::ScreenDroplets);
+                    postProcess->RemoveEffect(Chaso::PostEffectType::ScreenDroplets);
                 } else {
                     // 水滴が流れ落ちる間は強度を保ち、最後の 35% で水を痩せさせて消す
                     // （最初から薄めると、流れている最中の水滴まで透けてしまう）
                     const float progress = dropletTimer / dropletDuration;
-                    const float x = (std::min)(1.0f, progress / 0.35f);
+                    const float x = (std::min)(1.0f, progress / kDropletFadeRatio);
                     float currentIntensity = x * x * (3.0f - 2.0f * x) * dropletMaxIntensity;
                     postProcess->SetScreenDropletsIntensity(currentIntensity);
                     postProcess->SetScreenDropletsSpeed(dropletSpeed);
@@ -1649,7 +1940,7 @@ protected:
         }
 
         // === ダメージ・スコア処理（他スクリプトがタグで積んだ値を取り出して反映し、タグを消す） ===
-        Entity* self = GetEntity();
+        Chaso::Entity* self = GetEntity();
         if (self) {
             int dmg = self->GetTagInt("pending_damage", 0);
             if (dmg > 0) {
@@ -1677,19 +1968,19 @@ protected:
                     // 大墨を撃った直後は墨も受けない
                 } else if (!IsDead()) {
                     while (inkHit > 0) {
-                        const int one = (std::min)(inkHit, 100);
-                        ink.AddHit(static_cast<float>(one) / 100.0f);
+                        const int one = (std::min)(inkHit, kInkTagUnit);
+                        ink.AddHit(static_cast<float>(one) / static_cast<float>(kInkTagUnit));
                         inkHit -= one;
                     }
-                    currentCameraShake = (std::max)(currentCameraShake, shakeMax * 0.6f);
+                    currentCameraShake = (std::max)(currentCameraShake, shakeMax * p_.inkHitShakeScale);
                 }
             }
         }
-        ink.Update(RC::GetRenderContext().GetPostProcess(), deltaTime, IsUnderwater());
+        ink.Update(Chaso::GetRenderContext().GetPostProcess(), deltaTime, IsUnderwater());
 
         // 撃ち落とした敵弾を、撃った敵へ弾き返す
         ProcessDeflects();
-        UpdateInkBarrierFx(RC::GetRenderContext().GetPostProcess());
+        UpdateInkBarrierFx(Chaso::GetRenderContext().GetPostProcess());
 
         // 水面の波紋・泡・墨を描ける範囲（一辺 100m）をカメラの前方へ寄せる
         UpdateWaterWindow();
@@ -1702,14 +1993,14 @@ protected:
         // 敵の合計HPの集計、およびクリア判定
         totalEnemyHp = 0;
         totalEnemyMaxHp = 0;
-        if (Scene* scene = GetScene()) {
+        if (Chaso::Scene* scene = GetScene()) {
             for (auto& e : scene->GetEntities()) {
                 if (e->GetTagInt("is_enemy", 0) == 1) {
-                    // HP タグが未設定の敵は既定値 30 で初期化する
+                    // HP タグが未設定の敵は既定値 30（kDefaultEnemyHp）で初期化する
                     int ehp = e->GetTagInt("current_hp", -1);
                     int eMaxHp = e->GetTagInt("max_hp", -1);
-                    if (ehp == -1) { ehp = 30; e->SetTag("current_hp", 30); }
-                    if (eMaxHp == -1) { eMaxHp = 30; e->SetTag("max_hp", 30); }
+                    if (ehp == -1) { ehp = kDefaultEnemyHp; e->SetTag("current_hp", kDefaultEnemyHp); }
+                    if (eMaxHp == -1) { eMaxHp = kDefaultEnemyHp; e->SetTag("max_hp", kDefaultEnemyHp); }
 
                     totalEnemyHp += ehp;
                     totalEnemyMaxHp += eMaxHp;
@@ -1754,25 +2045,25 @@ protected:
 
         // 1. 基準の向きを拾う（演出が終わって最初に操作できるフレーム）
         if (!lookInitialized_) {
-            if (auto* tr = GetComponent<TransformComponent>()) {
+            if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
                 baseRotation_ = tr->rotation;
                 lookInitialized_ = true;
                 // 「自機の正面」を敵 AI へ知らせる（視点は ±maxYawDeg までしか振れないので、
                 // この向きから大きく外れた敵は撃てない）。ShipEnemyScript が持ち場の基準に使う。
                 // タグは int なので 1000 倍（ミリラジアン）で渡す。
-                if (Entity* selfEntity = GetEntity()) {
-                    selfEntity->SetTag("base_yaw_mrad", static_cast<int>(baseRotation_.y * 1000.0f));
+                if (Chaso::Entity* selfEntity = GetEntity()) {
+                    selfEntity->SetTag("base_yaw_mrad", TagCodec::ToMilli(baseRotation_.y));
                 }
             }
         }
 
         // デッドゾーン計算用の定数（GetXInputThumbRX/RYは-32768～32767）
-        const float MAX_THUMB = 32767.0f;
+        constexpr float kMaxThumb = 32767.0f;
 
         // 2. コントローラー（右スティック）入力の取得
         //    スティック上（+Y）で見上げたいので、pitch（正で下向き）に合わせて反転する
-        float stickX = input->GetXInputThumbRX() / MAX_THUMB;
-        float stickY = -input->GetXInputThumbRY() / MAX_THUMB;
+        float stickX = input->GetXInputThumbRX() / kMaxThumb;
+        float stickY = -input->GetXInputThumbRY() / kMaxThumb;
         if (std::abs(stickX) < deadzone) stickX = 0.0f;
         if (std::abs(stickY) < deadzone) stickY = 0.0f;
 
@@ -1805,9 +2096,9 @@ protected:
             if (demoLook != 0) {
                 float targetYaw = 0.0f, targetPitch = 0.0f;
                 if (demoLook == 1) {
-                    const float yawAbs = static_cast<float>(GetEntity()->GetTagInt("demo_look_yaw_mrad", 0)) / 1000.0f;
-                    const float pitchAbs = static_cast<float>(GetEntity()->GetTagInt("demo_look_pitch_mrad", 0)) / 1000.0f;
-                    targetYaw = std::remainder(yawAbs - baseRotation_.y, 6.28318530718f);
+                    const float yawAbs = TagCodec::FromMilli(GetEntity()->GetTagInt("demo_look_yaw_mrad", 0));
+                    const float pitchAbs = TagCodec::FromMilli(GetEntity()->GetTagInt("demo_look_pitch_mrad", 0));
+                    targetYaw = std::remainder(yawAbs - baseRotation_.y, kTwoPi);
                     targetPitch = pitchAbs - baseRotation_.x;
                 }
                 // 人が狙うように、少し遅れて追いつく
@@ -1815,16 +2106,16 @@ protected:
                 dYaw = (targetYaw - lookYaw_) * k;
                 dPitch = (targetPitch - lookPitch_) * k;
             }
-            lookYaw_   = RC::Clamp(lookYaw_ + dYaw, -maxYaw, maxYaw);
-            lookPitch_ = RC::Clamp(lookPitch_ + dPitch, -maxPitch, maxPitch);
+            lookYaw_   = Chaso::Clamp(lookYaw_ + dYaw, -maxYaw, maxYaw);
+            lookPitch_ = Chaso::Clamp(lookPitch_ + dPitch, -maxPitch, maxPitch);
             // 力尽きたあとは向きを書かない（DeathSinkScript が沈みながら見上げさせるため）
             ApplyLookToTransform();
         }
 
         // 5. レティクルは常に画面中央
-        auto& ctx = RC::GetRenderContext();
-        float screenW = 1280.0f;
-        float screenH = 720.0f;
+        auto& ctx = Chaso::GetRenderContext();
+        float screenW = kDesignW;
+        float screenH = kDesignH;
         if (ctx.Ctx() && ctx.Ctx()->app) {
             screenW = static_cast<float>(ctx.Ctx()->app->width);
             screenH = static_cast<float>(ctx.Ctx()->app->height);
@@ -1889,13 +2180,13 @@ protected:
         }
 
         // シーン内の最初のカメラに、シェイク強度の範囲（±強度）のランダムなオフセットを適用
-        if (Scene* scene = GetScene()) {
+        if (Chaso::Scene* scene = GetScene()) {
             for (auto& e : scene->GetEntities()) {
-                if (auto* cam = e->GetComponent<CameraComponent>()) {
+                if (auto* cam = e->GetComponent<Chaso::CameraComponent>()) {
                     if (currentCameraShake > 0.0f) {
-                        float sx = ((rand() % 100) / 50.0f - 1.0f) * currentCameraShake;
-                        float sy = ((rand() % 100) / 50.0f - 1.0f) * currentCameraShake;
-                        float sz = ((rand() % 100) / 50.0f - 1.0f) * currentCameraShake;
+                        float sx = ((rand() % kShakeRandSteps) / kShakeRandHalf - 1.0f) * currentCameraShake;
+                        float sy = ((rand() % kShakeRandSteps) / kShakeRandHalf - 1.0f) * currentCameraShake;
+                        float sz = ((rand() % kShakeRandSteps) / kShakeRandHalf - 1.0f) * currentCameraShake;
                         cam->shakeOffset = {sx, sy, sz};
                     } else {
                         cam->shakeOffset = {0.0f, 0.0f, 0.0f};
@@ -1912,30 +2203,30 @@ protected:
     ///          中心をカメラの前方（水平方向）へ waterWindowLookAhead だけずらし、後ろは狭く・前は広く覆う。
     ///          カメラ位置と向きは前フレームのビュー行列から取る（1 フレーム遅れても窓の位置には影響が無い）。
     void UpdateWaterWindow() {
-        const RC::Matrix4x4 viewInv = Inverse(RC::GetRenderContext().View());
+        const Chaso::Matrix4x4 viewInv = Inverse(Chaso::GetRenderContext().View());
         const float camX = viewInv.m[3][0];
         const float camZ = viewInv.m[3][2];
         // ビュー行列の逆行列の 3 行目がカメラの前方（行ベクトル規約）。水平成分だけ使う
         float fx = viewInv.m[2][0];
         float fz = viewInv.m[2][2];
         const float len = std::sqrt(fx * fx + fz * fz);
-        if (len > 1e-4f) {
+        if (len > kDirEpsilon) {
             fx /= len;
             fz /= len;
         } else {
             fx = 0.0f;
             fz = 0.0f; // 真下・真上を向いているときは前方が決まらないので、カメラの真下を中心にする
         }
-        RC::SetInteractiveWaterCenter(camX + fx * waterWindowLookAhead, camZ + fz * waterWindowLookAhead);
+        Chaso::SetInteractiveWaterCenter(camX + fx * waterWindowLookAhead, camZ + fz * waterWindowLookAhead);
     }
 
     /// @brief 現在の武器で弾を発射する（画面中央のレティクルからのレイ方向へ）
     /// @details 発射数・狙いの散らし・弾の大きさ・弾種は武器（IWeapon）が決める。
     ///          1 発ごとの生成は SpawnPlayerBullet に任せる。発射時に反動・カメラシェイクも加える。
     void FireBullet() {
-        auto& ctx = RC::GetRenderContext();
-        float screenW = 1280.0f;
-        float screenH = 720.0f;
+        auto& ctx = Chaso::GetRenderContext();
+        float screenW = kDesignW;
+        float screenH = kDesignH;
         if (ctx.Ctx() && ctx.Ctx()->app) {
             screenW = static_cast<float>(ctx.Ctx()->app->width);
             screenH = static_cast<float>(ctx.Ctx()->app->height);
@@ -1948,10 +2239,10 @@ protected:
 
         for (int i = 0; i < numBullets; ++i) {
             // 武器ごとの狙い（拡散弾は左右に散らす）
-            RC::Vector2 targetPos = weapon.AimPoint(cursorPosition, i);
+            Chaso::Vector2 targetPos = weapon.AimPoint(cursorPosition, i);
 
             // 狙うスクリーン座標からカメラのレイを求める
-            RC::Ray ray = RC::CameraMath::ScreenPointToRay(
+            Chaso::Ray ray = Chaso::CameraMath::ScreenPointToRay(
                 targetPos,
                 {screenW, screenH},
                 ctx.View(),
@@ -1967,9 +2258,9 @@ protected:
     }
 
     /// @brief 墨の弾の色（WaterBullet の InkColor と同じ）
-    static constexpr RC::Vector4 kInkBulletColor = { 0.03f, 0.028f, 0.042f, 1.0f };
+    static constexpr Chaso::Vector4 kInkBulletColor = { 0.03f, 0.028f, 0.042f, 1.0f };
     /// @brief 追尾弾（八腕ロックオン・弾き返し）の色。普通の弾と見分けられるよう紫を帯びさせる
-    static constexpr RC::Vector4 kHomingBulletColor = { 0.22f, 0.05f, 0.32f, 1.0f };
+    static constexpr Chaso::Vector4 kHomingBulletColor = { 0.22f, 0.05f, 0.32f, 1.0f };
 
     /// @brief 自機の弾を 1 発出す（通常の射撃・八腕ロックオン・弾き返しで共通）
     /// @param origin      出す位置（ワールド座標）
@@ -1985,61 +2276,61 @@ protected:
     ///          再利用し、無ければ新規作成）。取り出した弾はその場でアクティブになるので、
     ///          同じフレームに何発出しても同じ弾を二重に取ることはない。
     ///          速度・寿命・方向・弾種・追尾先はタグで WaterBullet に渡す（再利用で前の値が残らないよう毎回すべて書く）。
-    void SpawnPlayerBullet(const RC::Vector3& origin, const RC::Vector3& dir, float speed, float scale,
+    void SpawnPlayerBullet(const Chaso::Vector3& origin, const Chaso::Vector3& dir, float speed, float scale,
                            int bulletType, int damageBonus, uint64_t homing, float lifetime,
-                           const RC::Vector4& color) {
-        Scene* scene = GetScene();
+                           const Chaso::Vector4& color) {
+        Chaso::Scene* scene = GetScene();
         if (!scene) return;
 
         // 弾エンティティをプールから取り出す（再利用なら reused タグ付き、無ければ新規作成）
         EntityPool::Lease lease = bulletPool_.Acquire(*scene);
-        std::shared_ptr<Entity> bullet = lease.entity;
+        std::shared_ptr<Chaso::Entity> bullet = lease.entity;
         const bool isNew = lease.isNew;
         if (!bullet) return;
 
-        auto* tr = bullet->GetComponent<TransformComponent>();
-        if (!tr) tr = &bullet->AddComponent<TransformComponent>();
+        auto* tr = bullet->GetComponent<Chaso::TransformComponent>();
+        if (!tr) tr = &bullet->AddComponent<Chaso::TransformComponent>();
         tr->position = origin;
         bullet->SetParentGuid(GetBulletsFolder(scene));
         tr->scale = { scale, scale, scale };
 
         // メッシュの追加（描画用）
-        auto* pm = bullet->GetComponent<PrimitiveMeshComponent>();
+        auto* pm = bullet->GetComponent<Chaso::PrimitiveMeshComponent>();
         if (!pm) {
-            pm = &bullet->AddComponent<PrimitiveMeshComponent>();
-            pm->type = PrimitiveType::Sphere;
-            pm->meshHandle = RC::GenerateSphere(1.0f);
+            pm = &bullet->AddComponent<Chaso::PrimitiveMeshComponent>();
+            pm->type = Chaso::PrimitiveType::Sphere;
+            pm->meshHandle = Chaso::GenerateSphere(1.0f);
         }
         // 墨の弾（T-24）。通常の描画（不透明・ライティングあり）で墨色に塗る。敵のタコの墨玉と同じ描き方。
         // 以前の水の質感（PrimitiveDrawStyle::Water）では、水球シェーダーが青い発光と空の映り込みを
         // 足すため、暗い色を渡しても青いガラス玉に見えて墨にならなかった
-        pm->drawStyle = PrimitiveDrawStyle::Default;
+        pm->drawStyle = Chaso::PrimitiveDrawStyle::Default;
         // コンポーネント側の色も塗る（新しく作った弾は InitDynamicEntityRuntime が pm->color で
         // マテリアルを上書きするため、マテリアルだけ塗っても白に戻る）
         pm->color = color;
         if (pm->meshHandle >= 0) {
-            if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+            if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
                 mat->color = pm->color;
             }
         }
 
         // 弾のパラメータをタグで WaterBullet に渡す（タグは int のみなので方向は 1000 倍、速度・寿命は 10 倍）
         const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-        const RC::Vector3 d = (len > 1e-4f) ? RC::Vector3{ dir.x / len, dir.y / len, dir.z / len }
-                                            : RC::Vector3{ 0.0f, 0.0f, 1.0f };
-        bullet->SetTag("dir_x", static_cast<int>(d.x * 1000.0f));
-        bullet->SetTag("dir_y", static_cast<int>(d.y * 1000.0f));
-        bullet->SetTag("dir_z", static_cast<int>(d.z * 1000.0f));
-        bullet->SetTag("bullet_speed", static_cast<int>(speed * 10.0f));
-        bullet->SetTag("bullet_lifetime", static_cast<int>(lifetime * 10.0f));
+        const Chaso::Vector3 d = (len > kDirEpsilon) ? Chaso::Vector3{ dir.x / len, dir.y / len, dir.z / len }
+                                            : Chaso::Vector3{ 0.0f, 0.0f, 1.0f };
+        bullet->SetTag("dir_x", TagCodec::ToMilli(d.x));
+        bullet->SetTag("dir_y", TagCodec::ToMilli(d.y));
+        bullet->SetTag("dir_z", TagCodec::ToMilli(d.z));
+        bullet->SetTag("bullet_speed", TagCodec::ToDeci(speed));
+        bullet->SetTag("bullet_lifetime", TagCodec::ToDeci(lifetime));
         bullet->SetTag("bullet_type", bulletType);
         bullet->SetTag("damage_bonus", damageBonus);
         PlayerActions::SetHomingTarget(*bullet, homing);
 
         // WaterBullet スクリプトを付け（未付与時のみ）、シーン情報を渡す
-        auto* nsc = bullet->GetComponent<NativeScriptComponent>();
+        auto* nsc = bullet->GetComponent<Chaso::NativeScriptComponent>();
         if (!nsc) {
-            nsc = &bullet->AddComponent<NativeScriptComponent>();
+            nsc = &bullet->AddComponent<Chaso::NativeScriptComponent>();
             nsc->AddScript("WaterBullet");
         }
         nsc->SetScene(scene);
@@ -2051,7 +2342,7 @@ protected:
         } else {
             // PrimitiveMeshのTransformを即座に同期（チラつき防止）
             if (pm && pm->meshHandle >= 0) {
-                if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
+                if (auto* pmTr = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
                     pmTr->translation = tr->position;
                 }
             }
@@ -2061,22 +2352,22 @@ protected:
     /// @brief カーソルロック・墨・露出オフセットを元に戻し、HUD フォントを解放する
     void OnDestroy() override {
         // Result などカーソルで操作するシーンへ移るので、ロックと非表示を必ず戻す
-        if (auto* input = Input::GetInstance()) {
+        if (auto* input = Chaso::Input::GetInstance()) {
             input->SetCursorLocked(false);
         }
         // 墨はポストエフェクトに残るので、シーンを抜けるときに必ず剥がす
-        ink.Clear(RC::GetRenderContext().GetPostProcess());
+        ink.Clear(Chaso::GetRenderContext().GetPostProcess());
         // バリアもポストエフェクトに残るので外す
-        if (auto* pp = RC::GetRenderContext().GetPostProcess()) {
-            pp->SetInkBarrier(0.0f, 2.0f, 0.0f);
-            pp->RemoveEffect(PostEffectType::InkBarrier);
+        if (auto* pp = Chaso::GetRenderContext().GetPostProcess()) {
+            pp->SetInkBarrier(0.0f, kBarrierFrontFull, 0.0f);
+            pp->RemoveEffect(Chaso::PostEffectType::InkBarrier);
         }
         // 露出のオフセットも PostProcess に残るので戻す（自分で積んだ ColorGrade も外れる）
-        waterFlash_.Clear(RC::GetRenderContext().GetPostProcess());
+        waterFlash_.Clear(Chaso::GetRenderContext().GetPostProcess());
         // 波紋ハイトマップの窓は全シーン共通なので、原点中心（タイトルなどが前提にしている位置）へ戻す
-        RC::SetInteractiveWaterCenter(0.0f, 0.0f);
-        if (scoreFont_ >= 0) { RC::UnloadFont(scoreFont_); scoreFont_ = -1; }
-        if (gameOverFont_ >= 0) { RC::UnloadFont(gameOverFont_); gameOverFont_ = -1; }
+        Chaso::SetInteractiveWaterCenter(0.0f, 0.0f);
+        if (scoreFont_ >= 0) { Chaso::UnloadFont(scoreFont_); scoreFont_ = -1; }
+        if (gameOverFont_ >= 0) { Chaso::UnloadFont(gameOverFont_); gameOverFont_ = -1; }
     }
 
     /// @brief ポストプロセスの後に描く HUD テキスト（水中の歪み・ビネットが乗らないように）
@@ -2100,18 +2391,18 @@ protected:
         if (GetEntity() && GetEntity()->GetTagInt("clear_chart_playing", 0) == 1) return;
 
         // Primitive 2D描画を用いてレティクルを描画する（直前回避のあとの反撃中は金色）
-        const RC::Vector4 counterColor = { 1.0f, 0.82f, 0.25f, 1.0f };
-        RC::DrawCircle(cursorPosition, reticleSize + currentRecoil,
-                       (counterTimer_ > 0.0f) ? counterColor : reticleColor, kFill, 1.0f);
+        const Chaso::Vector4 counterColor = HudStyle::kCounterColor;
+        Chaso::DrawCircle(cursorPosition, reticleSize + currentRecoil,
+                       (counterTimer_ > 0.0f) ? counterColor : reticleColor, Chaso::kFill, HudStyle::kFeather);
 
         // 中心点を描画（見やすくするため黒の四角形）
-        RC::DrawBox({cursorPosition.x - 2.0f, cursorPosition.y - 2.0f},
-                    {cursorPosition.x + 2.0f, cursorPosition.y + 2.0f},
-                    {0.0f, 0.0f, 0.0f, 1.0f});
+        Chaso::DrawBox({cursorPosition.x - HudStyle::kReticleDotHalf, cursorPosition.y - HudStyle::kReticleDotHalf},
+                    {cursorPosition.x + HudStyle::kReticleDotHalf, cursorPosition.y + HudStyle::kReticleDotHalf},
+                    HudStyle::kReticleDotColor);
 
-        auto& ctx = RC::GetRenderContext();
-        float screenW = 1280.0f;
-        float screenH = 720.0f;
+        auto& ctx = Chaso::GetRenderContext();
+        float screenW = kDesignW;
+        float screenH = kDesignH;
         if (ctx.Ctx() && ctx.Ctx()->app) {
             screenW = static_cast<float>(ctx.Ctx()->app->width);
             screenH = static_cast<float>(ctx.Ctx()->app->height);
@@ -2121,8 +2412,8 @@ protected:
         // 置き場所は PlayerHud（チュートリアルも同じ場所を指し示す）
         for (std::size_t i = 0; i < weapons_.Count(); ++i) {
             const PlayerHud::Rect r = PlayerHud::WeaponSlot(static_cast<int>(i), screenH);
-            const float alpha = weapons_.IsSelected(i) ? 0.9f : 0.3f;
-            RC::DrawBox({r.x0, r.y0}, {r.x1, r.y1}, weapons_.At(i).HudColor(alpha));
+            const float alpha = weapons_.IsSelected(i) ? HudStyle::kWeaponAlphaSelected : HudStyle::kWeaponAlphaIdle;
+            Chaso::DrawBox({r.x0, r.y0}, {r.x1, r.y1}, weapons_.At(i).HudColor(alpha));
         }
 
         // 墨隠れのゲージ（武器表示の右。溜まると明るい紫になり、使えることが分かる）
@@ -2133,22 +2424,22 @@ protected:
             const float gY = cg.y0;
             const float gH = cg.y1 - cg.y0;
             const float ready = (cloakCooldown > 0.0f)
-                ? RC::Clamp(1.0f - cloakCooldownTimer_ / cloakCooldown, 0.0f, 1.0f) : 1.0f;
-            const RC::Vector4 fill = (ready >= 1.0f) ? RC::Vector4{ 0.72f, 0.45f, 1.0f, 0.95f }
-                                                     : RC::Vector4{ 0.35f, 0.22f, 0.5f, 0.8f };
-            RC::DrawBox({ gX, gY }, { gX + gW, gY + gH }, { 0.05f, 0.03f, 0.08f, 0.7f });
-            RC::DrawBox({ gX, gY }, { gX + gW * ready, gY + gH }, fill);
-            RC::DrawBox({ gX, gY }, { gX + gW, gY + gH }, { 1.0f, 1.0f, 1.0f, 0.5f }, kWire);
+                ? Chaso::Clamp(1.0f - cloakCooldownTimer_ / cloakCooldown, 0.0f, 1.0f) : 1.0f;
+            const Chaso::Vector4 fill = (ready >= 1.0f) ? HudStyle::kCloakReadyColor : HudStyle::kCloakChargeColor;
+            Chaso::DrawBox({ gX, gY }, { gX + gW, gY + gH }, HudStyle::kCloakBackColor);
+            Chaso::DrawBox({ gX, gY }, { gX + gW * ready, gY + gH }, fill);
+            Chaso::DrawBox({ gX, gY }, { gX + gW, gY + gH }, HudStyle::kCloakFrameColor, Chaso::kWire);
             // 反撃ボーナスの残り（ゲージの上に金の細い帯）
             if (counterTimer_ > 0.0f && counterDuration > 0.0f) {
-                const float c = RC::Clamp(counterTimer_ / counterDuration, 0.0f, 1.0f);
-                RC::DrawBox({ gX, gY - 5.0f }, { gX + gW * c, gY - 2.0f }, counterColor);
+                const float c = Chaso::Clamp(counterTimer_ / counterDuration, 0.0f, 1.0f);
+                Chaso::DrawBox({ gX, gY - HudStyle::kCounterBandTop }, { gX + gW * c, gY - HudStyle::kCounterBandBottom },
+                            counterColor);
             }
             // 潜航の再使用（墨隠れのゲージの下に細い水色の帯）
             const float diveReady = (diveCooldown > 0.0f)
-                ? RC::Clamp(1.0f - diveCooldownTimer_ / diveCooldown, 0.0f, 1.0f) : 1.0f;
-            RC::DrawBox({ gX, gY + gH + 3.0f }, { gX + gW * diveReady, gY + gH + 6.0f },
-                        (diveReady >= 1.0f) ? RC::Vector4{ 0.45f, 0.85f, 1.0f, 0.9f } : RC::Vector4{ 0.2f, 0.4f, 0.55f, 0.7f });
+                ? Chaso::Clamp(1.0f - diveCooldownTimer_ / diveCooldown, 0.0f, 1.0f) : 1.0f;
+            Chaso::DrawBox({ gX, gY + gH + HudStyle::kDiveBandTop }, { gX + gW * diveReady, gY + gH + HudStyle::kDiveBandBottom },
+                        (diveReady >= 1.0f) ? HudStyle::kDiveReadyColor : HudStyle::kDiveChargeColor);
         }
 
         // === プレイヤーの HP ゲージ ===
@@ -2162,22 +2453,22 @@ protected:
         // 無敵中は 0.1 秒ごとに表示／非表示を切り替えて点滅させる
         bool drawPlayerUI = true;
         if (invincibleTimer > 0.0f) {
-            if (static_cast<int>(invincibleTimer * 10.0f) % 2 == 0) {
+            if (static_cast<int>(invincibleTimer * HudStyle::kBlinkRate) % 2 == 0) {
                 drawPlayerUI = false;
             }
         }
 
         if (drawPlayerUI) {
             // 背景
-            RC::DrawBox({ barX, barY }, { barX + barW, barY + barH }, { 0.3f, 0.05f, 0.05f, 0.8f });
+            Chaso::DrawBox({ barX, barY }, { barX + barW, barY + barH }, HudStyle::kHpBackColor);
 
             // 残り HP（HP 割合で緑→赤に変化し、幅も割合に比例）
             float hpRatio = (maxHp > 0) ? static_cast<float>((std::max)(hp, 0)) / static_cast<float>(maxHp) : 0.0f;
-            RC::Vector4 hpColor = { 1.0f - hpRatio, hpRatio, 0.1f, 0.9f };
-            RC::DrawBox({ barX, barY }, { barX + barW * hpRatio, barY + barH }, hpColor);
+            Chaso::Vector4 hpColor = { 1.0f - hpRatio, hpRatio, HudStyle::kHpBlue, HudStyle::kHpAlpha };
+            Chaso::DrawBox({ barX, barY }, { barX + barW * hpRatio, barY + barH }, hpColor);
 
             // 枠線
-            RC::DrawBox({ barX, barY }, { barX + barW, barY + barH }, { 1.0f, 1.0f, 1.0f, 0.6f }, kWire);
+            Chaso::DrawBox({ barX, barY }, { barX + barW, barY + barH }, HudStyle::kHpFrameColor, Chaso::kWire);
         }
 
         // === 墨ゲージ（HP ゲージの右）。満タンになると金色に脈打つ ===
@@ -2185,63 +2476,66 @@ protected:
             const PlayerHud::Rect ig = PlayerHud::InkGauge(screenH);
             const float gX = ig.x0;
             const float gW = ig.x1 - ig.x0;
-            const float ratio = RC::Clamp(inkGauge_ / kInkGaugeMax, 0.0f, 1.0f);
+            const float ratio = Chaso::Clamp(inkGauge_ / kInkGaugeMax, 0.0f, 1.0f);
             const bool full = (ratio >= 1.0f);
-            const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(Chaso::Time::Get().GameTime()) * 8.0f);
-            const RC::Vector4 fill = full ? RC::Vector4{ 1.0f, 0.75f + 0.2f * pulse, 0.3f, 0.95f }
-                                          : RC::Vector4{ 0.45f, 0.3f, 0.75f, 0.9f };
-            RC::DrawBox({ gX, barY }, { gX + gW, barY + barH }, { 0.05f, 0.03f, 0.08f, 0.75f });
-            RC::DrawBox({ gX, barY }, { gX + gW * ratio, barY + barH }, fill);
-            RC::DrawBox({ gX, barY }, { gX + gW, barY + barH }, { 1.0f, 1.0f, 1.0f, full ? 0.9f : 0.5f }, kWire);
+            const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(Chaso::Time::Get().GameTime()) * HudStyle::kInkPulseFreq);
+            constexpr Chaso::Vector4 kFull = HudStyle::kInkFullColor;
+            const Chaso::Vector4 fill = full ? Chaso::Vector4{ kFull.x, kFull.y + HudStyle::kInkPulseGreen * pulse, kFull.z, kFull.w }
+                                          : HudStyle::kInkChargeColor;
+            Chaso::DrawBox({ gX, barY }, { gX + gW, barY + barH }, HudStyle::kInkBackColor);
+            Chaso::DrawBox({ gX, barY }, { gX + gW * ratio, barY + barH }, fill);
+            Chaso::DrawBox({ gX, barY }, { gX + gW, barY + barH },
+                        { 1.0f, 1.0f, 1.0f, full ? HudStyle::kInkFrameAlphaFull : HudStyle::kInkFrameAlpha }, Chaso::kWire);
         }
 
         // === 八腕ロックオン：押している間は照準のまわりに範囲の輪、マークした敵に絞り込むマーカー ===
         if (lockHeld_ || !locks_.empty()) {
             const float s = (std::min)(screenW / kDesignW, screenH / kDesignH);
-            const RC::Vector4 lockColor = { 0.85f, 0.45f, 1.0f, 0.9f };
+            const Chaso::Vector4 lockColor = HudStyle::kLockColor;
             if (lockHeld_) {
-                RC::DrawCircle(cursorPosition, lockRadiusPx * s, { lockColor.x, lockColor.y, lockColor.z, 0.45f }, kWire, 1.0f);
+                Chaso::DrawCircle(cursorPosition, lockRadiusPx * s, { lockColor.x, lockColor.y, lockColor.z, HudStyle::kLockRangeAlpha },
+                               Chaso::kWire, HudStyle::kFeather);
             }
-            if (Scene* scene = GetScene()) {
+            if (Chaso::Scene* scene = GetScene()) {
                 for (const auto& l : locks_) {
                     auto e = scene->FindEntityByGuid(l.guid);
                     if (!IsLiveEnemy(e.get())) continue;
-                    RC::Vector3 p{};
+                    Chaso::Vector3 p{};
                     if (!EnemyAimPoint(*e, p)) continue;
-                    const RC::Vector3 sp = RC::CameraMath::WorldToScreenPoint(p, { screenW, screenH }, ctx.View(), ctx.Proj());
+                    const Chaso::Vector3 sp = Chaso::CameraMath::WorldToScreenPoint(p, { screenW, screenH }, ctx.View(), ctx.Proj());
                     // マークした瞬間は大きな輪で、0.15 秒で絞り込む
-                    const float k = RC::Clamp(l.age / 0.15f, 0.0f, 1.0f);
-                    const float r = (16.0f + 30.0f * (1.0f - k)) * s;
-                    RC::DrawRing({ sp.x, sp.y }, r, 3.0f * s, lockColor, 1.5f);
-                    RC::DrawCircle({ sp.x, sp.y }, 3.0f * s, lockColor, kFill, 1.0f);
+                    const float k = Chaso::Clamp(l.age / HudStyle::kMarkerShrinkTime, 0.0f, 1.0f);
+                    const float r = (HudStyle::kMarkerRadius + HudStyle::kMarkerExtraRadius * (1.0f - k)) * s;
+                    Chaso::DrawRing({ sp.x, sp.y }, r, HudStyle::kMarkerThickness * s, lockColor, HudStyle::kMarkerFeather);
+                    Chaso::DrawCircle({ sp.x, sp.y }, HudStyle::kMarkerDotRadius * s, lockColor, Chaso::kFill, HudStyle::kFeather);
                 }
             }
         }
 
         // === 敵ごとの個別HPバーを頭上に描画 ===
-        if (Scene* scene = GetScene()) {
-            RC::Matrix4x4 viewProj = Multiply(ctx.View(), ctx.Proj());
+        if (Chaso::Scene* scene = GetScene()) {
+            Chaso::Matrix4x4 viewProj = Multiply(ctx.View(), ctx.Proj());
             for (auto& e : scene->GetEntities()) {
                 if (e->GetTagInt("is_enemy", 0) == 1) {
-                    int ehp = e->GetTagInt("current_hp", 30);
-                    int eMaxHp = e->GetTagInt("max_hp", 30);
+                    int ehp = e->GetTagInt("current_hp", kDefaultEnemyHp);
+                    int eMaxHp = e->GetTagInt("max_hp", kDefaultEnemyHp);
                     if (ehp <= 0 || eMaxHp <= 0) continue;
 
-                    auto* tr = e->GetComponent<TransformComponent>();
+                    auto* tr = e->GetComponent<Chaso::TransformComponent>();
                     if (!tr) continue;
 
                     // 頭の少し上を計算
-                    RC::Vector3 headPos = tr->position;
-                    headPos.y += 1.2f;
+                    Chaso::Vector3 headPos = tr->position;
+                    headPos.y += HudStyle::kEnemyBarHeadOffset;
 
                     // クリップ空間の w（視点からの奥行き）を求め、カメラの背後（ほぼ 0 以下）なら描かない
                     float w = headPos.x * viewProj.m[0][3] + headPos.y * viewProj.m[1][3] +
                               headPos.z * viewProj.m[2][3] + 1.0f * viewProj.m[3][3];
-                    if (w < 0.1f) continue;
+                    if (w < kMinClipW) continue;
 
                     // 地形（岩など）による遮蔽チェック
-                    RC::Vector3 cameraPos = { 0, 0, 0 };
-                    if (auto* myTr = GetComponent<TransformComponent>()) {
+                    Chaso::Vector3 cameraPos = { 0, 0, 0 };
+                    if (auto* myTr = GetComponent<Chaso::TransformComponent>()) {
                         cameraPos = myTr->position;
                     }
                     if (RaycastTerrain(scene, cameraPos, headPos)) {
@@ -2249,25 +2543,25 @@ protected:
                     }
 
                     // スクリーン座標へ変換
-                    RC::Vector3 screenPos = RC::CameraMath::WorldToScreenPoint(
+                    Chaso::Vector3 screenPos = Chaso::CameraMath::WorldToScreenPoint(
                         headPos, {screenW, screenH}, ctx.View(), ctx.Proj());
 
                     // 画面外に飛ばないようにクランプ（画面端で見えるようにする）
-                    screenPos.x = RC::Clamp(screenPos.x, 50.0f, screenW - 50.0f);
-                    screenPos.y = RC::Clamp(screenPos.y, 50.0f, screenH - 50.0f);
+                    screenPos.x = Chaso::Clamp(screenPos.x, HudStyle::kEnemyBarScreenMargin, screenW - HudStyle::kEnemyBarScreenMargin);
+                    screenPos.y = Chaso::Clamp(screenPos.y, HudStyle::kEnemyBarScreenMargin, screenH - HudStyle::kEnemyBarScreenMargin);
 
                     // 頭上の HP バー（背景・残量・枠線）を描画
-                    float eBarW = 100.0f;
-                    float eBarH = 10.0f;
+                    float eBarW = HudStyle::kEnemyBarW;
+                    float eBarH = HudStyle::kEnemyBarH;
                     float eBarX = screenPos.x - eBarW * 0.5f;
                     float eBarY = screenPos.y;
 
-                    RC::DrawBox({ eBarX, eBarY }, { eBarX + eBarW, eBarY + eBarH }, { 0.3f, 0.05f, 0.05f, 0.8f });
+                    Chaso::DrawBox({ eBarX, eBarY }, { eBarX + eBarW, eBarY + eBarH }, HudStyle::kHpBackColor);
 
                     float eHpRatio = static_cast<float>(ehp) / static_cast<float>(eMaxHp);
-                    RC::DrawBox({ eBarX, eBarY }, { eBarX + eBarW * eHpRatio, eBarY + eBarH }, { 0.9f, 0.2f, 0.2f, 0.9f });
+                    Chaso::DrawBox({ eBarX, eBarY }, { eBarX + eBarW * eHpRatio, eBarY + eBarH }, HudStyle::kEnemyBarFillColor);
 
-                    RC::DrawBox({ eBarX, eBarY }, { eBarX + eBarW, eBarY + eBarH }, { 1.0f, 1.0f, 1.0f, 0.5f }, kWire);
+                    Chaso::DrawBox({ eBarX, eBarY }, { eBarX + eBarW, eBarY + eBarH }, HudStyle::kEnemyBarFrameColor, Chaso::kWire);
                 }
             }
         }
@@ -2285,11 +2579,14 @@ protected:
     void DrawInkCloakFx(float screenW, float screenH) const {
         if (justFxTimer_ > 0.0f) {
             // 照準から金の輪が広がる（直前回避が決まった合図）
-            const float p = 1.0f - RC::Clamp(justFxTimer_ / kJustFxDuration, 0.0f, 1.0f);
-            const float r = 30.0f + p * (std::min)(screenW, screenH) * 0.6f;
-            const float alpha = (1.0f - p) * 0.9f;
-            RC::DrawCircle(cursorPosition, r, { 1.0f, 0.85f, 0.35f, alpha }, kWire, 1.0f);
-            RC::DrawCircle(cursorPosition, r * 0.8f, { 0.75f, 0.55f, 1.0f, alpha * 0.7f }, kWire, 1.0f);
+            const float p = 1.0f - Chaso::Clamp(justFxTimer_ / kJustFxDuration, 0.0f, 1.0f);
+            const float r = HudStyle::kJustRingStart + p * (std::min)(screenW, screenH) * HudStyle::kJustRingGrow;
+            const float alpha = (1.0f - p) * HudStyle::kJustRingAlpha;
+            constexpr Chaso::Vector3 kOuter = HudStyle::kJustRingRgb;
+            constexpr Chaso::Vector3 kInner = HudStyle::kJustInnerRgb;
+            Chaso::DrawCircle(cursorPosition, r, { kOuter.x, kOuter.y, kOuter.z, alpha }, Chaso::kWire, HudStyle::kFeather);
+            Chaso::DrawCircle(cursorPosition, r * HudStyle::kJustInnerRatio,
+                           { kInner.x, kInner.y, kInner.z, alpha * HudStyle::kJustInnerAlpha }, Chaso::kWire, HudStyle::kFeather);
         }
     }
 
@@ -2298,18 +2595,19 @@ protected:
     void DrawInkCloakText(const HudLayout& layout) const {
         // 行動の文字（見切り・弾き返し・N 連ロック・大墨・潜航回避）。照準の上に出て、浮かびながら消える
         if (popupTimer_ > 0.0f && !popupText_.empty()) {
-            const float p = 1.0f - RC::Clamp(popupTimer_ / kPopupDuration, 0.0f, 1.0f);
-            RC::Vector4 c = popupColor_;
+            const float p = 1.0f - Chaso::Clamp(popupTimer_ / kPopupDuration, 0.0f, 1.0f);
+            Chaso::Vector4 c = popupColor_;
             c.w *= 1.0f - p * p;
-            layout.DrawShadowedText(scoreFont_, popupText_, kDesignW * 0.5f, kDesignH * 0.5f - 90.0f - p * 20.0f,
-                                    c, TextAlign::Center);
+            layout.DrawShadowedText(scoreFont_, popupText_, kDesignW * 0.5f,
+                                    kDesignH * 0.5f - HudText::kPopupOffsetY - p * HudText::kPopupRise,
+                                    c, Chaso::TextAlign::Center);
         }
         // ロックオン中は照準の下にマーク数
         if (lockHeld_) {
             char buf[32];
             std::snprintf(buf, sizeof(buf), "LOCK %d / %d", static_cast<int>(locks_.size()), kMaxLocks);
-            layout.DrawShadowedText(scoreFont_, buf, kDesignW * 0.5f, kDesignH * 0.5f + 70.0f,
-                                    { 0.85f, 0.55f, 1.0f, 1.0f }, TextAlign::Center);
+            layout.DrawShadowedText(scoreFont_, buf, kDesignW * 0.5f, kDesignH * 0.5f + HudText::kLockCountOffsetY,
+                                    PopupColor::kLock, Chaso::TextAlign::Center);
         }
         // 墨ゲージが満タンなら大墨のボタンを小さく出す（墨ゲージのすぐ上。ゲージに重ねない）
         // ゲージは OnRender が画面のピクセルで描いている（PlayerHud::InkGauge）ので、ここもピクセルで合わせる
@@ -2317,17 +2615,19 @@ protected:
             const float screenH = kDesignH * layout.s + layout.oy * 2.0f;
             const PlayerHud::Rect ig = PlayerHud::InkGauge(screenH);
             const float scale = layout.fs * kBombLabelScale;
-            const float lineH = RC::GetFontLineHeight(scoreFont_, scale);
+            const float lineH = Chaso::GetFontLineHeight(scoreFont_, scale);
             const float x = ig.x0;
-            const float y = ig.y0 - lineH - 6.0f;
+            const float y = ig.y0 - lineH - HudText::kBombLabelGap;
             const std::string text = "大墨  " + GameInput::BindingsText(GameInput::kInkBomb, true);
-            RC::DrawString(scoreFont_, text, { x + 1.5f, y + 1.5f }, { 0.0f, 0.02f, 0.05f, 0.6f }, scale, TextAlign::Left);
-            RC::DrawString(scoreFont_, text, { x, y }, { 1.0f, 0.85f, 0.4f, 1.0f }, scale, TextAlign::Left);
+            Chaso::DrawString(scoreFont_, text, { x + HudText::kBombLabelShadow, y + HudText::kBombLabelShadow },
+                              HudLayout::kShadowColor, scale, Chaso::TextAlign::Left);
+            Chaso::DrawString(scoreFont_, text, { x, y }, HudText::kBombLabelColor, scale, Chaso::TextAlign::Left);
         }
         if (counterTimer_ > 0.0f) {
             char buf[32];
             std::snprintf(buf, sizeof(buf), "反撃　SCORE ×%d", counterScoreMultiplier);
-            layout.DrawShadowedText(scoreFont_, buf, 24.0f, 56.0f, { 1.0f, 0.82f, 0.25f, 1.0f }, TextAlign::Left);
+            layout.DrawShadowedText(scoreFont_, buf, HudText::kScoreX, HudText::kCounterY, HudStyle::kCounterColor,
+                                    Chaso::TextAlign::Left);
         }
     }
 
@@ -2347,7 +2647,7 @@ public:
         {
             constexpr float kRadToDeg = 180.0f / 3.14159265358979f;
             ImGui::Text("Look: yaw %.1f deg / pitch %.1f deg", lookYaw_ * kRadToDeg, lookPitch_ * kRadToDeg);
-            Input* in = Input::GetInstance();
+            Chaso::Input* in = Chaso::Input::GetInstance();
             const bool locked = in && in->IsCursorLocked();
             ImGui::Text("Cursor: %s  (ESC: pause menu releases it)", locked ? "LOCKED" : "free");
             if (ImGui::SmallButton("Reset Look")) {
@@ -2466,15 +2766,15 @@ public:
         ImGui::DragFloat("Emerge Flash (EV)", &emergeFlashEv, 0.05f, -4.0f, 4.0f);
         ImGui::DragFloat("Emerge Flash (s)", &emergeFlashDuration, 0.01f, 0.07f, 2.0f);
         if (ImGui::Button("Test Dive Flash")) {
-            waterFlash_.Trigger(RC::GetRenderContext().GetPostProcess(), diveFlashEv, diveFlashDuration);
+            waterFlash_.Trigger(Chaso::GetRenderContext().GetPostProcess(), diveFlashEv, diveFlashDuration);
         }
         ImGui::SameLine();
         if (ImGui::Button("Test Emerge Flash")) {
-            waterFlash_.Trigger(RC::GetRenderContext().GetPostProcess(), emergeFlashEv, emergeFlashDuration);
+            waterFlash_.Trigger(Chaso::GetRenderContext().GetPostProcess(), emergeFlashEv, emergeFlashDuration);
         }
         if (UnderwaterLook::DrawImGui(look)) {
             // 光の設定は水中に入る瞬間にしか流し込まないので、いじった値をその場で反映する
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
                 UnderwaterLook::SetupLight(postProcess, look, waterHeight, hasSunDir_ ? &sunDir_ : nullptr);
             }
         }
@@ -2491,15 +2791,18 @@ public:
         ImGui::SliderFloat("Distortion", &dropletDistortion, 0.0f, 0.2f);
         ImGui::SliderFloat("Scale", &dropletScale, 0.5f, 5.0f);
         if (ImGui::Button("Test Emerge Splash (水中→水上: 水膜が引いて水滴が流れ出る)")) {
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
-                StartScreenDroplets(postProcess, 1.3f, ScreenDropletSim::Mode::Surface);
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
+                StartScreenDroplets(postProcess, kDropletEmergeSpeed, Chaso::ScreenDropletSim::Mode::Surface);
             }
         }
         if (ImGui::Button("Test Dive Splash (水上→水中: 水面ラインが抜けて気泡が昇る)")) {
-            if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
-                StartScreenDroplets(postProcess, -1.3f, ScreenDropletSim::Mode::Dive);
+            if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
+                StartScreenDroplets(postProcess, kDropletDiveSpeed, Chaso::ScreenDropletSim::Mode::Dive);
             }
         }
+
+        ImGui::Separator();
+        TuningTable::Draw(TuningFields_(), "Action Tuning");
 #endif
     }
 };
@@ -2655,9 +2958,10 @@ public:
     /// @brief 被弾直後は無敵残り時間に比例した赤い全画面フラッシュ
     void DrawScreenBand(const RailShooterController& owner, float screenW, float screenH) const override {
         if (owner.invincibleTimer > 0.0f) {
-            float flashAlpha = (owner.invincibleTimer / owner.invincibleDuration) * 0.5f;
-            RC::DrawBox({ 0.0f, 0.0f }, { screenW, screenH },
-                        { 1.0f, 0.0f, 0.0f, flashAlpha });
+            float flashAlpha = (owner.invincibleTimer / owner.invincibleDuration) * HudStyle::kDamageFlashAlpha;
+            constexpr Chaso::Vector3 kRgb = HudStyle::kDamageFlashRgb;
+            Chaso::DrawBox({ 0.0f, 0.0f }, { screenW, screenH },
+                        { kRgb.x, kRgb.y, kRgb.z, flashAlpha });
         }
     }
 
@@ -2684,8 +2988,8 @@ public:
     /// @brief 画面の 40%〜60% に緑の帯
     void DrawScreenBand(const RailShooterController& owner, float screenW, float screenH) const override {
         (void)owner;
-        RC::DrawBox({ 0.0f, screenH * 0.4f }, { screenW, screenH * 0.6f },
-                    { 0.1f, 0.8f, 0.2f, 0.6f });
+        Chaso::DrawBox({ 0.0f, screenH * HudStyle::kBandTop }, { screenW, screenH * HudStyle::kBandBottom },
+                    HudStyle::kClearBandColor);
     }
 
     /// @brief 状態名
@@ -2728,8 +3032,8 @@ public:
     /// @brief 画面の 40%〜60% に赤い帯
     void DrawScreenBand(const RailShooterController& owner, float screenW, float screenH) const override {
         (void)owner;
-        RC::DrawBox({ 0.0f, screenH * 0.4f }, { screenW, screenH * 0.6f },
-                    { 0.8f, 0.1f, 0.1f, 0.7f });
+        Chaso::DrawBox({ 0.0f, screenH * HudStyle::kBandTop }, { screenW, screenH * HudStyle::kBandBottom },
+                    HudStyle::kDeadBandColor);
     }
 
     /// @brief 状態名
@@ -2761,7 +3065,7 @@ void RailShooterController::AliveState::TakeDamage(RailShooterController& owner,
     owner.invincibleTimer = owner.invincibleDuration;
 
     // 被弾の演出（射撃時の 2 倍の強さでカメラを揺らす）
-    owner.currentCameraShake = owner.shakeMax * 2.0f;
+    owner.currentCameraShake = owner.shakeMax * owner.p_.damageShakeScale;
 
     if (owner.hp <= 0) {
         owner.hp = 0;

@@ -14,3 +14,6 @@
 #define RC_ENABLE_IMGUI 0
 #endif
 #endif
+
+namespace Chaso {
+} // namespace Chaso

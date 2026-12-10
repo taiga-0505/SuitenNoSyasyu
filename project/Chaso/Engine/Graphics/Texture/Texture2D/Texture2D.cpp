@@ -1,7 +1,7 @@
 #include "Texture2D.h"
 #include "Common/ResourcePath.h"
 #include "DescriptorHeap/DescriptorHeap.h"
-#include "function/function.h"
+#include "BufferUtil.h"
 #include "Dx12/CommandContext/CommandContext.h"
 #include "Common/Log/Log.h"
 #include "DeferredReleaseQueue/DeferredReleaseQueue.h"
@@ -10,6 +10,7 @@
 #include <system_error>
 #include <vector>
 
+namespace Chaso {
 Microsoft::WRL::ComPtr<ID3D12Resource> Texture2D::LoadFromFile(SRVManager &srv, CommandContext &cmd, const std::string &path, bool srgb) {
   if (!LoadCPU(path, srgb)) {
     return nullptr;
@@ -279,3 +280,5 @@ void Texture2D::Term(SRVManager *srv) {
   mipImages_ = DirectX::ScratchImage{};
   metadata_ = DirectX::TexMetadata{};
 }
+
+} // namespace Chaso

@@ -181,7 +181,7 @@ public:
     }
     justUnlocked_ = newlyUnlocked ? index + 1 : -1;
     Save();
-    Log::Print("[StageProgress] cleared " + std::string(Info(index).sceneName) +
+    Chaso::Log::Print("[StageProgress] cleared " + std::string(Info(index).sceneName) +
                (newlyUnlocked ? (" -> unlocked " + std::string(Info(index + 1).sceneName)) : ""));
     return newlyUnlocked;
   }
@@ -226,7 +226,7 @@ public:
     save.Load(kSlot); // 無ければ空から（新規ゲーム）。壊れていれば SaveData が .bak から読む
     if (save.Has(kKey)) {
       FromJson(save.Get<nlohmann::json>(kKey, nlohmann::json::object()));
-      Log::Print(std::string("[StageProgress] loaded Saves/") + kSlot + ".json");
+      Chaso::Log::Print(std::string("[StageProgress] loaded Saves/") + kSlot + ".json");
       return true;
     }
 
@@ -235,12 +235,12 @@ public:
     if (!ifs.is_open()) return false;
     const nlohmann::json legacy = nlohmann::json::parse(ifs, nullptr, /*allow_exceptions=*/false);
     if (!legacy.is_object()) {
-      Log::Print(std::string("[StageProgress] failed to parse legacy ") + kLegacyPath + " (starting fresh)");
+      Chaso::Log::Print(std::string("[StageProgress] failed to parse legacy ") + kLegacyPath + " (starting fresh)");
       return false;
     }
     FromJson(legacy);
     Save();
-    Log::Print(std::string("[StageProgress] migrated ") + kLegacyPath + " -> Saves/" + kSlot + ".json");
+    Chaso::Log::Print(std::string("[StageProgress] migrated ") + kLegacyPath + " -> Saves/" + kSlot + ".json");
     return true;
   }
 
@@ -250,7 +250,7 @@ public:
     auto &save = Chaso::SaveData::Get();
     save.Set(kKey, ToJson());
     if (!save.Save()) {
-      Log::Print(std::string("[StageProgress] failed to write Saves/") + save.CurrentSlot() + ".json");
+      Chaso::Log::Print(std::string("[StageProgress] failed to write Saves/") + save.CurrentSlot() + ".json");
       return false;
     }
     return true;

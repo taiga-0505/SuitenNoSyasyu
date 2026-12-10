@@ -19,6 +19,7 @@
 
 #pragma comment(lib, "dwrite.lib")
 
+namespace Chaso {
 namespace {
 
 /// @brief UTF-8 文字列を UTF-16 に変換する（フォントパス用）
@@ -522,3 +523,5 @@ void FontAtlas::Flush(ID3D12GraphicsCommandList *cl, uint32_t frameIndex) {
   dirtyMinY_ = UINT32_MAX;
   dirtyMaxY_ = 0;
 }
+
+} // namespace Chaso

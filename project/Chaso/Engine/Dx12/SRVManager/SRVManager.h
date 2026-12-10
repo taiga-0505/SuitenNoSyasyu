@@ -4,6 +4,7 @@
 #include <d3d12.h>
 #include <vector>
 
+namespace Chaso {
 class DescriptorHeap;
 
 /// @class SRVManager
@@ -102,3 +103,5 @@ private:
   std::vector<UINT> free_;    ///< 再利用用の空きインデックスリスト
   std::vector<uint8_t> used_; ///< 使用状況管理フラグ（デバッグ・整合性チェック用）
 };
+
+} // namespace Chaso

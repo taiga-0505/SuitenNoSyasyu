@@ -13,7 +13,7 @@
 //   - IsInitialized / GetDevice
 //
 // Model / Sprite / Sphere / Light / Primitive の実装は
-// 各 Render*.cpp で RC::名前空間の関数として定義される。
+// 各 Render*.cpp で Chaso::名前空間の関数として定義される。
 // ============================================================================
 
 #include "RenderCommon.h"
@@ -37,8 +37,7 @@
 #include <string_view>
 #include <format>
 
-namespace RC {
-
+namespace Chaso {
 // ============================================================================
 // Init / Term
 // ============================================================================
@@ -66,7 +65,7 @@ void Term() {
 // ============================================================================
 
 void SetCamera(const Matrix4x4 &view, const Matrix4x4 &proj,
-               const RC::Vector3 &camWorldPos) {
+               const Chaso::Vector3 &camWorldPos) {
   RenderContext::GetInstance().SetCamera(view, proj, camWorldPos);
 }
 
@@ -225,16 +224,16 @@ ViewShadingMode GetViewShadingMode() {
 }
 
 #if RC_ENABLE_IMGUI
-static int s_ShadingIconHandles[6] = { -1, -1, -1, -1, -1, -1 }; ///< 表示モード切り替えボタンのアイコン（ViewShadingMode 順。未読み込みなら -1）
+static int s_shadingIconHandles[6] = { -1, -1, -1, -1, -1, -1 }; ///< 表示モード切り替えボタンのアイコン（ViewShadingMode 順。未読み込みなら -1）
 
 void DrawViewShadingModeImGui(const char *label) {
-  if (s_ShadingIconHandles[0] == -1) {
-    s_ShadingIconHandles[0] = LoadTex("Resources/icons/solid.png");
-    s_ShadingIconHandles[1] = LoadTex("Resources/icons/wireframe.png");
-    s_ShadingIconHandles[2] = LoadTex("Resources/icons/solid_wire.png");
-    s_ShadingIconHandles[3] = LoadTex("Resources/icons/face.png");
-    s_ShadingIconHandles[4] = LoadTex("Resources/icons/random.png");
-    s_ShadingIconHandles[5] = LoadTex("Resources/icons/lambert.png");
+  if (s_shadingIconHandles[0] == -1) {
+    s_shadingIconHandles[0] = LoadTex("Resources/icons/solid.png");
+    s_shadingIconHandles[1] = LoadTex("Resources/icons/wireframe.png");
+    s_shadingIconHandles[2] = LoadTex("Resources/icons/solid_wire.png");
+    s_shadingIconHandles[3] = LoadTex("Resources/icons/face.png");
+    s_shadingIconHandles[4] = LoadTex("Resources/icons/random.png");
+    s_shadingIconHandles[5] = LoadTex("Resources/icons/lambert.png");
   }
 
   int current = static_cast<int>(GetViewShadingMode());
@@ -279,8 +278,8 @@ void DrawViewShadingModeImGui(const char *label) {
     snprintf(str_id, sizeof(str_id), "##ShdBtn%d", i);
 
     ImTextureID tex_id = 0;
-    if (s_ShadingIconHandles[i] != -1) {
-      tex_id = (ImTextureID)GetSrv(s_ShadingIconHandles[i]).ptr;
+    if (s_shadingIconHandles[i] != -1) {
+      tex_id = (ImTextureID)GetSrv(s_shadingIconHandles[i]).ptr;
     }
 
     if (tex_id) {
@@ -307,26 +306,26 @@ void DrawViewShadingModeImGui(const char *label) {
 }
 #endif
 
-void SetPostEffect(::PostEffectType type) {
+void SetPostEffect(::Chaso::PostEffectType type) {
   if (PostProcess *pp = RenderContext::GetInstance().GetPostProcess()) {
     pp->SetEffect(type);
   }
 }
 
-::PostEffectType GetPostEffect() {
+::Chaso::PostEffectType GetPostEffect() {
   if (PostProcess *pp = RenderContext::GetInstance().GetPostProcess()) {
     return pp->GetEffect();
   }
-  return ::PostEffectType::None;
+  return ::Chaso::PostEffectType::None;
 }
 
-void AddPostEffect(::PostEffectType type) {
+void AddPostEffect(::Chaso::PostEffectType type) {
   if (PostProcess *pp = RenderContext::GetInstance().GetPostProcess()) {
     pp->AddEffect(type);
   }
 }
 
-void RemovePostEffect(::PostEffectType type) {
+void RemovePostEffect(::Chaso::PostEffectType type) {
   if (PostProcess *pp = RenderContext::GetInstance().GetPostProcess()) {
     pp->RemoveEffect(type);
   }
@@ -338,7 +337,7 @@ void ClearPostEffects() {
   }
 }
 
-bool HasPostEffect(::PostEffectType type) {
+bool HasPostEffect(::Chaso::PostEffectType type) {
   if (PostProcess *pp = RenderContext::GetInstance().GetPostProcess()) {
     return pp->HasEffect(type);
   }
@@ -541,4 +540,4 @@ void ClearTextureLogHistory() {
   RenderContext::GetInstance().Textures().ClearLogHistory();
 }
 
-} // namespace RC
+} // namespace Chaso

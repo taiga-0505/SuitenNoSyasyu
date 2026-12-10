@@ -1,7 +1,7 @@
 // ============================================================================
 // RenderLight.cpp
 // ----------------------------------------------------------------------------
-// RC::名前空間の DirectionalLight / PointLight / SpotLight / AreaLight API 実装
+// Chaso::名前空間の DirectionalLight / PointLight / SpotLight / AreaLight API 実装
 // ============================================================================
 
 #include "RenderCommon.h"
@@ -18,8 +18,7 @@
 #include <concepts>
 #include <type_traits>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 // ============================================================================
@@ -430,4 +429,4 @@ bool IsActiveAreaLightEnabled() {
   return TIsActiveLightEnabled(ctx.ArLights());
 }
 
-} // namespace RC
+} // namespace Chaso

@@ -8,8 +8,7 @@
 #include <chrono>
 #include <cstring>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 /// @brief 64bit のハッシュ合成（boost::hash_combine と同じ考え方）
@@ -90,7 +89,7 @@ size_t ModelInstanceBatcher::BatchKeyHash::operator()(const BatchKey &k) const {
 }
 
 ModelInstanceBatcher::BatchKey
-ModelInstanceBatcher::MakeKey_(RenderContext &ctx, ::ModelObject &m, Material &outMaterial) const {
+ModelInstanceBatcher::MakeKey_(RenderContext &ctx, ::Chaso::ModelObject &m, Material &outMaterial) const {
   Material *src = m.Mat();
 
   // ライティングモード / shininess を DrawModel（RenderModel.cpp の ApplyDirLight_）と同じ規則で解決
@@ -129,7 +128,7 @@ ModelInstanceBatcher::MakeKey_(RenderContext &ctx, ::ModelObject &m, Material &o
 }
 
 ModelInstanceBatcher::Batch &
-ModelInstanceBatcher::FindOrAddBatch_(const BatchKey &key, ::ModelObject *leader,
+ModelInstanceBatcher::FindOrAddBatch_(const BatchKey &key, ::Chaso::ModelObject *leader,
                                       int leaderHandle, const Material &material) {
   auto it = batchLookup_.find(key);
   if (it != batchLookup_.end()) {
@@ -153,7 +152,7 @@ ModelInstanceBatcher::FindOrAddBatch_(const BatchKey &key, ::ModelObject *leader
 // 受け付け
 // ============================================================================
 
-void ModelInstanceBatcher::Submit(::ModelObject *m, int modelHandle, int texHandle) {
+void ModelInstanceBatcher::Submit(::Chaso::ModelObject *m, int modelHandle, int texHandle) {
   Submission s;
   s.model = m;
   s.modelHandle = modelHandle;
@@ -196,10 +195,10 @@ void ModelInstanceBatcher::Flush(RenderContext &ctx, ModelProxyPool &proxies) {
   batchCount_ = 0;
 
   // --------------------------------------------------------------------------
-  // 1) エンティティのモデル（RC::DrawModelInstanced）
+  // 1) エンティティのモデル（Chaso::DrawModelInstanced）
   // --------------------------------------------------------------------------
   for (Submission &s : submissions_) {
-    ::ModelObject *m = s.model;
+    ::Chaso::ModelObject *m = s.model;
     if (!m || !m->IsReady() || !m->Visible()) continue;
     const auto &mesh = m->GetMesh();
     if (!mesh || !mesh->Ready()) continue;
@@ -267,7 +266,7 @@ void ModelInstanceBatcher::Flush(RenderContext &ctx, ModelProxyPool &proxies) {
       auto it = proxyTemplateBatch_.find(handle);
       if (it == proxyTemplateBatch_.end()) {
         TemplateInfo info;
-        ::ModelObject *m = ctx.Models().Get(handle);
+        ::Chaso::ModelObject *m = ctx.Models().Get(handle);
         if (m && m->IsReady() && m->GetMesh() && m->GetMesh()->Ready() && !m->HasSkinData()) {
           // テンプレートのテクスチャ上書きはそのまま使う（未設定なら mtl のテクスチャを解決）
           if (m->Resource().TextureOverridePtr() == 0) {
@@ -344,7 +343,7 @@ void ModelInstanceBatcher::Flush(RenderContext &ctx, ModelProxyPool &proxies) {
 
 void ModelInstanceBatcher::EmitBatch_(RenderContext &ctx, Batch &batch, bool shadowPass,
                                       const Matrix4x4 &viewProj) {
-  ::ModelObject *leader = batch.leader;
+  ::Chaso::ModelObject *leader = batch.leader;
   const auto &mesh = leader->GetMesh();
   const auto &items = mesh->DrawItems();
 
@@ -450,4 +449,4 @@ void ModelInstanceBatcher::EmitBatch_(RenderContext &ctx, Batch &batch, bool sha
       "Model(Instanced)", batch.leaderHandle);
 }
 
-} // namespace RC
+} // namespace Chaso

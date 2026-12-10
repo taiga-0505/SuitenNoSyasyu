@@ -82,11 +82,11 @@ private:
 /// @brief 水面に浮いているタイトル文字 1 つの今の姿勢（真上から見た足元の長方形）
 /// @details 不変条件を持たない受け渡し用の値の束なので struct のままにしている（01_01 の例外）。
 struct Letter {
-  RC::Vector3 center{};  ///< 足元の長方形の中心（ワールド。y は文字の上面の高さ）
+  Chaso::Vector3 center{};  ///< 足元の長方形の中心（ワールド。y は文字の上面の高さ）
   float halfX = 1.0f;    ///< 長方形の半幅（文字のローカル X 方向、m）
   float halfZ = 1.0f;    ///< 長方形の半高さ（文字のローカル Y ＝ ワールド Z 方向、m）
   float yaw = 0.0f;      ///< 水面上での向き（rad）
-  RC::Vector3 rotation{}; ///< 文字エンティティの Transform.rotation（しがみつく物が同じ傾きに乗るため）
+  Chaso::Vector3 rotation{}; ///< 文字エンティティの Transform.rotation（しがみつく物が同じ傾きに乗るため）
   float topY = 0.0f;     ///< 文字の上面の高さ（m）
   bool visible = false;  ///< 起動演出で水中にいる・非表示のあいだは false
   // ---- 形（無ければ長方形として扱う）----
@@ -121,11 +121,11 @@ public:
 
   /// @brief カーソルが指す水面上の点（ワールド）
   /// @return 位置（無効になっても最後の値を保つ）
-  const RC::Vector3 &CursorPos() const { return cursorPos_; }
+  const Chaso::Vector3 &CursorPos() const { return cursorPos_; }
 
   /// @brief カーソルが指す点の速度（m/s。なめらかにしたもの）
   /// @return 速度
-  const RC::Vector3 &CursorVel() const { return cursorVel_; }
+  const Chaso::Vector3 &CursorVel() const { return cursorVel_; }
 
   /// @brief このフレームに左クリックされたか
   /// @return クリックされていれば true
@@ -142,7 +142,7 @@ public:
   /// @details 押しのけ・揺れの要求の受け皿は文字と同じ数にそろえる（数が変わったときだけ 0 で作り直す）。
   void PublishLetters(const std::vector<Letter> &letters, const std::vector<Letter> &menu, bool interactive) {
     lettersInteractive_ = interactive;
-    if (letterPush_.size() != letters.size()) letterPush_.assign(letters.size(), RC::Vector3{0.0f, 0.0f, 0.0f});
+    if (letterPush_.size() != letters.size()) letterPush_.assign(letters.size(), Chaso::Vector3{0.0f, 0.0f, 0.0f});
     if (letterShake_.size() != letters.size()) letterShake_.assign(letters.size(), 0.0f);
     letters_ = letters;
     menu_ = menu;
@@ -152,7 +152,7 @@ public:
   /// @param index 文字の番号
   /// @param outPush 押しのけたい量（xz、m）の出力先
   /// @return 受け皿があれば true（範囲外なら false で outPush は触らない）
-  bool ConsumeLetterPush(size_t index, RC::Vector3 &outPush) {
+  bool ConsumeLetterPush(size_t index, Chaso::Vector3 &outPush) {
     if (index >= letterPush_.size()) return false;
     outPush = letterPush_[index];
     letterPush_[index] = {0.0f, 0.0f, 0.0f};
@@ -187,9 +187,9 @@ public:
   /// @param index 文字の番号
   /// @param push 押しのけたい量（xz、m）
   /// @param shake 揺らしたい強さ（0 以上）
-  void PushLetter(size_t index, const RC::Vector3 &push, float shake) {
+  void PushLetter(size_t index, const Chaso::Vector3 &push, float shake) {
     if (index >= letters_.size()) return;
-    if (letterPush_.size() < letters_.size()) letterPush_.resize(letters_.size(), RC::Vector3{0.0f, 0.0f, 0.0f});
+    if (letterPush_.size() < letters_.size()) letterPush_.resize(letters_.size(), Chaso::Vector3{0.0f, 0.0f, 0.0f});
     if (letterShake_.size() < letters_.size()) letterShake_.resize(letters_.size(), 0.0f);
     letterPush_[index].x += push.x;
     letterPush_[index].z += push.z;
@@ -204,7 +204,7 @@ public:
   /// @param pos カーソルが指す水面上の点（ワールド）
   /// @param vel その点の速度（m/s）
   /// @param clicked このフレームに左クリックされたか
-  void SetCursor(const RC::Vector3 &pos, const RC::Vector3 &vel, bool clicked) {
+  void SetCursor(const Chaso::Vector3 &pos, const Chaso::Vector3 &vel, bool clicked) {
     cursorValid_ = true;
     cursorPos_ = pos;
     cursorVel_ = vel;
@@ -227,14 +227,14 @@ private:
   // ---- 文字（TitleScreenScript が書く）----
   std::vector<Letter> letters_;          ///< タイトル文字の姿勢
   bool lettersInteractive_ = false;      ///< 文字に触れてよい状態か
-  std::vector<RC::Vector3> letterPush_;  ///< 押しのけたい量（xz、m）。letters_ と同じ添字。読んだら 0 に戻す
+  std::vector<Chaso::Vector3> letterPush_;  ///< 押しのけたい量（xz、m）。letters_ と同じ添字。読んだら 0 に戻す
   std::vector<float> letterShake_;       ///< 揺らしたい強さ。letters_ と同じ添字。読んだら 0 に戻す
   std::vector<Letter> menu_;             ///< メニュー項目の姿勢
 
   // ---- カーソル（TitleMouseRippleScript が書く）----
   bool cursorValid_ = false;   ///< カーソルが画面内で水面に当たっているか
-  RC::Vector3 cursorPos_{};    ///< カーソルが指す水面上の点（ワールド）
-  RC::Vector3 cursorVel_{};    ///< その点の速度（m/s。なめらかにしたもの）
+  Chaso::Vector3 cursorPos_{};    ///< カーソルが指す水面上の点（ワールド）
+  Chaso::Vector3 cursorVel_{};    ///< その点の速度（m/s。なめらかにしたもの）
   bool cursorClicked_ = false; ///< このフレームに左クリックされたか
 };
 
@@ -251,7 +251,7 @@ inline State &Get() {
 /// @param index 文字の番号
 /// @param push 押しのけたい量（xz、m）
 /// @param shake 揺らしたい強さ（0 以上）
-inline void PushLetter(size_t index, const RC::Vector3 &push, float shake) { Get().PushLetter(index, push, shake); }
+inline void PushLetter(size_t index, const Chaso::Vector3 &push, float shake) { Get().PushLetter(index, push, shake); }
 
 /// @brief 円と文字の足元の長方形が重なっているかを調べ、円を外へ出す向きと深さを返す
 /// @param L 文字
@@ -261,7 +261,7 @@ inline void PushLetter(size_t index, const RC::Vector3 &push, float shake) { Get
 /// @param outNormal 文字 → 円 の向き（xz、正規化済み）
 /// @param outDepth めり込みの深さ（m）
 /// @return 重なっていれば true
-inline bool CircleVsLetter(const Letter &L, float cx, float cz, float radius, RC::Vector3 &outNormal,
+inline bool CircleVsLetter(const Letter &L, float cx, float cz, float radius, Chaso::Vector3 &outNormal,
                            float &outDepth) {
   // 文字のローカル（X: 幅、Z: 高さ）へ移す。文字の回転は Ry(yaw)：ローカル X → (cos, 0, -sin)
   const float c = std::cos(L.yaw), s = std::sin(L.yaw);
@@ -352,7 +352,7 @@ inline float LetterDistance(const Letter &L, float x, float z) {
 /// @param x ワールド X
 /// @param z ワールド Z
 /// @return 向き（勾配が取れなければ center から離れる向き）
-inline RC::Vector3 LetterOutward(const Letter &L, float x, float z) {
+inline Chaso::Vector3 LetterOutward(const Letter &L, float x, float z) {
   const float e = 0.06f;
   float gx = LetterDistance(L, x + e, z) - LetterDistance(L, x - e, z);
   float gz = LetterDistance(L, x, z + e) - LetterDistance(L, x, z - e);

@@ -4,11 +4,12 @@
 #include <dxgi1_6.h>
 #include <format>
 
+namespace Chaso {
 Log logger;
 
 using Microsoft::WRL::ComPtr;
 
-void Device::enableDebug_(bool gpuValidation) {
+void Device::EnableDebug_(bool gpuValidation) {
 #ifdef _DEBUG
   ComPtr<ID3D12Debug1> debug;
   if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug)))) {
@@ -20,7 +21,7 @@ void Device::enableDebug_(bool gpuValidation) {
 #endif
 }
 
-IDXGIAdapter4 *Device::pickHardwareAdapter_() {
+IDXGIAdapter4 *Device::PickHardwareAdapter_() {
   IDXGIAdapter4 *result = nullptr;
 
   ComPtr<IDXGIFactory6> f6;
@@ -50,7 +51,7 @@ IDXGIAdapter4 *Device::pickHardwareAdapter_() {
   return result;
 }
 
-IDXGIAdapter4 *Device::getWarpAdapter_() {
+IDXGIAdapter4 *Device::GetWarpAdapter_() {
   IDXGIAdapter4 *out = nullptr;
   ComPtr<IDXGIAdapter> warp;
   if (SUCCEEDED(factory_->EnumWarpAdapter(IID_PPV_ARGS(&warp)))) {
@@ -61,7 +62,7 @@ IDXGIAdapter4 *Device::getWarpAdapter_() {
 
 void Device::Init(bool enableDebug, bool gpuValidation) {
   if (enableDebug)
-    enableDebug_(gpuValidation);
+    EnableDebug_(gpuValidation);
 
   UINT factoryFlags = 0;
 #ifdef _DEBUG
@@ -71,9 +72,9 @@ void Device::Init(bool enableDebug, bool gpuValidation) {
   HRESULT hr = CreateDXGIFactory2(factoryFlags, IID_PPV_ARGS(&factory_));
   assert(SUCCEEDED(hr));
 
-  adapter_.Attach(pickHardwareAdapter_());
+  adapter_.Attach(PickHardwareAdapter_());
   if (!adapter_) {
-    adapter_.Attach(getWarpAdapter_());
+    adapter_.Attach(GetWarpAdapter_());
     assert(adapter_ && "No suitable DXGI adapter found");
   }
 
@@ -185,3 +186,5 @@ void Device::Term() {
   adapter_.Reset();
   factory_.Reset();
 }
+
+} // namespace Chaso

@@ -1,6 +1,7 @@
 #include "SRVManager.h"
 #include "DescriptorHeap/DescriptorHeap.h"
 
+namespace Chaso {
 void SRVManager::Init(ID3D12Device *device, DescriptorHeap *srvHeap) {
   assert(device);
   assert(srvHeap);
@@ -168,3 +169,5 @@ SRVManager::Handle SRVManager::CreateStructuredBufferUAV(ID3D12Resource *res,
   device_->CreateUnorderedAccessView(res, nullptr, &uavDesc, h.cpu);
   return h;
 }
+
+} // namespace Chaso

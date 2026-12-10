@@ -4,6 +4,92 @@
 #include <memory>
 #include <d3d12sdklayers.h>
 
+namespace Chaso {
+namespace {
+
+/// @brief ルート引数を、ルートディスクリプタ（バッファを直接指す）にする
+/// @param param          設定するルート引数
+/// @param type           CBV / SRV / UAV
+/// @param shaderRegister レジスタ番号（b# / t# / u#）
+/// @param visibility     見えるシェーダステージ
+void SetRootDescriptor(D3D12_ROOT_PARAMETER &param, D3D12_ROOT_PARAMETER_TYPE type,
+                       UINT shaderRegister, D3D12_SHADER_VISIBILITY visibility) {
+  param.ParameterType = type;
+  param.ShaderVisibility = visibility;
+  param.Descriptor.ShaderRegister = shaderRegister;
+}
+
+/// @brief ルート引数をルート CBV（b#）にする
+/// @param param          設定するルート引数
+/// @param shaderRegister レジスタ番号
+/// @param visibility     見えるシェーダステージ
+void SetRootCbv(D3D12_ROOT_PARAMETER &param, UINT shaderRegister, D3D12_SHADER_VISIBILITY visibility) {
+  SetRootDescriptor(param, D3D12_ROOT_PARAMETER_TYPE_CBV, shaderRegister, visibility);
+}
+
+/// @brief ルート引数をルート SRV（t#、StructuredBuffer など）にする
+/// @param param          設定するルート引数
+/// @param shaderRegister レジスタ番号
+/// @param visibility     見えるシェーダステージ
+void SetRootSrv(D3D12_ROOT_PARAMETER &param, UINT shaderRegister, D3D12_SHADER_VISIBILITY visibility) {
+  SetRootDescriptor(param, D3D12_ROOT_PARAMETER_TYPE_SRV, shaderRegister, visibility);
+}
+
+/// @brief ルート引数を、ディスクリプタ 1 個だけのテーブルにする
+/// @param param          設定するルート引数
+/// @param range          テーブルが指すレンジ（param より長生きする配列の要素を渡す）
+/// @param rangeType      SRV / UAV / CBV
+/// @param shaderRegister レジスタ番号
+/// @param visibility     見えるシェーダステージ
+void SetSingleTable(D3D12_ROOT_PARAMETER &param, D3D12_DESCRIPTOR_RANGE &range,
+                    D3D12_DESCRIPTOR_RANGE_TYPE rangeType, UINT shaderRegister,
+                    D3D12_SHADER_VISIBILITY visibility) {
+  range.RangeType = rangeType;
+  range.BaseShaderRegister = shaderRegister;
+  range.NumDescriptors = 1;
+  range.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+  param.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+  param.ShaderVisibility = visibility;
+  param.DescriptorTable.NumDescriptorRanges = 1;
+  param.DescriptorTable.pDescriptorRanges = &range;
+}
+
+/// @brief ルート引数を、SRV（t#）1 個のテーブルにする
+/// @param param          設定するルート引数
+/// @param range          テーブルが指すレンジ
+/// @param shaderRegister レジスタ番号
+/// @param visibility     見えるシェーダステージ
+void SetSrvTable(D3D12_ROOT_PARAMETER &param, D3D12_DESCRIPTOR_RANGE &range, UINT shaderRegister,
+                 D3D12_SHADER_VISIBILITY visibility) {
+  SetSingleTable(param, range, D3D12_DESCRIPTOR_RANGE_TYPE_SRV, shaderRegister, visibility);
+}
+
+/// @brief 静的サンプラーを作る
+/// @param shaderRegister レジスタ番号（s#）
+/// @param filter         フィルタ
+/// @param address        U / V / W 共通のアドレスモード
+/// @param visibility     見えるシェーダステージ
+/// @param comparison     比較関数（比較サンプラーでなければ NEVER）
+/// @param border         境界色
+/// @return 設定済みの静的サンプラー
+D3D12_STATIC_SAMPLER_DESC MakeStaticSampler(UINT shaderRegister, D3D12_FILTER filter,
+                                            D3D12_TEXTURE_ADDRESS_MODE address,
+                                            D3D12_SHADER_VISIBILITY visibility,
+                                            D3D12_COMPARISON_FUNC comparison = D3D12_COMPARISON_FUNC_NEVER,
+                                            D3D12_STATIC_BORDER_COLOR border = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK) {
+  D3D12_STATIC_SAMPLER_DESC s{};
+  s.Filter = filter;
+  s.AddressU = s.AddressV = s.AddressW = address;
+  s.ComparisonFunc = comparison;
+  s.BorderColor = border;
+  s.MaxLOD = D3D12_FLOAT32_MAX;
+  s.ShaderRegister = shaderRegister;
+  s.ShaderVisibility = visibility;
+  return s;
+}
+
+} // namespace
 void GraphicsPipeline::Term() {
   // ====================
   // リソース解放
@@ -26,7 +112,7 @@ void GraphicsPipeline::BuildEx(const D3D12_INPUT_ELEMENT_DESC *inputElems,
   // ルートシグネチャ
   // ====================
   // ルートシグネチャ構築
-  buildRootSignature_(opt.rootType);
+  BuildRootSignature_(opt.rootType);
 
   // ====================
   // パイプラインステート
@@ -220,7 +306,7 @@ Microsoft::WRL::ComPtr<ID3DBlob> GraphicsPipeline::GetSerializedBlob() const {
   return blob;
 }
 
-void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
+void GraphicsPipeline::BuildRootSignature_(RootSignatureType type) {
   // ====================
   // ルートシグネチャ
   // ====================
@@ -234,235 +320,99 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
   switch (type) {
   case RootSignatureType::Object3D:
     // 0: CBV b0 (PS) マテリアル
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[0].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 1: CBV b0 (VS) トランスフォーム
-    params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[1].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[1], 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 2: SRV table t0 (PS) テクスチャ
-    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[0].BaseShaderRegister = 0;
-    ranges[0].NumDescriptors = 1;
-    ranges[0].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[2].DescriptorTable.NumDescriptorRanges = 1;
-    params[2].DescriptorTable.pDescriptorRanges = &ranges[0];
+    SetSrvTable(params[2], ranges[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 3: CBV b1 (PS) 平行光源
-    params[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[3].Descriptor.ShaderRegister = 1;
+    SetRootCbv(params[3], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 4: CBV b2 (PS) カメラ
-    params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[4].Descriptor.ShaderRegister = 2;
+    SetRootCbv(params[4], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 5: CBV b3 (PS) 点光源
-    params[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[5].Descriptor.ShaderRegister = 3;
+    SetRootCbv(params[5], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 6: CBV b4 (PS) スポットライト
-    params[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[6].Descriptor.ShaderRegister = 4;
+    SetRootCbv(params[6], 4, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 7: CBV b5 (PS) エリアライト
-    params[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[7].Descriptor.ShaderRegister = 5;
+    SetRootCbv(params[7], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 8: SRV table t1 (PS) 環境マップ（キューブマップ）
-    ranges[1].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[1].BaseShaderRegister = 1; // t1
-    ranges[1].NumDescriptors = 1;
-    ranges[1].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[8].DescriptorTable.NumDescriptorRanges = 1;
-    params[8].DescriptorTable.pDescriptorRanges = &ranges[1];
+    SetSrvTable(params[8], ranges[1], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 9: SRV table t2 (PS) 法線マップ
-    ranges[2].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[2].BaseShaderRegister = 2; // t2
-    ranges[2].NumDescriptors = 1;
-    ranges[2].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[9].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[9].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[9].DescriptorTable.NumDescriptorRanges = 1;
-    params[9].DescriptorTable.pDescriptorRanges = &ranges[2];
+    SetSrvTable(params[9], ranges[2], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 10: SRV table t3 (PS) ラフネスマップ
-    ranges[3].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[3].BaseShaderRegister = 3; // t3
-    ranges[3].NumDescriptors = 1;
-    ranges[3].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[10].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[10].DescriptorTable.NumDescriptorRanges = 1;
-    params[10].DescriptorTable.pDescriptorRanges = &ranges[3];
+    SetSrvTable(params[10], ranges[3], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 11: SRV table t4 (PS) シャドウマップ
-    ranges[4].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[4].BaseShaderRegister = 4; // t4
-    ranges[4].NumDescriptors = 1;
-    ranges[4].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[11].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[11].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[11].DescriptorTable.NumDescriptorRanges = 1;
-    params[11].DescriptorTable.pDescriptorRanges = &ranges[4];
+    SetSrvTable(params[11], ranges[4], 4, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 12: CBV b6 (ALL) 影のパラメータ（ShadowParams）
-    params[12].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[12].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    params[12].Descriptor.ShaderRegister = 6; // b6
+    SetRootCbv(params[12], 6, D3D12_SHADER_VISIBILITY_ALL);
 
     // 13: SRV table t5 (PS) SpotShadowAtlas（スポットライト影のアトラス）
-    ranges[5].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[5].BaseShaderRegister = 5; // t5
-    ranges[5].NumDescriptors = 1;
-    ranges[5].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[13].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[13].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[13].DescriptorTable.NumDescriptorRanges = 1;
-    params[13].DescriptorTable.pDescriptorRanges = &ranges[5];
+    SetSrvTable(params[13], ranges[5], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 14: CBV b7 (PS) スポットライト影の定数バッファ（SpotShadowCB）
-    params[14].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[14].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[14].Descriptor.ShaderRegister = 7; // b7
+    SetRootCbv(params[14], 7, D3D12_SHADER_VISIBILITY_PIXEL);
 
     paramCount = 15;
     break;
 
   case RootSignatureType::Object3DInstancing:
     // 0: CBV b0 (PS) マテリアル
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[0].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 1: SRV t1 (VS) インスタンスバッファ（StructuredBuffer）
-    params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
-    params[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[1].Descriptor.ShaderRegister = 1;
+    SetRootSrv(params[1], 1, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 2: SRV table t0 (PS) テクスチャ
-    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[0].BaseShaderRegister = 0;
-    ranges[0].NumDescriptors = 1;
-    ranges[0].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[2].DescriptorTable.NumDescriptorRanges = 1;
-    params[2].DescriptorTable.pDescriptorRanges = &ranges[0];
+    SetSrvTable(params[2], ranges[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 3〜7 は Object3D と同じ（Directional/Camera/Point/Spot/Area）
     // 3: CBV b1 (PS) 平行光源
-    params[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[3].Descriptor.ShaderRegister = 1;
+    SetRootCbv(params[3], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 4: CBV b2 (PS) カメラ
-    params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[4].Descriptor.ShaderRegister = 2;
+    SetRootCbv(params[4], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 5: CBV b3 (PS) 点光源
-    params[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[5].Descriptor.ShaderRegister = 3;
+    SetRootCbv(params[5], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 6: CBV b4 (PS) スポットライト
-    params[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[6].Descriptor.ShaderRegister = 4;
+    SetRootCbv(params[6], 4, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 7: CBV b5 (PS) エリアライト
-    params[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[7].Descriptor.ShaderRegister = 5;
+    SetRootCbv(params[7], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 8: SRV table t1 (PS) 環境マップ（キューブマップ）
-    ranges[2].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[2].BaseShaderRegister = 1; // t1
-    ranges[2].NumDescriptors = 1;
-    ranges[2].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[8].DescriptorTable.NumDescriptorRanges = 1;
-    params[8].DescriptorTable.pDescriptorRanges = &ranges[2];
+    SetSrvTable(params[8], ranges[2], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 9: SRV table t2 (PS) 法線マップ
-    ranges[3].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[3].BaseShaderRegister = 2; // t2
-    ranges[3].NumDescriptors = 1;
-    ranges[3].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[9].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[9].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[9].DescriptorTable.NumDescriptorRanges = 1;
-    params[9].DescriptorTable.pDescriptorRanges = &ranges[3];
+    SetSrvTable(params[9], ranges[3], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 10: SRV table t3 (PS) ラフネスマップ
-    ranges[4].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[4].BaseShaderRegister = 3; // t3
-    ranges[4].NumDescriptors = 1;
-    ranges[4].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[10].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[10].DescriptorTable.NumDescriptorRanges = 1;
-    params[10].DescriptorTable.pDescriptorRanges = &ranges[4];
+    SetSrvTable(params[10], ranges[4], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 11: SRV table t4 (PS) シャドウマップ
-    ranges[5].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[5].BaseShaderRegister = 4; // t4
-    ranges[5].NumDescriptors = 1;
-    ranges[5].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[11].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[11].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[11].DescriptorTable.NumDescriptorRanges = 1;
-    params[11].DescriptorTable.pDescriptorRanges = &ranges[5];
+    SetSrvTable(params[11], ranges[5], 4, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 12: CBV b6 (ALL) 影のパラメータ（ShadowParams）
-    params[12].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[12].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    params[12].Descriptor.ShaderRegister = 6; // b6
+    SetRootCbv(params[12], 6, D3D12_SHADER_VISIBILITY_ALL);
 
     // 13: SRV table t5 (PS) SpotShadowAtlas（スポットライト影のアトラス）
-    ranges[6].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[6].BaseShaderRegister = 5; // t5
-    ranges[6].NumDescriptors = 1;
-    ranges[6].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[13].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[13].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[13].DescriptorTable.NumDescriptorRanges = 1;
-    params[13].DescriptorTable.pDescriptorRanges = &ranges[6];
+    SetSrvTable(params[13], ranges[6], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 14: CBV b7 (PS) スポットライト影の定数バッファ（SpotShadowCB）
-    params[14].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[14].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[14].Descriptor.ShaderRegister = 7; // b7
+    SetRootCbv(params[14], 7, D3D12_SHADER_VISIBILITY_PIXEL);
 
     paramCount = 15;
     break;
@@ -470,157 +420,72 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
   case RootSignatureType::Object3DSkin:
     // Object3D と同じスロット 0〜8 に加え、VS 用の SRV t1（行列パレット）を追加する
     // 0: CBV b0 (PS) マテリアル
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[0].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 1: CBV b0 (VS) トランスフォーム
-    params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[1].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[1], 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 2: SRV table t0 (PS) テクスチャ
-    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[0].BaseShaderRegister = 0;
-    ranges[0].NumDescriptors = 1;
-    ranges[0].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[2].DescriptorTable.NumDescriptorRanges = 1;
-    params[2].DescriptorTable.pDescriptorRanges = &ranges[0];
+    SetSrvTable(params[2], ranges[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 3: CBV b1 (PS) 平行光源
-    params[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[3].Descriptor.ShaderRegister = 1;
+    SetRootCbv(params[3], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 4: CBV b2 (PS) カメラ
-    params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[4].Descriptor.ShaderRegister = 2;
+    SetRootCbv(params[4], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 5: CBV b3 (PS) 点光源
-    params[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[5].Descriptor.ShaderRegister = 3;
+    SetRootCbv(params[5], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 6: CBV b4 (PS) スポットライト
-    params[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[6].Descriptor.ShaderRegister = 4;
+    SetRootCbv(params[6], 4, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 7: CBV b5 (PS) エリアライト
-    params[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[7].Descriptor.ShaderRegister = 5;
+    SetRootCbv(params[7], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 8: SRV table t1 (PS) 環境マップ
-    ranges[1].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[1].BaseShaderRegister = 1; // t1
-    ranges[1].NumDescriptors = 1;
-    ranges[1].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[8].DescriptorTable.NumDescriptorRanges = 1;
-    params[8].DescriptorTable.pDescriptorRanges = &ranges[1];
+    SetSrvTable(params[8], ranges[1], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 9: SRV table t2 (PS) 法線マップ
-    ranges[2].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[2].BaseShaderRegister = 2; // t2
-    ranges[2].NumDescriptors = 1;
-    ranges[2].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[9].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[9].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[9].DescriptorTable.NumDescriptorRanges = 1;
-    params[9].DescriptorTable.pDescriptorRanges = &ranges[2];
+    SetSrvTable(params[9], ranges[2], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 10: SRV table t3 (PS) ラフネスマップ
-    ranges[3].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[3].BaseShaderRegister = 3; // t3
-    ranges[3].NumDescriptors = 1;
-    ranges[3].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[10].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[10].DescriptorTable.NumDescriptorRanges = 1;
-    params[10].DescriptorTable.pDescriptorRanges = &ranges[3];
+    SetSrvTable(params[10], ranges[3], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 11: SRV table t4 (PS) シャドウマップ
-    ranges[4].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[4].BaseShaderRegister = 4; // t4
-    ranges[4].NumDescriptors = 1;
-    ranges[4].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[11].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[11].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[11].DescriptorTable.NumDescriptorRanges = 1;
-    params[11].DescriptorTable.pDescriptorRanges = &ranges[4];
+    SetSrvTable(params[11], ranges[4], 4, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 12: CBV b6 (ALL) 影のパラメータ（ShadowParams）
-    params[12].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[12].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    params[12].Descriptor.ShaderRegister = 6; // b6
+    SetRootCbv(params[12], 6, D3D12_SHADER_VISIBILITY_ALL);
 
     // 13: SRV t1 (VS) スキン行列パレット（StructuredBuffer<float4x4>）
-    params[Object3DRootParam::kSkinMatrices].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
-    params[Object3DRootParam::kSkinMatrices].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[Object3DRootParam::kSkinMatrices].Descriptor.ShaderRegister = 1; // t1
+    SetRootSrv(params[Object3DRootParam::kSkinMatrices], 1, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 14: SRV table t5 (PS) SpotShadowAtlas（スポットライト影のアトラス）
-    ranges[5].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[5].BaseShaderRegister = 5; // t5
-    ranges[5].NumDescriptors = 1;
-    ranges[5].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[14].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[14].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[14].DescriptorTable.NumDescriptorRanges = 1;
-    params[14].DescriptorTable.pDescriptorRanges = &ranges[5];
+    SetSrvTable(params[14], ranges[5], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 15: CBV b7 (PS) スポットライト影の定数バッファ（SpotShadowCB）
-    params[15].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[15].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[15].Descriptor.ShaderRegister = 7; // b7
+    SetRootCbv(params[15], 7, D3D12_SHADER_VISIBILITY_PIXEL);
 
     paramCount = 16;
     break;
 
   case RootSignatureType::Sprite:
     // 0: CBV b0 (PS) マテリアル
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[0].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 1: CBV b0 (VS) トランスフォーム
-    params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[1].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[1], 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 2: SRV table t0 (PS) テクスチャ
-    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[0].BaseShaderRegister = 0;
-    ranges[0].NumDescriptors = 1;
-    ranges[0].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[2].DescriptorTable.NumDescriptorRanges = 1;
-    params[2].DescriptorTable.pDescriptorRanges = &ranges[0];
+    SetSrvTable(params[2], ranges[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     paramCount = 3;
     break;
 
   case RootSignatureType::FogOverlay:
     // 0: CBV b0 (PS) フォグのパラメータ
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[0].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     paramCount = 1;
     break;
@@ -629,23 +494,12 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
 
   case RootSignatureType::Primitive3D:
     // 0: CBV b0 (VS) ビュー・プロジェクション行列
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[0].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_VERTEX);
     paramCount = 1;
     break;
   case RootSignatureType::PostProcess:
     // 0: SRV table t0 (PS) テクスチャ
-    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[0].BaseShaderRegister = 0;
-    ranges[0].NumDescriptors = 1;
-    ranges[0].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[0].DescriptorTable.NumDescriptorRanges = 1;
-    params[0].DescriptorTable.pDescriptorRanges = &ranges[0];
+    SetSrvTable(params[0], ranges[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 1: Root32BitConstants b0 (PS) ポストエフェクトのパラメータ（uint32 × 4）
     params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
@@ -655,21 +509,10 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
     params[1].Constants.Num32BitValues = 4;
 
     // 2: SRV table t1 (PS) 深度テクスチャ
-    ranges[3].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[3].BaseShaderRegister = 1; // t1
-    ranges[3].NumDescriptors = 1;
-    ranges[3].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[2].DescriptorTable.NumDescriptorRanges = 1;
-    params[2].DescriptorTable.pDescriptorRanges = &ranges[3];
+    SetSrvTable(params[2], ranges[3], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 3: CBV b1 (PS) 逆プロジェクション行列 / マテリアル
-    params[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[3].Descriptor.ShaderRegister = 1; // b1
+    SetRootCbv(params[3], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     paramCount = 4;
     break;
@@ -677,33 +520,13 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
   case RootSignatureType::GPUParticle:
     // GPU Particle 描画用ルートシグネチャ
     // 0: CBV b0 (VS) ビューごとの定数（viewProjection + billboardMatrix）
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[0].Descriptor.ShaderRegister = 0; // b0
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 1: SRV table t0 (VS) パーティクルの StructuredBuffer
-    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[0].BaseShaderRegister = 0; // t0
-    ranges[0].NumDescriptors = 1;
-    ranges[0].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[1].DescriptorTable.NumDescriptorRanges = 1;
-    params[1].DescriptorTable.pDescriptorRanges = &ranges[0];
+    SetSrvTable(params[1], ranges[0], 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 2: SRV table t0 (PS) テクスチャ
-    ranges[1].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[1].BaseShaderRegister = 0; // t0 (PS)
-    ranges[1].NumDescriptors = 1;
-    ranges[1].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[2].DescriptorTable.NumDescriptorRanges = 1;
-    params[2].DescriptorTable.pDescriptorRanges = &ranges[1];
+    SetSrvTable(params[2], ranges[1], 0, D3D12_SHADER_VISIBILITY_PIXEL); // t0 (PS)
 
     paramCount = 3;
     break;
@@ -711,162 +534,62 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
   case RootSignatureType::Water:
     // Object3D と同じ 0〜10 に加え、b6 (ALL) に WaterParams を追加する
     // 0: CBV b0 (PS) マテリアル
-    params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[0].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 1: CBV b0 (VS) トランスフォーム
-    params[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[1].Descriptor.ShaderRegister = 0;
+    SetRootCbv(params[1], 0, D3D12_SHADER_VISIBILITY_VERTEX);
 
     // 2: SRV table t0 (PS) テクスチャ（法線マップ）
-    ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[0].BaseShaderRegister = 0;
-    ranges[0].NumDescriptors = 1;
-    ranges[0].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[2].DescriptorTable.NumDescriptorRanges = 1;
-    params[2].DescriptorTable.pDescriptorRanges = &ranges[0];
+    SetSrvTable(params[2], ranges[0], 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 3: CBV b1 (PS) 平行光源
-    params[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[3].Descriptor.ShaderRegister = 1;
+    SetRootCbv(params[3], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 4: CBV b2 (PS) カメラ
-    params[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[4].Descriptor.ShaderRegister = 2;
+    SetRootCbv(params[4], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 5: CBV b3 (PS) 点光源
-    params[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[5].Descriptor.ShaderRegister = 3;
+    SetRootCbv(params[5], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 6: CBV b4 (PS) スポットライト
-    params[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[6].Descriptor.ShaderRegister = 4;
+    SetRootCbv(params[6], 4, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 7: CBV b5 (PS) エリアライト
-    params[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[7].Descriptor.ShaderRegister = 5;
+    SetRootCbv(params[7], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 8: SRV table t1 (PS) 環境マップ（キューブマップ）
-    ranges[1].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[1].BaseShaderRegister = 1; // t1
-    ranges[1].NumDescriptors = 1;
-    ranges[1].OffsetInDescriptorsFromTableStart =
-        D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[8].DescriptorTable.NumDescriptorRanges = 1;
-    params[8].DescriptorTable.pDescriptorRanges = &ranges[1];
+    SetSrvTable(params[8], ranges[1], 1, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 9: SRV table t2 (PS) 法線マップ
-    ranges[2].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[2].BaseShaderRegister = 2; // t2
-    ranges[2].NumDescriptors = 1;
-    ranges[2].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[9].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[9].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[9].DescriptorTable.NumDescriptorRanges = 1;
-    params[9].DescriptorTable.pDescriptorRanges = &ranges[2];
+    SetSrvTable(params[9], ranges[2], 2, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 10: SRV table t3 (PS) ラフネスマップ
-    ranges[3].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[3].BaseShaderRegister = 3; // t3
-    ranges[3].NumDescriptors = 1;
-    ranges[3].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[10].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[10].DescriptorTable.NumDescriptorRanges = 1;
-    params[10].DescriptorTable.pDescriptorRanges = &ranges[3];
+    SetSrvTable(params[10], ranges[3], 3, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 11: CBV b6 (ALL) WaterParams（VS と PS で共有）
-    params[11].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[11].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    params[11].Descriptor.ShaderRegister = 6;
+    SetRootCbv(params[11], 6, D3D12_SHADER_VISIBILITY_ALL);
 
     // 12: SRV table t4 (VS, PS) InteractiveWave の高さマップ
-    ranges[4].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[4].BaseShaderRegister = 4; // t4
-    ranges[4].NumDescriptors = 1;
-    ranges[4].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[12].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[12].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    params[12].DescriptorTable.NumDescriptorRanges = 1;
-    params[12].DescriptorTable.pDescriptorRanges = &ranges[4];
+    SetSrvTable(params[12], ranges[4], 4, D3D12_SHADER_VISIBILITY_ALL);
 
     // 13: SRV table t5 (PS) 泡の判定に使う深度テクスチャ
-    ranges[5].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[5].BaseShaderRegister = 5; // t5
-    ranges[5].NumDescriptors = 1;
-    ranges[5].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[13].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[13].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[13].DescriptorTable.NumDescriptorRanges = 1;
-    params[13].DescriptorTable.pDescriptorRanges = &ranges[5];
+    SetSrvTable(params[13], ranges[5], 5, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 14: SRV table t6 (PS) シーンカラー（水を描く前の画面のコピー。屈折用）
-    ranges[6].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[6].BaseShaderRegister = 6; // t6
-    ranges[6].NumDescriptors = 1;
-    ranges[6].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[14].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[14].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[14].DescriptorTable.NumDescriptorRanges = 1;
-    params[14].DescriptorTable.pDescriptorRanges = &ranges[6];
+    SetSrvTable(params[14], ranges[6], 6, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 15: CBV b7 (PS) 影のパラメータ（ShadowParams。平行光源の影。Object3D の b6 と同じバッファを載せる）
     //     Water は b6 を WaterParams に使っているため、レジスタだけずらして受け取る
-    params[15].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-    params[15].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[15].Descriptor.ShaderRegister = 7; // b7
+    SetRootCbv(params[15], 7, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 16: SRV table t7 (PS) シャドウマップ（平行光源のシャドウマップ。海面に影を落とす）
-    ranges[7].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[7].BaseShaderRegister = 7; // t7
-    ranges[7].NumDescriptors = 1;
-    ranges[7].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[16].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[16].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[16].DescriptorTable.NumDescriptorRanges = 1;
-    params[16].DescriptorTable.pDescriptorRanges = &ranges[7];
+    SetSrvTable(params[16], ranges[7], 7, D3D12_SHADER_VISIBILITY_PIXEL);
 
     // 17: SRV table t8 (VS, PS) FFT オーシャンの変位（RenderFFTOcean。x: Dx, y: 高さ, z: Dz, w: ∂Dx/∂z）
-    ranges[8].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[8].BaseShaderRegister = 8; // t8
-    ranges[8].NumDescriptors = 1;
-    ranges[8].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[17].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[17].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    params[17].DescriptorTable.NumDescriptorRanges = 1;
-    params[17].DescriptorTable.pDescriptorRanges = &ranges[8];
+    SetSrvTable(params[17], ranges[8], 8, D3D12_SHADER_VISIBILITY_ALL);
 
     // 18: SRV table t9 (PS) FFT オーシャンの傾き（x: ∂h/∂x, y: ∂h/∂z, z: ∂Dx/∂x, w: ∂Dz/∂z）
-    ranges[9].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-    ranges[9].BaseShaderRegister = 9; // t9
-    ranges[9].NumDescriptors = 1;
-    ranges[9].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-    params[18].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-    params[18].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    params[18].DescriptorTable.NumDescriptorRanges = 1;
-    params[18].DescriptorTable.pDescriptorRanges = &ranges[9];
+    SetSrvTable(params[18], ranges[9], 9, D3D12_SHADER_VISIBILITY_PIXEL);
 
     paramCount = 19;
     break;
@@ -883,43 +606,18 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
   D3D12_STATIC_SAMPLER_DESC samplers[4] = {};
 
   // s0: リニア（ラップ）
-  samplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-  samplers[0].AddressU = samplers[0].AddressV = samplers[0].AddressW =
-      D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-  samplers[0].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
-  samplers[0].MaxLOD = D3D12_FLOAT32_MAX;
-  samplers[0].ShaderRegister = 0;
-  samplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+  samplers[0] = MakeStaticSampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL, D3D12_COMPARISON_FUNC_NEVER);
 
   // s1: ポイント（深度のサンプリングなど用）
-  samplers[1].Filter = D3D12_FILTER_MIN_MAG_MIP_POINT;
-  samplers[1].AddressU = samplers[1].AddressV = samplers[1].AddressW =
-      D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-  samplers[1].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
-  samplers[1].MaxLOD = D3D12_FLOAT32_MAX;
-  samplers[1].ShaderRegister = 1;
-  samplers[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+  samplers[1] = MakeStaticSampler(1, D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_SHADER_VISIBILITY_PIXEL, D3D12_COMPARISON_FUNC_NEVER);
 
   // s2: リニア（クランプ）
-  samplers[2].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-  samplers[2].AddressU = samplers[2].AddressV = samplers[2].AddressW =
-      D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
-  samplers[2].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
-  samplers[2].MaxLOD = D3D12_FLOAT32_MAX;
-  samplers[2].ShaderRegister = 2;
-  samplers[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+  samplers[2] = MakeStaticSampler(2, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL, D3D12_COMPARISON_FUNC_NEVER);
 
   // s3: 影の深度比較（PCF 用）
   // 深度比較つきバイリニアフィルタ。1タップで 2x2 の比較結果が補間されるため、
   // シェーダ側の 3x3 タップと合わせて実質 6x6 相当の滑らかさになる。
-  samplers[3].Filter = D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
-  samplers[3].AddressU = samplers[3].AddressV = samplers[3].AddressW =
-      D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
-  samplers[3].ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-  samplers[3].BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
-  samplers[3].MaxLOD = D3D12_FLOAT32_MAX;
-  samplers[3].ShaderRegister = 3;
-  samplers[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+  samplers[3] = MakeStaticSampler(3, D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_SHADER_VISIBILITY_ALL, D3D12_COMPARISON_FUNC_LESS_EQUAL, D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE);
 
   // ====================
   // シリアライズ
@@ -949,3 +647,5 @@ void GraphicsPipeline::buildRootSignature_(RootSignatureType type) {
   assert(SUCCEEDED(hr));
   root_->SetName(L"GraphicsPipeline::RootSignature");
 }
+
+} // namespace Chaso

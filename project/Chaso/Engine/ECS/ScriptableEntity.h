@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 
+namespace Chaso {
 // 前方宣言
 class Scene;
 struct SceneContext;
@@ -68,7 +69,7 @@ public:
 
   /// @brief メイン 3D パス中に呼ばれる（再生中のみ・1 フレーム 1 回）
   /// @details エンティティを作らずに 3D の物を描きたいスクリプト用
-  ///          （雨筋などの大量の粒を RC::DrawModelBatchColored でまとめて描く等）。
+  ///          （雨筋などの大量の粒を Chaso::DrawModelBatchColored でまとめて描く等）。
   ///          ここで積んだ 3D コマンドは深度テスト付きで描かれるので、
   ///          ロゴや船など手前の物に正しく隠れる。影パス・マスクパスでは呼ばれない。
   ///          2D 描画（DrawBox / DrawString 等）や状態の更新は行わないこと。
@@ -84,7 +85,7 @@ public:
 
   /// @brief シャドウパス中に呼ばれる。「影を落とす（光を遮る）」3D ジオメトリだけをここで描く
   /// @details スクリプトが OnRender で自前に 3D モデルを描いている場合（マップの壁・床、ドアなど）、
-  ///          ここでも同じモデルを RC::DrawModel / RC::DrawModelBatchColored で描くこと。
+  ///          ここでも同じモデルを Chaso::DrawModel / Chaso::DrawModelBatchColored で描くこと。
   ///          描いた物はシャドウマップ（平行光源）とスポットライト影アトラスの両方に深度として書かれ、
   ///          その向こう側へ光が漏れなくなる。
   ///          1 フレームに「影を落とすライトの数」だけ呼ばれるので、2D 描画（HUD 等）や
@@ -94,7 +95,7 @@ public:
   /// @brief マスクパス中に呼ばれる。「輪郭を強調したい」3D ジオメトリだけをここで描く
   /// @details 描いた物のシルエットがマスクRTへ白く書かれ、`PostEffectType::MaskOutline`
   ///          がその外周だけを塗る（インタラクトできる扉・アイテムの強調など）。
-  ///          描画コードは OnShadowRender と同じで、`RC::DrawModel` 系をそのまま呼べば
+  ///          描画コードは OnShadowRender と同じで、`Chaso::DrawModel` 系をそのまま呼べば
   ///          エンジンが PSO をマスク用へ振り替える。
   ///          強調していないフレームは「何も描かない」こと（＝そのまま return する）。
   ///          1 フレームに 1 回だけ呼ばれる。2D 描画や状態の更新は行わないこと。
@@ -115,7 +116,7 @@ public:
   /// @brief 他のエンティティと衝突したときに呼ばれる
   /// @param other        衝突した相手のエンティティ
   /// @param contactPoint 衝突が起きたワールド座標
-  virtual void OnCollision(Entity* other, const RC::Vector3& contactPoint = {}) {}
+  virtual void OnCollision(Entity* other, const Chaso::Vector3& contactPoint = {}) {}
 
   /// @brief 当たり判定付きで移動する（壁抜け防止＋壁ずり）
   /// @param delta このフレームの移動量（速度 × deltaTime）
@@ -126,7 +127,7 @@ public:
   ///          移動量が maxStep 以下に分割されるためダッシュ中でも壁を貫通しない。
   ///          斜め移動で壁に当たった場合は壁に沿ってスライドする。
   /// @note 実体は Application 側の Scene.cpp で定義している（Scene の完全型が必要なため）
-  RC::Vector3 MoveAndSlide(const RC::Vector3& delta, float maxStep = 0.1f);
+  Chaso::Vector3 MoveAndSlide(const Chaso::Vector3& delta, float maxStep = 0.1f);
 
   /// @brief レイを飛ばして最も近い当たりを返す（Scene::Raycast の省略形）
   /// @param origin      起点
@@ -136,7 +137,7 @@ public:
   /// @param filter      絞り込み条件（ignore を指定しなければ自分自身を除外する）
   /// @return 当たれば true（シーン未設定なら false）
   /// @note 実体は Scene.cpp
-  bool Raycast(const RC::Vector3& origin, const RC::Vector3& direction, float maxDistance,
+  bool Raycast(const Chaso::Vector3& origin, const Chaso::Vector3& direction, float maxDistance,
                RaycastHit& outHit, const QueryFilter& filter = {});
 
   /// @brief 球を飛ばして最も近い当たりを返す（Scene::SphereCast の省略形）
@@ -148,7 +149,7 @@ public:
   /// @param filter      絞り込み条件（ignore を指定しなければ自分自身を除外する）
   /// @return 当たれば true（シーン未設定なら false）
   /// @note 実体は Scene.cpp
-  bool SphereCast(const RC::Vector3& origin, float radius, const RC::Vector3& direction,
+  bool SphereCast(const Chaso::Vector3& origin, float radius, const Chaso::Vector3& direction,
                   float maxDistance, RaycastHit& outHit, const QueryFilter& filter = {});
 
   /// @brief プレハブを生成してシーンに追加する（Scene::InstantiatePrefab の省略形）
@@ -156,7 +157,7 @@ public:
   /// @param position ルートを置く位置
   /// @return 生成したルートエンティティ（失敗したら nullptr）
   /// @note 実体は Scene.cpp。生成した物はこのフレームの更新が終わった後にシーンに加わる。
-  std::shared_ptr<Entity> InstantiatePrefab(const std::string& path, const RC::Vector3& position);
+  std::shared_ptr<Entity> InstantiatePrefab(const std::string& path, const Chaso::Vector3& position);
 
   /// @brief このエンティティの Tween（無ければ TweenComponent を自動で付ける）
   /// @return Tween の入れ物。To() / Value() / After() で値を動かす
@@ -231,3 +232,5 @@ private:
   SceneContext* sceneContext_ = nullptr; ///< シーンコンテキスト（NativeScriptComponent が設定する）
   friend class NativeScriptComponent;
 };
+
+} // namespace Chaso

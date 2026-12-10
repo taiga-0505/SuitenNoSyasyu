@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+namespace Chaso {
 /// @class NativeScriptComponent
 /// @brief ネイティブスクリプト（ScriptableEntity）を保持して実行するコンポーネント
 class NativeScriptComponent : public IComponent {
@@ -220,3 +221,5 @@ private:
   class Scene* scene_ = nullptr;         ///< スクリプトに渡すシーン
   SceneContext* sceneContext_ = nullptr; ///< スクリプトに渡すシーンコンテキスト
 };
+
+} // namespace Chaso

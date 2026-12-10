@@ -79,16 +79,16 @@ protected:
   /// @brief スポットライトと Transform がそろっているときだけ書き換える
   /// @return 両方あれば true
   bool CanApplyZone() override {
-    return GetComponent<SpotLightComponent>() != nullptr && GetComponent<TransformComponent>() != nullptr;
+    return GetComponent<Chaso::SpotLightComponent>() != nullptr && GetComponent<Chaso::TransformComponent>() != nullptr;
   }
 
   /// @brief メインカメラへ追従させ、z に応じた明るさを SpotLightComponent へ書き込む
   /// @param camTr メインカメラの Transform
   /// @param t 点灯率（0〜1）
   /// @param dt 経過時間（秒。0 なら向きはカメラの前方へそのまま合わせる）
-  void OnZoneBlend(const TransformComponent &camTr, float t, float dt) override {
-    auto *spot = GetComponent<SpotLightComponent>();
-    auto *tr = GetComponent<TransformComponent>();
+  void OnZoneBlend(const Chaso::TransformComponent &camTr, float t, float dt) override {
+    auto *spot = GetComponent<Chaso::SpotLightComponent>();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!spot || !tr) return;
 
     // 位置と回転はカメラに合わせる（offset はこの回転で回されて頭の右上へ付く）
@@ -98,7 +98,7 @@ protected:
     // カメラの前方（rotation.x = ピッチ、rotation.y = ヨー）
     const float rx = camTr.rotation.x;
     const float ry = camTr.rotation.y;
-    const RC::Vector3 fwd = {std::sin(ry) * std::cos(rx), -std::sin(rx), std::cos(ry) * std::cos(rx)};
+    const Chaso::Vector3 fwd = {std::sin(ry) * std::cos(rx), -std::sin(rx), std::cos(ry) * std::cos(rx)};
     if (snapDirection_ || dt <= 0.0f) {
       dir_ = fwd;
       snapDirection_ = false;
@@ -107,7 +107,7 @@ protected:
       const float k = 1.0f - std::exp(-(std::max)(followRate_, 0.0f) * dt);
       dir_ = {dir_.x + (fwd.x - dir_.x) * k, dir_.y + (fwd.y - dir_.y) * k, dir_.z + (fwd.z - dir_.z) * k};
       const float len = std::sqrt(dir_.x * dir_.x + dir_.y * dir_.y + dir_.z * dir_.z);
-      dir_ = (len > 1e-4f) ? RC::Vector3{dir_.x / len, dir_.y / len, dir_.z / len} : fwd;
+      dir_ = (len > 1e-4f) ? Chaso::Vector3{dir_.x / len, dir_.y / len, dir_.z / len} : fwd;
     }
     spot->direction = dir_;
 
@@ -125,7 +125,7 @@ private:
   float followRate_ = 12.0f; ///< 向きがカメラの前方へ追いつく速さ（1/秒）
 
   float time_ = 0.0f;                    ///< ゆらぎ用の経過時間（秒）
-  RC::Vector3 dir_ = {0.0f, 0.0f, 1.0f}; ///< 現在のライトの向き（カメラの前方へ遅れて追従）
+  Chaso::Vector3 dir_ = {0.0f, 0.0f, 1.0f}; ///< 現在のライトの向き（カメラの前方へ遅れて追従）
   bool snapDirection_ = true;            ///< 次の更新で向きを補間せずにカメラへ合わせるか
 };
 

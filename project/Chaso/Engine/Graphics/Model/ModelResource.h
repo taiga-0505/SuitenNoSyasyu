@@ -2,22 +2,21 @@
 #include "Math/Math.h"
 #include "Math/MathTypes.h"
 #include "ModelMesh.h"
-#include "function/function.h"
-#include "struct.h"
+#include "BufferUtil.h"
+#include "EngineTypes.h"
 #include <d3d12.h>
 #include <memory>
 #include <vector>
 #include <wrl/client.h>
 #include "ComputeShader/ComputeShader.h"
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 
+namespace Chaso {
 class TextureManager; // 前方宣言
 class SRVManager;     // 前方宣言
 class PipelineManager; // 前方宣言
 
-namespace RC {
 class FrameResource; // 前方宣言
-}
 
 // ============================================================
 // ModelResource
@@ -114,9 +113,9 @@ public:
   /// @param frame     フレームリソース（動的 CB 確保用）
   /// @param worldOnly true なら World 行列だけを転送し、WVP / WorldInverseTranspose の計算を省く
   ///                  （シャドウパスの VS は World しか読まないため。結果は変わらない）
-  void Draw(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &world,
-            const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj,
-            RC::FrameResource &frame, bool worldOnly = false);
+  void Draw(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &world,
+            const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj,
+            Chaso::FrameResource &frame, bool worldOnly = false);
 
   /// @brief インスタンシングによる一括描画を実行する
   /// @param cmdList   コマンドリスト
@@ -125,10 +124,10 @@ public:
   /// @param instances インスタンスごとのトランスフォームリスト
   /// @param frame     フレームリソース
   /// @param worldOnly true なら World 行列だけを転送する（シャドウパス用。Draw と同じ）
-  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &view,
-                 const RC::Matrix4x4 &proj,
+  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &view,
+                 const Chaso::Matrix4x4 &proj,
                  const std::vector<Transform> &instances,
-                 RC::FrameResource &frame, bool worldOnly = false);
+                 Chaso::FrameResource &frame, bool worldOnly = false);
 
   /// @brief インスタンシング描画（単色指定付き）
   /// @param cmdList   コマンドリスト
@@ -138,11 +137,11 @@ public:
   /// @param color     全インスタンスに適用するオーバーライドカラー
   /// @param frame     フレームリソース
   /// @param worldOnly true なら World 行列だけを転送する（シャドウパス用。Draw と同じ）
-  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &view,
-                 const RC::Matrix4x4 &proj,
+  void DrawBatch(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &view,
+                 const Chaso::Matrix4x4 &proj,
                  const std::vector<Transform> &instances,
-                 const RC::Vector4 &color,
-                 RC::FrameResource &frame, bool worldOnly = false);
+                 const Chaso::Vector4 &color,
+                 Chaso::FrameResource &frame, bool worldOnly = false);
 
   /// @brief スキニング付きモデルを描画する（VS スキニング）
   /// @param cmdList      コマンドリスト
@@ -152,10 +151,10 @@ public:
   /// @param skinMatrices スキニング行列パレット
   /// @param frame        フレームリソース
   void DrawSkinned(ID3D12GraphicsCommandList *cmdList,
-                   const RC::Matrix4x4 &world,
-                   const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj,
-                   const std::vector<RC::Matrix4x4> &skinMatrices,
-                   RC::FrameResource &frame);
+                   const Chaso::Matrix4x4 &world,
+                   const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj,
+                   const std::vector<Chaso::Matrix4x4> &skinMatrices,
+                   Chaso::FrameResource &frame);
 
   /// @brief バッチ描画用のカーソルをリセットする
   /// @note FrameResource 移行後は内部で管理されるため、現在は何もしない。
@@ -184,8 +183,8 @@ public:
   /// @param frame        フレームリソース
   /// @note 出力用リソースは初回呼び出し時に作成する。
   void DispatchSkinning(ID3D12GraphicsCommandList *cmdList,
-                        const std::vector<RC::Matrix4x4> &skinMatrices,
-                        RC::FrameResource &frame);
+                        const std::vector<Chaso::Matrix4x4> &skinMatrices,
+                        Chaso::FrameResource &frame);
 
   /// @brief CS スキニングが有効か
   /// @return CS スキニング用シェーダが準備済みなら true
@@ -207,10 +206,10 @@ public:
   /// @struct InstanceGPU
   /// @brief インスタンス 1 個ぶんの GPU データ（Object3D_Inst.VS の InstanceData と同じ並び）
   struct InstanceGPU {
-    RC::Matrix4x4 WVP;                   ///< ワールド・ビュー・プロジェクション行列（影パスでは未使用）
-    RC::Matrix4x4 World;                 ///< ワールド行列
-    RC::Matrix4x4 WorldInverseTranspose; ///< 法線用（影パスでは未使用）
-    RC::Vector4 color;                   ///< インスタンスカラー（PS で Material.color と乗算）
+    Chaso::Matrix4x4 WVP;                   ///< ワールド・ビュー・プロジェクション行列（影パスでは未使用）
+    Chaso::Matrix4x4 World;                 ///< ワールド行列
+    Chaso::Matrix4x4 WorldInverseTranspose; ///< 法線用（影パスでは未使用）
+    Chaso::Vector4 color;                   ///< インスタンスカラー（PS で Material.color と乗算）
   };
 
   /// @brief 用意済みのマテリアル CB とインスタンス配列で、全 DrawItem をインスタンス描画する
@@ -260,33 +259,33 @@ public:
   /// @param worldOnly true なら World 行列だけを転送する（シャドウパス用。Draw と同じ）
   /// @note 今フレームの DispatchSkinning が済んでいなければ何もしない。
   void DrawSkinnedCS(ID3D12GraphicsCommandList *cmdList,
-                     const RC::Matrix4x4 &world, const RC::Matrix4x4 &view,
-                     const RC::Matrix4x4 &proj, RC::FrameResource &frame,
+                     const Chaso::Matrix4x4 &world, const Chaso::Matrix4x4 &view,
+                     const Chaso::Matrix4x4 &proj, Chaso::FrameResource &frame,
                      bool worldOnly = false);
 
 private:
-  /// @struct CB_Material
+  /// @struct MaterialCB
   /// @brief マテリアル定数バッファ
-  /// @details 値は CPU 側に持ち、バインドするときに今フレームの領域へ送る（RC::DynamicCB）。
+  /// @details 値は CPU 側に持ち、バインドするときに今フレームの領域へ送る（Chaso::DynamicCB）。
   ///          以前は Map しっぱなしの固定 CB だったが、CPU と GPU を並行させると
   ///          GPU が前フレームを描いている最中に上書きしてしまうため変更した。
-  struct CB_Material {
-    RC::DynamicCB<Material> dyn; ///< マテリアルの値
+  struct MaterialCB {
+    Chaso::DynamicCB<Material> dyn; ///< マテリアルの値
   };
 
-  /// @struct CB_Light
+  /// @struct LightCB
   /// @brief モデル自前のライト定数バッファ（外部ライトが無いときに使う）
-  struct CB_Light {
-    RC::DynamicCB<DirectionalLight> dyn; ///< ライトの値
+  struct LightCB {
+    Chaso::DynamicCB<DirectionalLight> dyn; ///< ライトの値
   };
 
   /// @struct InstanceDataGPU
   /// @brief シェーダーに送るインスタンスごとのデータ構造
   struct InstanceDataGPU {
-    RC::Matrix4x4 WVP;                   ///< ワールド・ビュー・プロジェクション行列
-    RC::Matrix4x4 World;                 ///< ワールド行列
-    RC::Matrix4x4 WorldInverseTranspose; ///< ワールド逆転置行列（法線用）
-    RC::Vector4 color;                   ///< インスタンスカラー
+    Chaso::Matrix4x4 WVP;                   ///< ワールド・ビュー・プロジェクション行列
+    Chaso::Matrix4x4 World;                 ///< ワールド行列
+    Chaso::Matrix4x4 WorldInverseTranspose; ///< ワールド逆転置行列（法線用）
+    Chaso::Vector4 color;                   ///< インスタンスカラー
   };
 
   static_assert(sizeof(InstanceDataGPU) == sizeof(InstanceGPU),
@@ -304,8 +303,8 @@ private:
   Microsoft::WRL::ComPtr<ID3D12Device> device_; ///< リソース作成に使うデバイス
   std::shared_ptr<ModelMesh> mesh_;             ///< 共有メッシュ
 
-  CB_Material cbMat_{}; ///< マテリアル定数バッファ
-  CB_Light cbLight_{};  ///< 自前ライト定数バッファ
+  MaterialCB cbMat_{}; ///< マテリアル定数バッファ
+  LightCB cbLight_{};  ///< 自前ライト定数バッファ
 
   D3D12_GPU_DESCRIPTOR_HANDLE textureSrv_{}; ///< オーバーライド用 SRV（共通テクスチャ）
   D3D12_GPU_DESCRIPTOR_HANDLE normalMapSrv_{};    ///< 法線マップの SRV（ptr が 0 なら未使用）
@@ -336,3 +335,5 @@ private:
   /// @note 初期化済み、またはメッシュ・デバイス・SRV マネージャが揃っていなければ何もしない。
   void InitSkinningResources_();
 };
+
+} // namespace Chaso

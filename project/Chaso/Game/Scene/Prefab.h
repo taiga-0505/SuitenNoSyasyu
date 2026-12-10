@@ -35,6 +35,7 @@
 #include <unordered_map>
 #include <vector>
 
+namespace Chaso {
 namespace Prefab {
 
 inline constexpr const char *kDirectory = "Resources/Prefabs"; ///< 既定の保存先
@@ -180,3 +181,5 @@ inline const nlohmann::json *Load(const std::string &path) {
 inline void ClearCache() { detail::Cache().clear(); }
 
 } // namespace Prefab
+
+} // namespace Chaso

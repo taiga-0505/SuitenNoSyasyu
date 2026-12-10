@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+namespace Chaso {
 // ============================================================================
 // SceneFlow — シーン遷移表
 // ----------------------------------------------------------------------------
@@ -237,3 +238,5 @@ private:
   std::function<std::string()> currentScene_;                         ///< いまのシーン名の取得関数
   std::function<bool(const std::string &, SceneTransition)> request_; ///< 遷移要求の関数
 };
+
+} // namespace Chaso

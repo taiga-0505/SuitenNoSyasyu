@@ -12,6 +12,7 @@
 #include "Dx12/Dx12Core.h"
 #include <shellapi.h>
 
+namespace Chaso {
 using namespace Microsoft::WRL;
 
 using namespace Microsoft::WRL;
@@ -189,7 +190,7 @@ void ScreenCapture::DrawImGui(float deltaTime, Dx12Core* core) {
 
     // === 前フレームで破棄予約されたテクスチャを実際に解放 ===
     if (notify_.pendingUnloadHandle >= 0) {
-        RC::GetRenderContext().Textures().Unload(notify_.pendingUnloadHandle);
+        Chaso::GetRenderContext().Textures().Unload(notify_.pendingUnloadHandle);
         notify_.pendingUnloadHandle = -1;
     }
 
@@ -198,7 +199,7 @@ void ScreenCapture::DrawImGui(float deltaTime, Dx12Core* core) {
     if (!capturePath.empty()) {
         notify_.path = capturePath;
         // テクスチャとしてロード（RC 経由）
-        notify_.texHandle = RC::GetRenderContext().Textures().LoadID(capturePath, true);
+        notify_.texHandle = Chaso::GetRenderContext().Textures().LoadID(capturePath, true);
         notify_.timer = kNotifyDisplayTime;
         notify_.active = true;
         core->ClearLatestScreenshotPath();
@@ -233,7 +234,7 @@ void ScreenCapture::DrawImGui(float deltaTime, Dx12Core* core) {
         if (ImGui::Begin("ScreenshotNotify", nullptr, notifyFlags)) {
             ImGui::Text("Screenshot Saved!");
             if (notify_.texHandle >= 0) {
-                D3D12_GPU_DESCRIPTOR_HANDLE srv = RC::GetRenderContext().Textures().GetSrv(notify_.texHandle);
+                D3D12_GPU_DESCRIPTOR_HANDLE srv = Chaso::GetRenderContext().Textures().GetSrv(notify_.texHandle);
                 if (srv.ptr != 0) {
                     if (ImGui::ImageButton("##ScreenshotThumb", (ImTextureID)srv.ptr, ImVec2(200, 112))) {
                         // クリックでファイルを開く
@@ -282,3 +283,5 @@ std::string ScreenCapture::GenerateTimestampFileName() {
         tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, 
         tm.tm_hour, tm.tm_min, tm.tm_sec);
 }
+
+} // namespace Chaso

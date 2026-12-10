@@ -9,8 +9,7 @@
 #include <cstring>
 #include <string>
 
-using namespace RC;
-
+namespace Chaso {
 PrimitiveMesh::~PrimitiveMesh() {
   // 実行中フレームがまだこのメッシュを参照している可能性があるため、
   // GPU リソースは即時解放せず「現在記録中のコマンドが完了するフェンス値」で遅延解放する。
@@ -34,7 +33,7 @@ void PrimitiveMesh::Initialize(ID3D12Device *device, const ModelData &data) {
   UploadIB_(data.indices);
 
   // 視錐台カリング用の境界箱（DrawPrimitiveMesh がパスごとの視錐台と比べる）
-  localBounds_ = RC::BoundingBox::Empty();
+  localBounds_ = Chaso::BoundingBox::Empty();
   for (const auto &v : data.vertices) {
     localBounds_.Encapsulate({v.position.x, v.position.y, v.position.z});
   }
@@ -123,7 +122,7 @@ void PrimitiveMesh::DrawInstancedPrepared(ID3D12GraphicsCommandList *cmdList,
   }
 }
 
-void PrimitiveMesh::Draw(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &world) {
+void PrimitiveMesh::Draw(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &world) {
   if (!vb_.resource || !visible_)
     return;
 
@@ -207,3 +206,5 @@ void PrimitiveMesh::UploadIB_(const std::vector<uint32_t> &indices) {
   ib_.view.Format = DXGI_FORMAT_R32_UINT;
   ib_.view.SizeInBytes = sizeBytes;
 }
+
+} // namespace Chaso

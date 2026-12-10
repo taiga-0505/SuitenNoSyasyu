@@ -13,6 +13,7 @@
 #include <nlohmann/json.hpp>
 #include <any>
 
+namespace Chaso {
 /// @class Entity
 /// @brief 軽量なエンティティクラス。コンポーネントを保持するだけの最小限の入れ物
 /// @details テンプレートの AddComponent / GetComponent で型安全にコンポーネントを管理する。
@@ -396,3 +397,5 @@ private:
     return ++counter;
   }
 };
+
+} // namespace Chaso

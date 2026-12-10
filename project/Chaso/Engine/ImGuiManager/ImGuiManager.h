@@ -12,6 +12,7 @@
 struct ImFont; // Release では型だけ前方宣言
 #endif
 
+namespace Chaso {
 /// @class ImGuiManager
 /// @brief ImGui の初期化、更新、描画を管理するクラス
 /// @details DirectX12 バックエンドを使用した ImGui のライフサイクルを管理する。
@@ -62,5 +63,7 @@ private:
 
   /// @brief ImGui 用の SRV スロット（0 番）を予約する
   /// @param core Dx12Core インスタンス
-  void reserveSrvSlotForImGui_(Dx12Core &core);
+  void ReserveSrvSlotForImGui_(Dx12Core &core);
 };
+
+} // namespace Chaso

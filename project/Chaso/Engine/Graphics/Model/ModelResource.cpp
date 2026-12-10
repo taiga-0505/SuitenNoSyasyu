@@ -10,8 +10,7 @@
 #include <cstring>
 #include <format>
 
-using namespace RC;
-
+namespace Chaso {
 ModelResource::~ModelResource() {
   // 定数バッファは DynamicCB（毎フレームの一時領域）なので解放するものは無い。
   // CS スキニング用の GPU リソースは、直前のフレームの GPU がまだ使っている可能性があるので遅延解放する
@@ -322,96 +321,8 @@ void ModelResource::DrawBatch(ID3D12GraphicsCommandList *cmdList,
                               const Matrix4x4 &view, const Matrix4x4 &proj,
                               const std::vector<Transform> &instances,
                               FrameResource &frame, bool worldOnly) {
-  if (!isReady_ || !mesh_ || !mesh_->Ready() || instances.empty()) {
-    return;
-  }
-
-  const auto &items = mesh_->DrawItems();
-
-  const auto &vbv = mesh_->VBV();
-  cmdList->IASetVertexBuffers(0, 1, &vbv);
-  cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-  cbMat_.dyn.Ptr()->useNormalMap = (normalMapSrv_.ptr != 0) ? 1 : 0;
-  cbMat_.dyn.Ptr()->useRoughnessMap = (roughnessMapSrv_.ptr != 0) ? 1 : 0;
-
-  cmdList->SetGraphicsRootConstantBufferView(
-      0, cbMat_.dyn.Address());
-
-  if (textureSrv_.ptr == 0) {
-    EnsureMaterialSrvsLoaded_();
-  }
-
-  const D3D12_GPU_VIRTUAL_ADDRESS lightAddr =
-      (externalLightCBAddress_ != 0)
-          ? externalLightCBAddress_
-          : cbLight_.dyn.Address();
-  cmdList->SetGraphicsRootConstantBufferView(3, lightAddr);
-
-  // FrameResource から SRV 領域を一括確保
-  const uint32_t count = static_cast<uint32_t>(instances.size());
-  const uint32_t dataSize = count * static_cast<uint32_t>(sizeof(InstanceDataGPU));
-
-  // フレームリソースが足りないときは描かない（AllocSRV は Release ビルドで範囲外を返すため）
-  if (!frame.HasSRVSpace(dataSize)) {
-    return;
-  }
-  void *mapped = nullptr;
-  D3D12_GPU_VIRTUAL_ADDRESS instAddr = frame.AllocSRV(dataSize, &mapped);
-  auto *dst = reinterpret_cast<InstanceDataGPU *>(mapped);
-
-  if (worldOnly) {
-    // シャドウパス：VS は World しか読まないので WVP / 逆転置行列（4x4 の逆行列）を省く。
-    // 壁・床は数百インスタンス × 影タイル数だけ毎フレーム通るため効果が大きい
-    for (uint32_t i = 0; i < count; ++i) {
-      const Transform &tr = instances[i];
-      dst[i].World = MakeAffineMatrix(tr.scale, tr.rotation, tr.translation);
-      dst[i].color = {1, 1, 1, 1};
-    }
-  } else {
-    const Matrix4x4 viewProj = Multiply(view, proj); // ループ不変
-    for (uint32_t i = 0; i < count; ++i) {
-      const Transform &tr = instances[i];
-      Matrix4x4 world = MakeAffineMatrix(tr.scale, tr.rotation, tr.translation);
-      dst[i].World = world;
-      dst[i].WVP = Multiply(world, viewProj);
-      dst[i].WorldInverseTranspose = Transpose(Inverse(world));
-      dst[i].color = {1, 1, 1, 1};
-    }
-  }
-
-  cmdList->SetGraphicsRootShaderResourceView(1, instAddr);
-
-  if (items.empty()) {
-    const D3D12_GPU_DESCRIPTOR_HANDLE mainSrv =
-        (textureSrv_.ptr != 0) ? textureSrv_ : GetSrvForMaterial_(0);
-    cmdList->SetGraphicsRootDescriptorTable(2, mainSrv);
-    cmdList->SetGraphicsRootDescriptorTable(9, (normalMapSrv_.ptr != 0) ? normalMapSrv_ : mainSrv);
-    cmdList->SetGraphicsRootDescriptorTable(10, (roughnessMapSrv_.ptr != 0) ? roughnessMapSrv_ : mainSrv);
-    if (mesh_->HasIndexBuffer()) {
-      cmdList->IASetIndexBuffer(&mesh_->IBV());
-      cmdList->DrawIndexedInstanced(mesh_->IndexCount(), count, 0, 0, 0);
-    } else {
-      cmdList->DrawInstanced(mesh_->VertexCount(), count, 0, 0);
-    }
-  } else {
-    if (mesh_->HasIndexBuffer()) {
-      cmdList->IASetIndexBuffer(&mesh_->IBV());
-    }
-    for (const auto &it : items) {
-      const D3D12_GPU_DESCRIPTOR_HANDLE mainSrv =
-          (textureSrv_.ptr != 0) ? textureSrv_
-                                 : GetSrvForMaterial_(it.materialIndex);
-      cmdList->SetGraphicsRootDescriptorTable(2, mainSrv);
-      cmdList->SetGraphicsRootDescriptorTable(9, (normalMapSrv_.ptr != 0) ? normalMapSrv_ : mainSrv);
-      cmdList->SetGraphicsRootDescriptorTable(10, (roughnessMapSrv_.ptr != 0) ? roughnessMapSrv_ : mainSrv);
-      if (mesh_->HasIndexBuffer() && it.indexCount > 0) {
-        cmdList->DrawIndexedInstanced(it.indexCount, count, it.indexStart, 0, 0);
-      } else {
-        cmdList->DrawInstanced(it.vertexCount, count, it.vertexStart, 0);
-      }
-    }
-  }
+  // 白（{1, 1, 1, 1}）を掛けるだけなので、カラー指定版に任せる
+  DrawBatch(cmdList, view, proj, instances, Chaso::Vector4{1.0f, 1.0f, 1.0f, 1.0f}, frame, worldOnly);
 }
 
 // ============================================================================
@@ -421,7 +332,7 @@ void ModelResource::DrawBatch(ID3D12GraphicsCommandList *cmdList,
 void ModelResource::DrawBatch(ID3D12GraphicsCommandList *cmdList,
                               const Matrix4x4 &view, const Matrix4x4 &proj,
                               const std::vector<Transform> &instances,
-                              const RC::Vector4 &color,
+                              const Chaso::Vector4 &color,
                               FrameResource &frame, bool worldOnly) {
   if (!isReady_ || !mesh_ || !mesh_->Ready() || instances.empty()) {
     return;
@@ -811,3 +722,5 @@ void ModelResource::DrawSkinnedCS(ID3D12GraphicsCommandList *cmdList,
     }
   }
 }
+
+} // namespace Chaso

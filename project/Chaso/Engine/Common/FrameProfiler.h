@@ -29,6 +29,7 @@
 #include <string>
 #include <unordered_map>
 
+namespace Chaso {
 /// @class FrameProfiler
 /// @brief フレーム内の区間ごとの CPU 時間を集計する
 class FrameProfiler {
@@ -141,7 +142,9 @@ private:
 #if RC_ENABLE_IMGUI
 /// @brief このスコープの CPU 時間を name の区間として計測する
 #define CHASO_PROFILE_SCOPE(name) \
-  FrameProfileScope CHASO_PROFILE_CONCAT_(chasoProfileScope_, __LINE__)(name)
+  ::Chaso::FrameProfileScope CHASO_PROFILE_CONCAT_(chasoProfileScope_, __LINE__)(name)
 #else
 #define CHASO_PROFILE_SCOPE(name) ((void)0)
 #endif
+
+} // namespace Chaso

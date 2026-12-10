@@ -8,10 +8,9 @@
 
 #include "Common/Log/Log.h"
 #include "Math/Math.h"
-#include "function/function.h"
+#include "BufferUtil.h"
 
-namespace RC {
-
+namespace Chaso {
 // ============================================================================
 // 初期化・終了
 // ============================================================================
@@ -510,4 +509,4 @@ std::u32string FontManager::DecodeWide(std::wstring_view w) {
   return out;
 }
 
-} // namespace RC
+} // namespace Chaso

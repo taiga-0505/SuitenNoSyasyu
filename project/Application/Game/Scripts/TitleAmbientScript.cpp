@@ -42,7 +42,7 @@
 //   - 出てくるもの（種類ごとに JSON で on/off・頻度・速さ・大きさを変えられる）:
 //       shark : shark.obj を水面すれすれで泳がせる。背中と背ビレだけが水面から出て、
 //               水中の胴は水面シェーダの岸辺フォーム（深度差）で白く泡立って見える。
-//       drift : 木箱・樽・流木。水面の波（RC::SampleWaterWaveHeight）と波紋（RenderInteractiveWater の
+//       drift : 木箱・樽・流木。水面の波（Chaso::SampleWaterWaveHeight）と波紋（RenderInteractiveWater の
 //               読み戻し。タイトルでは TitleScreenScript が有効化）に合わせて浮き沈み・傾く。
 //               サメと船は自分の航跡を拾って暴れるので波紋には乗せない（波だけ）
 //       gull  : カモメ。bird.glb（敵の鳥と同じモデル）のクリップ Flap / Glide で羽ばたき・滑空する。群れで来ることがある
@@ -90,17 +90,17 @@ using namespace PartPose;
 ///          PrimitiveMesh は次フレーム冒頭まで同期されないため 1 フレーム遅れて見える。
 ///          出現した瞬間に前回の位置で 1 フレーム映るのを防ぐ目的もある。
 /// @param e 対象のエンティティ
-inline void SyncRender(Entity &e) {
-  auto *tr = e.GetComponent<TransformComponent>();
+inline void SyncRender(Chaso::Entity &e) {
+  auto *tr = e.GetComponent<Chaso::TransformComponent>();
   if (!tr) return;
-  if (auto *pm = e.GetComponent<PrimitiveMeshComponent>()) {
+  if (auto *pm = e.GetComponent<Chaso::PrimitiveMeshComponent>()) {
     if (pm->meshHandle >= 0) {
-      if (auto *p = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *p = tr->ToTransform();
+      if (auto *p = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *p = tr->ToTransform();
     }
   }
-  if (auto *ren = e.GetComponent<ModelRendererComponent>()) {
+  if (auto *ren = e.GetComponent<Chaso::ModelRendererComponent>()) {
     if (ren->modelHandle >= 0) {
-      if (auto *p = RC::GetModelTransformPtr(ren->modelHandle)) *p = tr->ToTransform();
+      if (auto *p = Chaso::GetModelTransformPtr(ren->modelHandle)) *p = tr->ToTransform();
     }
   }
 }
@@ -112,7 +112,7 @@ inline void SyncRender(Entity &e) {
 /// @param strength 強さ（負なら押し下げる）
 /// @return 入れられたら true
 inline bool PushWaveSource(float x, float z, float radius, float strength) {
-  return RC::AddWaveSourceAtWorld(x, z, radius, strength); // 範囲外・64 個超えは捨てられる（false）
+  return Chaso::AddWaveSourceAtWorld(x, z, radius, strength); // 範囲外・64 個超えは捨てられる（false）
 }
 
 } // namespace TitleAmbientDetail
@@ -148,7 +148,7 @@ inline bool PushWaveSource(float x, float z, float radius, float strength) {
 ///   ＋ 種類ごとの項目（Serialize の中身を参照）
 /// @note クラス設計: 設定値はすべて private。画面を横切るもの 1 体は AmbientActor の派生クラスで、
 ///          本スクリプトの private な入れ子クラスとして宣言している（friend 無しで設定値・乱数に触れるため）。
-class TitleAmbientScript : public ScriptableEntity {
+class TitleAmbientScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 全設定を JSON にする（種類ごとの設定は "shark" / "drift" / "gull" / "ship" のオブジェクト）
   /// @return JSON オブジェクト
@@ -513,9 +513,9 @@ protected:
   /// @brief 再生中だけ、プールを少しずつ作り、画面範囲を確定させ、出ているものを動かし、間隔ごとに新しく出す
   /// @param deltaTime 前フレームからの経過秒
   void OnUpdate(float deltaTime) override {
-    SceneContext *ctx = GetSceneContext();
-    if (!ctx || !ctx->isPlaying() || deltaTime <= 0.0f) return;
-    Scene *scene = GetScene();
+    Chaso::SceneContext *ctx = GetSceneContext();
+    if (!ctx || !ctx->IsPlaying() || deltaTime <= 0.0f) return;
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
 
     // プールは 1 フレーム 1 体ずつ作る（BuildPools で予定を積み、BuildNextPooled で進める）
@@ -532,10 +532,10 @@ protected:
     crestSourcesThisFrame_ = 0;
     // 泡の残り方（全シーン共通の設定なので、このシーンにいる間だけ上書きし OnDestroy で戻す）
     if (!foamParamsSaved_) {
-      RC::GetInteractiveFoamParams(savedFoamDecay_, savedFoamSpread_, savedCrestDecay_);
+      Chaso::GetInteractiveFoamParams(savedFoamDecay_, savedFoamSpread_, savedCrestDecay_);
       foamParamsSaved_ = true;
     }
-    RC::SetInteractiveFoamParams(foamDecay, foamSpread, crestDecay);
+    Chaso::SetInteractiveFoamParams(foamDecay, foamSpread, crestDecay);
 
     // 種類は知らずに、基底のポインタ経由で更新する（中身は派生クラスの OnTick）
     for (auto &a : actors_) {
@@ -569,7 +569,7 @@ protected:
     buildQueue_.clear();
     buildIndex_ = 0;
     if (foamParamsSaved_) {
-      RC::SetInteractiveFoamParams(savedFoamDecay_, savedFoamSpread_, savedCrestDecay_);
+      Chaso::SetInteractiveFoamParams(savedFoamDecay_, savedFoamSpread_, savedCrestDecay_);
       foamParamsSaved_ = false;
     }
   }
@@ -602,7 +602,7 @@ private:
     float speedMax = 2.0f;
     float scaleMin = 1.0f;
     float scaleMax = 1.0f;
-    std::vector<RC::Vector2> lanes; ///< 中心 Z の帯 [zMin, zMax]。空なら自由に横切る
+    std::vector<Chaso::Vector2> lanes; ///< 中心 Z の帯 [zMin, zMax]。空なら自由に横切る
   };
 
   /// @brief 1 体を構成する部位 1 つ（エンティティと、本体に対する配置）
@@ -610,17 +610,17 @@ private:
   ///          以前は役割（enum Role: 固定 / 翼の内側 / 翼の外側 / 旗）を持ち、置く処理が役割で分岐していた。
   ///          今は役割ごとに持ち主のクラスの別の入れ物へ分けて持つので、部位自身は役割を知らない。
   struct Part {
-    std::weak_ptr<Entity> entity;
+    std::weak_ptr<Chaso::Entity> entity;
     float side = 0.0f;           ///< 翼の左右（+1 右 / -1 左）
-    RC::Vector3 offset{};        ///< 本体中心からの位置（本体ローカル、scale 1 のとき）
-    RC::Vector3 scale{1, 1, 1};  ///< Transform の scale（scale 1 のとき）
+    Chaso::Vector3 offset{};        ///< 本体中心からの位置（本体ローカル、scale 1 のとき）
+    Chaso::Vector3 scale{1, 1, 1};  ///< Transform の scale（scale 1 のとき）
     Mat3 local = TitleAmbientDetail::Identity(); ///< 本体に対する部位の向き
   };
 
   /// @brief 航跡の道筋 1 点：船首がそこを通ったときの位置・右方向・道のり（不変条件の無い値の束なので struct）
   struct WakeSample {
-    RC::Vector3 pos{};
-    RC::Vector3 right{};
+    Chaso::Vector3 pos{};
+    Chaso::Vector3 right{};
     float dist = 0.0f;
   };
 
@@ -642,7 +642,7 @@ private:
     /// @param fwd 進行方向（xz、正規化済み）
     /// @param spacing 記録する間隔（m）
     /// @param length V の長さ（m）
-    void Advance(const RC::Vector3 &bow, const RC::Vector3 &fwd, float spacing, float length) {
+    void Advance(const Chaso::Vector3 &bow, const Chaso::Vector3 &fwd, float spacing, float length) {
       if (hasLast_) {
         const float dx = bow.x - last_.x;
         const float dz = bow.z - last_.z;
@@ -670,7 +670,7 @@ private:
   private:
     std::vector<WakeSample> samples_; ///< 通った道筋（古い順）
     float path_ = 0.0f;               ///< 船首が進んだ道のり（m）
-    RC::Vector3 last_{};              ///< 前フレームの船首位置
+    Chaso::Vector3 last_{};              ///< 前フレームの船首位置
     bool hasLast_ = false;            ///< last_ が有効か
   };
 
@@ -727,7 +727,7 @@ private:
     /// @brief 部位のエンティティを作る（プール作成時に 1 回。どれも非アクティブで作る）
     /// @param s 本体（設定値・エンティティ生成の窓口）
     /// @param scene 対象のシーン
-    virtual void Build(TitleAmbientScript &s, Scene *scene) = 0;
+    virtual void Build(TitleAmbientScript &s, Chaso::Scene *scene) = 0;
 
     /// @brief 出現させる（大きさ・速さを乱数で決め、出現位置を選んでアクティブにする）
     /// @param s 本体
@@ -758,9 +758,9 @@ private:
       if (parts_.empty()) return false;
       auto e = parts_[0].entity.lock();
       if (!e) return false;
-      auto *ren = e->GetComponent<ModelRendererComponent>();
+      auto *ren = e->GetComponent<Chaso::ModelRendererComponent>();
       if (!ren) return true; // プリミティブの組み合わせ
-      return ren->modelHandle >= 0 && RC::IsModelReady(ren->modelHandle);
+      return ren->modelHandle >= 0 && Chaso::IsModelReady(ren->modelHandle);
     }
 
     /// @brief 画面外判定に使う平面の高さ
@@ -818,7 +818,7 @@ private:
     bool IsActive() const { return active_; }
     /// @brief 本体中心（XZ。y は空を飛ぶものだけ使う）
     /// @return 位置
-    const RC::Vector3 &Pos() const { return pos_; }
+    const Chaso::Vector3 &Pos() const { return pos_; }
     /// @brief 基準の進行方位（rad）
     /// @return 方位
     float Heading() const { return heading_; }
@@ -827,7 +827,7 @@ private:
     float Yaw() const { return yaw_; }
     /// @brief 出現時の進行方向
     /// @return 方向（xz）
-    const RC::Vector3 &Dir() const { return dir_; }
+    const Chaso::Vector3 &Dir() const { return dir_; }
     /// @brief 基準の速さ（m/s）
     /// @return 速さ
     float Speed() const { return speed_; }
@@ -865,7 +865,7 @@ private:
     void SetLaneRadius(float v) { laneRadius_ = v; }
     /// @brief 位置を設定する
     /// @param p 位置
-    void SetPos(const RC::Vector3 &p) { pos_ = p; }
+    void SetPos(const Chaso::Vector3 &p) { pos_ = p; }
     /// @brief 高さだけ設定する
     /// @param y 高さ
     void SetPosY(float y) { pos_.y = y; }
@@ -874,13 +874,13 @@ private:
     void SetHeading(float v) { heading_ = v; }
     /// @brief 出現時の進行方向を設定する
     /// @param d 方向（xz）
-    void SetDir(const RC::Vector3 &d) { dir_ = d; }
+    void SetDir(const Chaso::Vector3 &d) { dir_ = d; }
     /// @brief 出現位置（xz）と進行方位・方向をまとめて設定する
     /// @param x 位置 X
     /// @param z 位置 Z
     /// @param heading 進行方位（rad）
     /// @param dir 進行方向（xz）
-    void SetPath(float x, float z, float heading, const RC::Vector3 &dir) {
+    void SetPath(float x, float z, float heading, const Chaso::Vector3 &dir) {
       pos_.x = x;
       pos_.z = z;
       heading_ = heading;
@@ -929,8 +929,8 @@ private:
     /// @param offset 本体中心からの位置（本体ローカル、scale 1 のとき）
     /// @param scale 部位の大きさ（scale 1 のとき）
     /// @param local 本体に対する部位の向き
-    void AddRigidPrimitive(TitleAmbientScript &s, Scene *scene, const std::string &name, PrimitiveType type,
-                           const RC::Vector4 &color, const RC::Vector3 &offset, const RC::Vector3 &scale,
+    void AddRigidPrimitive(TitleAmbientScript &s, Chaso::Scene *scene, const std::string &name, Chaso::PrimitiveType type,
+                           const Chaso::Vector4 &color, const Chaso::Vector3 &offset, const Chaso::Vector3 &scale,
                            const Mat3 &local = TitleAmbientDetail::Identity()) {
       Part p;
       if (s.MakePrimitivePart(scene, name, type, color, offset, scale, p, local)) parts_.push_back(p);
@@ -945,9 +945,9 @@ private:
     /// @param defaultClip 最初に再生するクリップ名
     /// @param offset 本体中心からの位置（本体ローカル、scale 1 のとき）
     /// @param scale モデルの大きさ（scale 1 のとき。一様）
-    void AddRigidModel(TitleAmbientScript &s, Scene *scene, const std::string &name, const std::string &path,
-                       const std::vector<AnimationClip> &clips, const std::string &defaultClip,
-                       const RC::Vector3 &offset, float scale) {
+    void AddRigidModel(TitleAmbientScript &s, Chaso::Scene *scene, const std::string &name, const std::string &path,
+                       const std::vector<Chaso::AnimationClip> &clips, const std::string &defaultClip,
+                       const Chaso::Vector3 &offset, float scale) {
       Part p;
       if (s.MakeModelPart(scene, name, path, clips, defaultClip, offset, scale, p)) parts_.push_back(p);
     }
@@ -955,7 +955,7 @@ private:
     /// @brief 固定部位をすべて本体姿勢に合わせて置く
     /// @param bodyPos 本体のワールド位置
     /// @param body 本体の回転
-    void PlaceRigid(const RC::Vector3 &bodyPos, const Mat3 &body) const {
+    void PlaceRigid(const Chaso::Vector3 &bodyPos, const Mat3 &body) const {
       for (const Part &p : parts_) PlaceAttached(p, bodyPos, body, p.local);
     }
 
@@ -964,8 +964,8 @@ private:
     /// @param bodyPos 本体のワールド位置
     /// @param body 本体の回転
     /// @param local 本体に対する部位の向き（旗・尾びれのように動かすものはここで差し替える）
-    void PlaceAttached(const Part &p, const RC::Vector3 &bodyPos, const Mat3 &body, const Mat3 &local) const {
-      const RC::Vector3 off = TitleAmbientDetail::ScaleV(p.offset, scale_);
+    void PlaceAttached(const Part &p, const Chaso::Vector3 &bodyPos, const Mat3 &body, const Mat3 &local) const {
+      const Chaso::Vector3 off = TitleAmbientDetail::ScaleV(p.offset, scale_);
       PlacePart(p, TitleAmbientDetail::AddV(bodyPos, TitleAmbientDetail::Apply(off, body)),
                 TitleAmbientDetail::MatMul(local, body));
     }
@@ -974,10 +974,10 @@ private:
     /// @param p 部位
     /// @param worldPos ワールド位置
     /// @param rot ワールド回転
-    void PlacePart(const Part &p, const RC::Vector3 &worldPos, const Mat3 &rot) const {
+    void PlacePart(const Part &p, const Chaso::Vector3 &worldPos, const Mat3 &rot) const {
       auto e = p.entity.lock();
       if (!e) return;
-      auto *tr = e->GetComponent<TransformComponent>();
+      auto *tr = e->GetComponent<Chaso::TransformComponent>();
       if (!tr) return;
       tr->position = worldPos;
       tr->rotation = TitleAmbientDetail::ToEngineEuler(rot);
@@ -987,16 +987,16 @@ private:
 
     /// @brief 本体がモデル 1 つで描かれていれば、そのアニメーションを返す
     /// @return AnimationComponent（プリミティブの組み合わせなら nullptr）
-    AnimationComponent *PartAnimation() const {
+    Chaso::AnimationComponent *PartAnimation() const {
       if (parts_.empty()) return nullptr;
       auto e = parts_[0].entity.lock();
-      return e ? e->GetComponent<AnimationComponent>() : nullptr;
+      return e ? e->GetComponent<Chaso::AnimationComponent>() : nullptr;
     }
 
   private:
     bool active_ = false;      ///< 出ているか
     std::vector<Part> parts_;  ///< 固定部位（本体の姿勢にそのまま付いていく部位）
-    RC::Vector3 pos_{};        ///< 本体中心（XZ）。y はカモメだけ使う（飛ぶ高さ）
+    Chaso::Vector3 pos_{};        ///< 本体中心（XZ）。y はカモメだけ使う（飛ぶ高さ）
     float heading_ = 0.0f;     ///< 基準の進行方位（rad）
     float yaw_ = 0.0f;         ///< 今の向き（蛇行・旋回込み）
     float speed_ = 1.0f;       ///< 基準の速さ（m/s）
@@ -1005,7 +1005,7 @@ private:
     float laneRadius_ = 1.0f;  ///< レーンで他と重ならないための半幅（m、scale 込み）
     float t_ = 0.0f;           ///< 出現からの秒数
     float phase_ = 0.0f;       ///< 動きの位相ずらし
-    RC::Vector3 dir_{0, 0, 1}; ///< 出現時の進行方向
+    Chaso::Vector3 dir_{0, 0, 1}; ///< 出現時の進行方向
   };
 
   /// @class FloatingActor
@@ -1047,9 +1047,9 @@ private:
     /// @param fwd 本体の前方向（Facing）
     /// @param right 本体の右方向
     /// @param restitution 跳ね返り係数
-    virtual void OnLetterContact(TitleAmbientScript &s, size_t letter, const RC::Vector3 &n, float depth,
-                                 bool first, const RC::Vector3 &point, const RC::Vector3 &fwd,
-                                 const RC::Vector3 &right, float restitution) = 0;
+    virtual void OnLetterContact(TitleAmbientScript &s, size_t letter, const Chaso::Vector3 &n, float depth,
+                                 bool first, const Chaso::Vector3 &point, const Chaso::Vector3 &fwd,
+                                 const Chaso::Vector3 &right, float restitution) = 0;
 
     /// @brief カーソルの波を受けたとき、揺れ以外に起きること（既定は何もしない）
     /// @param s 本体
@@ -1076,8 +1076,8 @@ private:
 
     /// @brief 今の速度（xz、m/s。進行 ＋ 押された分）
     /// @return 速度
-    RC::Vector3 Velocity() const {
-      const RC::Vector3 f = TitleAmbientDetail::Forward(Heading());
+    Chaso::Vector3 Velocity() const {
+      const Chaso::Vector3 f = TitleAmbientDetail::Forward(Heading());
       const float sp = CurrentSpeed();
       return {f.x * sp + knock_.x, 0.0f, f.z * sp + knock_.z};
     }
@@ -1146,7 +1146,7 @@ private:
 
     /// @brief 進行とは別の xz 速度（m/s）
     /// @return 速度
-    const RC::Vector3 &Knock() const { return knock_; }
+    const Chaso::Vector3 &Knock() const { return knock_; }
     /// @brief 揺れのロール（rad。右が上がると正）
     /// @return ロール
     float RockRoll() const { return rockRoll_; }
@@ -1158,7 +1158,7 @@ private:
     void SetContactCooldown(float v) { contactCooldown_ = v; }
 
   private:
-    RC::Vector3 knock_{};          ///< 進行とは別の xz 速度（m/s）。だんだん 0 へ戻る
+    Chaso::Vector3 knock_{};          ///< 進行とは別の xz 速度（m/s）。だんだん 0 へ戻る
     float rockRoll_ = 0.0f;        ///< 揺れのロール（rad。右が上がると正）
     float rockRollVel_ = 0.0f;     ///< その角速度（rad/s）
     float rockPitch_ = 0.0f;       ///< 揺れのピッチ（rad。前が上がると正）
@@ -1191,10 +1191,10 @@ private:
     /// @brief shark モデル 1 つを作る（アニメーションは無い）
     /// @param s 本体
     /// @param scene 対象のシーン
-    void Build(TitleAmbientScript &s, Scene *scene) override {
+    void Build(TitleAmbientScript &s, Chaso::Scene *scene) override {
       auto e = s.MakeEntity(scene, "AmbientShark");
       if (!e) return;
-      auto &mr = e->AddComponent<ModelRendererComponent>();
+      auto &mr = e->AddComponent<Chaso::ModelRendererComponent>();
       mr.modelPath = s.sharkModelPath;
       scene->InitDynamicEntityRuntime(*e);
       e->SetActive(false);
@@ -1315,19 +1315,19 @@ private:
       using namespace TitleAmbientDetail;
       const TitleAmbientScript &s = *script_;
       if (!s.view_.valid) return false;
-      const RC::Vector3 f = Forward(Yaw());
+      const Chaso::Vector3 f = Forward(Yaw());
       const float len = Speed() * kSharkJumpBoost * (std::max)(s.sharkJumpDuration, 0.1f);
       const float hw = s.view_.halfW - 2.0f, hh = s.view_.halfH - 2.0f;
       const TitleBlackboard::State &bb = TitleBlackboard::Get();
       const float r = 0.35f * Scale() + 0.6f;
-      const RC::Vector3 &pos = Pos();
+      const Chaso::Vector3 &pos = Pos();
       for (int k = 0; k <= 4; ++k) {
         const float t = static_cast<float>(k) / 4.0f;
         const float x = pos.x + f.x * len * t;
         const float z = pos.z + f.z * len * t;
         // 踏み切りから着水まで画面の内側（跳ぶところが見えるように）
         if (std::fabs(x - s.view_.cx) > hw || std::fabs(z - s.view_.cz) > hh) return false;
-        RC::Vector3 n{};
+        Chaso::Vector3 n{};
         float depth = 0.0f;
         for (const auto &L : bb.Letters()) {
           if (L.visible && TitleBlackboard::CircleVsLetter(L, x, z, r, n, depth)) return false;
@@ -1348,8 +1348,8 @@ private:
       jumpH_ = s.sharkJumpHeight * (Scale() / 4.0f) * s.Rand(0.85f, 1.15f);
       ++jumps_;
       jumpCooldown_ = s.sharkJumpCooldown + jumpDur_;
-      const RC::Vector3 f = Forward(Yaw());
-      const RC::Vector3 &pos = Pos();
+      const Chaso::Vector3 f = Forward(Yaw());
+      const Chaso::Vector3 &pos = Pos();
       Splash({pos.x + f.x * 0.3f * Scale(), 0.0f, pos.z + f.z * 0.3f * Scale()}, Scale(), false);
     }
 
@@ -1367,7 +1367,7 @@ private:
           s.sharkSwayDeg * kDeg * std::sin(Age() * kTwoPi / (std::max)(s.sharkSwayPeriod, 0.5f) + Phase());
       const float moveYaw = jumping ? Yaw() : Heading() + sway;
       const float speed = Speed() * (jumping ? kSharkJumpBoost : 1.0f);
-      const RC::Vector3 f = Forward(moveYaw);
+      const Chaso::Vector3 f = Forward(moveYaw);
       Translate(f.x * speed * dt, f.z * speed * dt);
       SetYaw(moveYaw);
 
@@ -1377,10 +1377,10 @@ private:
           wagAmp * s.sharkWagDeg * kDeg * std::sin(Age() * kTwoPi * s.sharkWagFrequency + Phase() * 1.7f);
       const float visYaw = moveYaw + wag;
       const float pivot = 0.3f * Scale();
-      const RC::Vector3 fv = Forward(visYaw);
-      const RC::Vector3 pos = Pos();
-      const RC::Vector3 head = {pos.x + f.x * pivot, 0.0f, pos.z + f.z * pivot};
-      const RC::Vector3 center = {head.x - fv.x * pivot, 0.0f, head.z - fv.z * pivot};
+      const Chaso::Vector3 fv = Forward(visYaw);
+      const Chaso::Vector3 pos = Pos();
+      const Chaso::Vector3 head = {pos.x + f.x * pivot, 0.0f, pos.z + f.z * pivot};
+      const Chaso::Vector3 center = {head.x - fv.x * pivot, 0.0f, head.z - fv.z * pivot};
 
       const float base = s.hasWater_ ? s.waterBaseY_ : s.view_.waterY;
       const float h = s.WaterHeight(center.x, center.z);
@@ -1408,7 +1408,7 @@ private:
         const Mat3 rot = MatMul(RotY(s.sharkModelYawOffsetDeg * kDeg), BodyMatrix(visYaw, pitchUp, roll));
         auto e = p.entity.lock();
         if (e) {
-          if (auto *tr = e->GetComponent<TransformComponent>()) {
+          if (auto *tr = e->GetComponent<Chaso::TransformComponent>()) {
             tr->position = {center.x, y, center.z};
             tr->rotation = ToEngineEuler(rot);
             tr->scale = {Scale(), Scale(), Scale()};
@@ -1421,7 +1421,7 @@ private:
       if (s.sharkWake && dt > 0.0f && !jumping) {
         const float nose = 0.45f * Scale();
         // 尾は頭と反対側へ同じくらい。水面に出ているのは背中と背ビレだけなので幅は細め
-        const RC::Vector3 tail = {center.x - fv.x * nose, 0.0f, center.z - fv.z * nose};
+        const Chaso::Vector3 tail = {center.x - fv.x * nose, 0.0f, center.z - fv.z * nose};
         s.Wake(trail_, Speed(), {center.x + fv.x * nose, 0.0f, center.z + fv.z * nose}, fv, s.sharkWakeLength,
                tail, 0.1f * Scale(), s.sharkFoam, dt);
       }
@@ -1432,32 +1432,32 @@ private:
     /// @param p 位置（xz）
     /// @param scale サメの全長（m）
     /// @param landing 着水なら true（踏み切りより大きい）
-    void Splash(const RC::Vector3 &p, float scale, bool landing) {
+    void Splash(const Chaso::Vector3 &p, float scale, bool landing) {
       TitleAmbientScript &s = *script_;
       const float k = std::clamp(scale / 4.0f, 0.5f, 2.0f) * (std::max)(s.sharkJumpSplash, 0.0f);
       if (k <= 0.0f) return;
       const int n = std::clamp(static_cast<int>((landing ? 22.0f : 12.0f) * k + 0.5f), 0, 64);
       for (int i = 0; i < n; ++i) {
-        RC::EffectParticleSpawn sp;
-        sp.kind = RC::EffectParticleKind::Splash;
+        Chaso::EffectParticleSpawn sp;
+        sp.kind = Chaso::EffectParticleKind::Splash;
         sp.position = {p.x + s.Rand(-0.3f, 0.3f), s.view_.waterY + 0.05f, p.z + s.Rand(-0.3f, 0.3f)};
         sp.scale = s.Rand(0.12f, 0.26f) * std::sqrt(k);
         sp.color = {0.88f, 0.94f, 1.0f, 0.85f};
         sp.impactFactor = landing ? s.Rand(0.35f, 0.55f) : s.Rand(0.25f, 0.4f);
-        RC::SpawnEffectParticle(sp);
+        Chaso::SpawnEffectParticle(sp);
       }
       if (landing) {
-        RC::EffectParticleSpawn col;
-        col.kind = RC::EffectParticleKind::HeavySplash;
+        Chaso::EffectParticleSpawn col;
+        col.kind = Chaso::EffectParticleKind::HeavySplash;
         col.position = {p.x, s.view_.waterY, p.z};
         col.scale = 0.7f * k;
         col.color = {0.9f, 0.95f, 1.0f, 1.0f};
         col.impactFactor = 0.12f; // 水柱の高さ ≒ 1.8m
-        RC::SpawnEffectParticle(col);
+        Chaso::SpawnEffectParticle(col);
       }
-      RC::AddWaveSourceAtWorld(p.x, p.z, 0.03f, -(landing ? 0.4f : 0.25f) * k);
-      RC::AddFoamSourceAtWorld(p.x, p.z, 0.02f, 1.2f * k);
-      RC::AddCrestFoamSourceAtWorld(p.x, p.z, 0.015f, 1.0f * k);
+      Chaso::AddWaveSourceAtWorld(p.x, p.z, 0.03f, -(landing ? 0.4f : 0.25f) * k);
+      Chaso::AddFoamSourceAtWorld(p.x, p.z, 0.02f, 1.2f * k);
+      Chaso::AddCrestFoamSourceAtWorld(p.x, p.z, 0.015f, 1.0f * k);
     }
 
     TitleAmbientScript *script_;      ///< 持ち主（設定値・乱数・水面）
@@ -1491,15 +1491,15 @@ private:
     float WaveSensitivity() const override { return 2.2f; }
 
     /// @brief 文字に当たると、ほとんど自分が動いて跳ね返る（文字は少しだけ押す）
-    void OnLetterContact(TitleAmbientScript &s, size_t letter, const RC::Vector3 &n, float depth, bool first,
-                         const RC::Vector3 &point, const RC::Vector3 &fwd, const RC::Vector3 &right,
+    void OnLetterContact(TitleAmbientScript &s, size_t letter, const Chaso::Vector3 &n, float depth, bool first,
+                         const Chaso::Vector3 &point, const Chaso::Vector3 &fwd, const Chaso::Vector3 &right,
                          float restitution) override {
       (void)fwd;
       // 漂流物はほとんど自分が動く（文字は少しだけ）
       Translate(n.x * depth * 0.85f, n.z * depth * 0.85f);
       TitleBlackboard::PushLetter(letter, {-n.x * depth * 0.15f, 0.0f, -n.z * depth * 0.15f},
                                   first ? s.contactLetterShake * 0.3f : 0.0f);
-      const RC::Vector3 v = Velocity();
+      const Chaso::Vector3 v = Velocity();
       const float vn = v.x * n.x + v.z * n.z;
       if (vn < 0.0f) {
         AddKnock(-(n.x * vn * (1.0f + restitution)), -(n.z * vn * (1.0f + restitution)));
@@ -1572,11 +1572,11 @@ private:
     /// @param dt 経過秒
     void OnTick(TitleAmbientScript &s, float dt) override {
       using namespace TitleAmbientDetail;
-      const RC::Vector3 f = Forward(Heading());
+      const Chaso::Vector3 f = Forward(Heading());
       // 波に揺られて速さが少し揺らぐ
       const float surge = 1.0f + 0.25f * std::sin(Age() * 0.9f + Phase());
       // 進行 ＋ ぶつかり・カーソルの波で受けた速さ（knock）
-      const RC::Vector3 knock = Knock();
+      const Chaso::Vector3 knock = Knock();
       Translate((f.x * Speed() * surge + knock.x) * dt, (f.z * Speed() * surge + knock.z) * dt);
       spin_ += (turn_ + spinKick_) * dt;
       SetYaw(Heading()); // 退場判定は進行方向で行う
@@ -1609,12 +1609,12 @@ private:
     /// @brief 箱と帯 2 本を作る
     /// @param s 本体
     /// @param scene 対象のシーン
-    void Build(TitleAmbientScript &s, Scene *scene) override {
-      const RC::Vector4 wood = {0.56f, 0.39f, 0.21f, 1.0f};
-      const RC::Vector4 woodDark = {0.33f, 0.22f, 0.11f, 1.0f};
-      AddRigidPrimitive(s, scene, "AmbientCrate", PrimitiveType::Box, wood, {0, 0, 0}, {0.9f, 0.9f, 0.9f});
-      AddRigidPrimitive(s, scene, "AmbientCrate_band", PrimitiveType::Box, woodDark, {0, 0, 0}, {0.94f, 0.94f, 0.16f});
-      AddRigidPrimitive(s, scene, "AmbientCrate_band", PrimitiveType::Box, woodDark, {0, 0, 0}, {0.16f, 0.94f, 0.94f});
+    void Build(TitleAmbientScript &s, Chaso::Scene *scene) override {
+      const Chaso::Vector4 wood = {0.56f, 0.39f, 0.21f, 1.0f};
+      const Chaso::Vector4 woodDark = {0.33f, 0.22f, 0.11f, 1.0f};
+      AddRigidPrimitive(s, scene, "AmbientCrate", Chaso::PrimitiveType::Box, wood, {0, 0, 0}, {0.9f, 0.9f, 0.9f});
+      AddRigidPrimitive(s, scene, "AmbientCrate_band", Chaso::PrimitiveType::Box, woodDark, {0, 0, 0}, {0.94f, 0.94f, 0.16f});
+      AddRigidPrimitive(s, scene, "AmbientCrate_band", Chaso::PrimitiveType::Box, woodDark, {0, 0, 0}, {0.16f, 0.94f, 0.94f});
     }
     /// @brief 円 1 つで覆う
     /// @param out 円の書き込み先
@@ -1636,14 +1636,14 @@ private:
     /// @brief 胴とたが 2 本を作る
     /// @param s 本体
     /// @param scene 対象のシーン
-    void Build(TitleAmbientScript &s, Scene *scene) override {
-      const RC::Vector4 wood = {0.56f, 0.39f, 0.21f, 1.0f};
+    void Build(TitleAmbientScript &s, Chaso::Scene *scene) override {
+      const Chaso::Vector4 wood = {0.56f, 0.39f, 0.21f, 1.0f};
       const Mat3 lying = TitleAmbientDetail::RotZ(TitleAmbientDetail::kHalfPi); // 円柱の軸（Y）を X へ寝かせる
-      AddRigidPrimitive(s, scene, "AmbientBarrel", PrimitiveType::Cylinder, wood, {0, 0, 0}, {0.36f, 1.0f, 0.36f},
+      AddRigidPrimitive(s, scene, "AmbientBarrel", Chaso::PrimitiveType::Cylinder, wood, {0, 0, 0}, {0.36f, 1.0f, 0.36f},
                         lying);
-      AddRigidPrimitive(s, scene, "AmbientBarrel_hoop", PrimitiveType::Cylinder, {0.24f, 0.24f, 0.26f, 1.0f},
+      AddRigidPrimitive(s, scene, "AmbientBarrel_hoop", Chaso::PrimitiveType::Cylinder, {0.24f, 0.24f, 0.26f, 1.0f},
                         {0.3f, 0, 0}, {0.38f, 0.07f, 0.38f}, lying);
-      AddRigidPrimitive(s, scene, "AmbientBarrel_hoop", PrimitiveType::Cylinder, {0.24f, 0.24f, 0.26f, 1.0f},
+      AddRigidPrimitive(s, scene, "AmbientBarrel_hoop", Chaso::PrimitiveType::Cylinder, {0.24f, 0.24f, 0.26f, 1.0f},
                         {-0.3f, 0, 0}, {0.38f, 0.07f, 0.38f}, lying);
     }
     /// @brief 円 1 つで覆う
@@ -1666,11 +1666,11 @@ private:
     /// @brief 幹と枝を作る
     /// @param s 本体
     /// @param scene 対象のシーン
-    void Build(TitleAmbientScript &s, Scene *scene) override {
+    void Build(TitleAmbientScript &s, Chaso::Scene *scene) override {
       const Mat3 lying = TitleAmbientDetail::RotZ(TitleAmbientDetail::kHalfPi); // 円柱の軸（Y）を X へ寝かせる
-      AddRigidPrimitive(s, scene, "AmbientLog", PrimitiveType::Cylinder, {0.40f, 0.29f, 0.18f, 1.0f}, {0, 0, 0},
+      AddRigidPrimitive(s, scene, "AmbientLog", Chaso::PrimitiveType::Cylinder, {0.40f, 0.29f, 0.18f, 1.0f}, {0, 0, 0},
                         {0.22f, 1.8f, 0.22f}, lying);
-      AddRigidPrimitive(s, scene, "AmbientLog_branch", PrimitiveType::Cylinder, {0.36f, 0.26f, 0.16f, 1.0f},
+      AddRigidPrimitive(s, scene, "AmbientLog_branch", Chaso::PrimitiveType::Cylinder, {0.36f, 0.26f, 0.16f, 1.0f},
                         {0.35f, 0.05f, 0.3f}, {0.07f, 0.6f, 0.07f},
                         TitleAmbientDetail::MatMul(TitleAmbientDetail::RotX(TitleAmbientDetail::kHalfPi),
                                                    TitleAmbientDetail::RotY(0.6f)));
@@ -1710,7 +1710,7 @@ private:
     /// @brief bird.glb のモデル、または胴・頭・くちばし・尾・内翼・外翼のプリミティブを作る
     /// @param s 本体
     /// @param scene 対象のシーン
-    void Build(TitleAmbientScript &s, Scene *scene) override {
+    void Build(TitleAmbientScript &s, Chaso::Scene *scene) override {
       if (!s.gullModelPath.empty()) {
         // bird.glb は胴の半長 = 1。プリミティブの胴（半長 0.72）に大きさを合わせる。
         // クリップの index は bird.glb の並び（0 Flap / 6 Glide）
@@ -1719,17 +1719,17 @@ private:
                       kGullModelScale);
         return;
       }
-      const RC::Vector4 white = {0.97f, 0.97f, 0.96f, 1.0f};
-      const RC::Vector4 gray = {0.74f, 0.77f, 0.80f, 1.0f};
-      const RC::Vector4 tip = {0.14f, 0.15f, 0.17f, 1.0f};
-      const RC::Vector4 beak = {0.98f, 0.78f, 0.18f, 1.0f};
+      const Chaso::Vector4 white = {0.97f, 0.97f, 0.96f, 1.0f};
+      const Chaso::Vector4 gray = {0.74f, 0.77f, 0.80f, 1.0f};
+      const Chaso::Vector4 tip = {0.14f, 0.15f, 0.17f, 1.0f};
+      const Chaso::Vector4 beak = {0.98f, 0.78f, 0.18f, 1.0f};
       // 大きさは胴の長さを 1 とした値（球は半径、箱は辺の長さ）。+Z が頭
-      AddRigidPrimitive(s, scene, "AmbientGull", PrimitiveType::Sphere, white, {0, 0, 0}, {0.26f, 0.24f, 0.72f});
-      AddRigidPrimitive(s, scene, "AmbientGull_head", PrimitiveType::Sphere, white, {0, 0.12f, 0.72f},
+      AddRigidPrimitive(s, scene, "AmbientGull", Chaso::PrimitiveType::Sphere, white, {0, 0, 0}, {0.26f, 0.24f, 0.72f});
+      AddRigidPrimitive(s, scene, "AmbientGull_head", Chaso::PrimitiveType::Sphere, white, {0, 0.12f, 0.72f},
                         {0.22f, 0.21f, 0.24f});
-      AddRigidPrimitive(s, scene, "AmbientGull_beak", PrimitiveType::Sphere, beak, {0, 0.09f, 0.98f},
+      AddRigidPrimitive(s, scene, "AmbientGull_beak", Chaso::PrimitiveType::Sphere, beak, {0, 0.09f, 0.98f},
                         {0.05f, 0.045f, 0.16f});
-      AddRigidPrimitive(s, scene, "AmbientGull_tail", PrimitiveType::Box, white, {0, 0.04f, -0.82f},
+      AddRigidPrimitive(s, scene, "AmbientGull_tail", Chaso::PrimitiveType::Box, white, {0, 0.04f, -0.82f},
                         {0.42f, 0.05f, 0.42f});
       AddWing(s, scene, innerWings_, "AmbientGull_wing", gray, {0.2f, 0.12f, 0.08f}, {1.1f, 0.06f, 0.55f}, 1.0f);
       AddWing(s, scene, innerWings_, "AmbientGull_wing", gray, {-0.2f, 0.12f, 0.08f}, {1.1f, 0.06f, 0.55f}, -1.0f);
@@ -1759,9 +1759,9 @@ private:
       std::uniform_int_distribution<int> nd(1, (std::max)(1, (std::min)(s.gullFlockMax, room)));
       const int count = nd(s.rng_);
 
-      const RC::Vector3 fwd = Forward(leader->Heading());
-      const RC::Vector3 right = {fwd.z, 0.0f, -fwd.x};
-      const RC::Vector3 start = leader->Pos();
+      const Chaso::Vector3 fwd = Forward(leader->Heading());
+      const Chaso::Vector3 right = {fwd.z, 0.0f, -fwd.x};
+      const Chaso::Vector3 start = leader->Pos();
       for (int i = 0; i < count; ++i) {
         // 2 羽目以降も Kind::Gull の空き（＝ GullActor）から選ぶ
         GullActor *g = (i == 0) ? leader : dynamic_cast<GullActor *>(s.FreeActor(Kind::Gull));
@@ -1815,7 +1815,7 @@ private:
       // ゆるく旋回しながら飛ぶ。旋回に合わせてバンクする
       SetHeading(WrapAngle(Heading() + turn_ * dt));
       SetYaw(Heading());
-      const RC::Vector3 f = Forward(Heading());
+      const Chaso::Vector3 f = Forward(Heading());
       Translate(f.x * Speed() * dt, f.z * Speed() * dt);
       const float bob = 0.25f * std::sin(Age() * 0.8f + Phase());
       const float targetRoll = std::clamp(-turn_ * Speed() * 0.25f, -0.5f, 0.5f);
@@ -1836,10 +1836,10 @@ private:
       const float inner = s.gullDihedralDeg * kDeg + amp * std::sin(flapPhase_);
       const float outer = 0.6f * amp * std::sin(flapPhase_ - 0.7f) - 0.05f * (1.0f - flapWeight_);
       const Mat3 body = BodyMatrix(Heading(), 0.0f, roll_);
-      const RC::Vector3 pos = Pos();
+      const Chaso::Vector3 pos = Pos();
 
       // モデル（bird.glb）：羽ばたき ⇔ 滑空はクリップの切り替え。胴の上下もクリップに入っている
-      if (AnimationComponent *anim = PartAnimation()) {
+      if (Chaso::AnimationComponent *anim = PartAnimation()) {
         anim->PlayClip(flapWeight_ > 0.5f ? "Flap" : "Glide", 0.4f);
         // 群れがそろって羽ばたかないよう、個体ごとに速さを少しずらす
         const float jitter = 0.92f + 0.16f * std::fmod(std::fabs(Phase()), 1.0f);
@@ -1851,25 +1851,25 @@ private:
       // 羽ばたきに合わせて胴がわずかに上下する（振り下ろしで持ち上がる）
       const float lift = 0.05f * Scale() * std::cos(flapPhase_) * flapWeight_;
 
-      const RC::Vector3 bodyPos = {pos.x, pos.y + bob + lift, pos.z};
+      const Chaso::Vector3 bodyPos = {pos.x, pos.y + bob + lift, pos.z};
       PlaceRigid(bodyPos, body);
 
       // 翼：内側は肩を軸に、外側は肘（内側の先端）を軸にさらに曲げる
-      RC::Vector3 elbow[2] = {{0, 0, 0}, {0, 0, 0}};
+      Chaso::Vector3 elbow[2] = {{0, 0, 0}, {0, 0, 0}};
       for (const Part &p : innerWings_) {
         const int si = (p.side > 0.0f) ? 0 : 1;
         const Mat3 local = RotZ(p.side * inner);
-        const RC::Vector3 shoulder = ScaleV(p.offset, Scale());
-        const RC::Vector3 halfSpan = Apply({p.side * p.scale.x * Scale() * 0.5f, 0.0f, 0.0f}, local);
-        const RC::Vector3 c = AddV(shoulder, halfSpan);
+        const Chaso::Vector3 shoulder = ScaleV(p.offset, Scale());
+        const Chaso::Vector3 halfSpan = Apply({p.side * p.scale.x * Scale() * 0.5f, 0.0f, 0.0f}, local);
+        const Chaso::Vector3 c = AddV(shoulder, halfSpan);
         elbow[si] = AddV(c, halfSpan);
         PlacePart(p, AddV(bodyPos, Apply(c, body)), MatMul(local, body));
       }
       for (const Part &p : outerWings_) {
         const int si = (p.side > 0.0f) ? 0 : 1;
         const Mat3 local = MatMul(RotZ(p.side * outer), RotZ(p.side * inner));
-        const RC::Vector3 halfSpan = Apply({p.side * p.scale.x * Scale() * 0.5f, 0.0f, 0.0f}, local);
-        const RC::Vector3 c = AddV(AddV(elbow[si], halfSpan), ScaleV(p.offset, Scale()));
+        const Chaso::Vector3 halfSpan = Apply({p.side * p.scale.x * Scale() * 0.5f, 0.0f, 0.0f}, local);
+        const Chaso::Vector3 c = AddV(AddV(elbow[si], halfSpan), ScaleV(p.offset, Scale()));
         PlacePart(p, AddV(bodyPos, Apply(c, body)), MatMul(local, body));
       }
     }
@@ -1884,10 +1884,10 @@ private:
     /// @param offset 肩（外翼は肘）からの位置（scale 1 のとき）
     /// @param scale 部位の大きさ（scale 1 のとき）
     /// @param side 左右（+1 右 / -1 左）
-    static void AddWing(TitleAmbientScript &s, Scene *scene, std::vector<Part> &wings, const std::string &name,
-                        const RC::Vector4 &color, const RC::Vector3 &offset, const RC::Vector3 &scale, float side) {
+    static void AddWing(TitleAmbientScript &s, Chaso::Scene *scene, std::vector<Part> &wings, const std::string &name,
+                        const Chaso::Vector4 &color, const Chaso::Vector3 &offset, const Chaso::Vector3 &scale, float side) {
       Part p;
-      if (s.MakePrimitivePart(scene, name, PrimitiveType::Box, color, offset, scale, p,
+      if (s.MakePrimitivePart(scene, name, Chaso::PrimitiveType::Box, color, offset, scale, p,
                               TitleAmbientDetail::Identity(), side)) {
         wings.push_back(p);
       }
@@ -1927,7 +1927,7 @@ private:
     /// @brief ship.glb のモデル、または船体・船首・甲板・船室・屋根・マスト・帆・旗のプリミティブを作る
     /// @param s 本体
     /// @param scene 対象のシーン
-    void Build(TitleAmbientScript &s, Scene *scene) override {
+    void Build(TitleAmbientScript &s, Chaso::Scene *scene) override {
       if (!s.shipModelPath.empty()) {
         // ship.glb は幅 3m・船体中心が喫水。プリミティブの船（幅 1.6m・前後 -2.1〜2.7m）に合わせて縮め、
         // 船首が前へ長いぶん少し後ろへずらす（当たり判定の円・航跡の船首位置はプリミティブのときと同じ）
@@ -1935,30 +1935,30 @@ private:
                       {0, 0, -0.4f}, kShipModelScale);
         return;
       }
-      const RC::Vector4 deck = {0.66f, 0.49f, 0.30f, 1.0f};
-      const RC::Vector4 cabin = {0.86f, 0.84f, 0.78f, 1.0f};
-      const RC::Vector4 roof = {0.62f, 0.18f, 0.14f, 1.0f};
-      const RC::Vector4 mast = {0.30f, 0.20f, 0.11f, 1.0f};
+      const Chaso::Vector4 deck = {0.66f, 0.49f, 0.30f, 1.0f};
+      const Chaso::Vector4 cabin = {0.86f, 0.84f, 0.78f, 1.0f};
+      const Chaso::Vector4 roof = {0.62f, 0.18f, 0.14f, 1.0f};
+      const Chaso::Vector4 mast = {0.30f, 0.20f, 0.11f, 1.0f};
       // 静水面が y = 0。船体は下 0.3m が水に浸かる。+Z が船首
-      AddRigidPrimitive(s, scene, "AmbientShip", PrimitiveType::Box, s.shipHullColor, {0, 0.05f, -0.1f},
+      AddRigidPrimitive(s, scene, "AmbientShip", Chaso::PrimitiveType::Box, s.shipHullColor, {0, 0.05f, -0.1f},
                         {1.6f, 0.7f, 4.0f});
-      AddRigidPrimitive(s, scene, "AmbientShip_bow", PrimitiveType::Box, s.shipHullColor, {0, 0.05f, 1.9f},
+      AddRigidPrimitive(s, scene, "AmbientShip_bow", Chaso::PrimitiveType::Box, s.shipHullColor, {0, 0.05f, 1.9f},
                         {1.13f, 0.7f, 1.13f},
                         TitleAmbientDetail::RotY(TitleAmbientDetail::kPi * 0.25f)); // 45°回した箱で尖った船首
-      AddRigidPrimitive(s, scene, "AmbientShip_deck", PrimitiveType::Box, deck, {0, 0.42f, -0.1f},
+      AddRigidPrimitive(s, scene, "AmbientShip_deck", Chaso::PrimitiveType::Box, deck, {0, 0.42f, -0.1f},
                         {1.4f, 0.06f, 3.8f});
-      AddRigidPrimitive(s, scene, "AmbientShip_cabin", PrimitiveType::Box, cabin, {0, 0.75f, -1.2f},
+      AddRigidPrimitive(s, scene, "AmbientShip_cabin", Chaso::PrimitiveType::Box, cabin, {0, 0.75f, -1.2f},
                         {1.0f, 0.6f, 1.0f});
-      AddRigidPrimitive(s, scene, "AmbientShip_roof", PrimitiveType::Box, roof, {0, 1.08f, -1.2f},
+      AddRigidPrimitive(s, scene, "AmbientShip_roof", Chaso::PrimitiveType::Box, roof, {0, 1.08f, -1.2f},
                         {1.15f, 0.08f, 1.15f});
-      AddRigidPrimitive(s, scene, "AmbientShip_mast", PrimitiveType::Cylinder, mast, {0, 1.75f, 0.5f},
+      AddRigidPrimitive(s, scene, "AmbientShip_mast", Chaso::PrimitiveType::Cylinder, mast, {0, 1.75f, 0.5f},
                         {0.08f, 2.6f, 0.08f});
       // 帆は追い風で前へはらんだ形（上端を前へ倒す）。真上からでも白い面が見える
-      AddRigidPrimitive(s, scene, "AmbientShip_sail", PrimitiveType::Box, s.shipSailColor, {0, 1.95f, 0.95f},
+      AddRigidPrimitive(s, scene, "AmbientShip_sail", Chaso::PrimitiveType::Box, s.shipSailColor, {0, 1.95f, 0.95f},
                         {2.0f, 1.8f, 0.08f}, TitleAmbientDetail::RotX(0.55f));
       // 旗は追い風で前へなびく（マストの前側）。なびかせるので固定部位とは別に持つ
       Part flag;
-      if (s.MakePrimitivePart(scene, "AmbientShip_flag", PrimitiveType::Box, {0.90f, 0.22f, 0.20f, 1.0f},
+      if (s.MakePrimitivePart(scene, "AmbientShip_flag", Chaso::PrimitiveType::Box, {0.90f, 0.22f, 0.20f, 1.0f},
                               {0, 2.95f, 0.78f}, {0.04f, 0.28f, 0.5f}, flag)) {
         flags_.push_back(flag);
       }
@@ -1975,7 +1975,7 @@ private:
     /// @param out 円の書き込み先
     /// @return 3
     int HullCircles(Circle out[3]) const override {
-      const RC::Vector3 f = TitleAmbientDetail::Forward(Heading());
+      const Chaso::Vector3 f = TitleAmbientDetail::Forward(Heading());
       for (int k = 0; k < 3; ++k) {
         const float o = static_cast<float>(k - 1) * 1.6f * Scale();
         out[k] = {Pos().x + f.x * o, Pos().z + f.z * o, 0.95f * Scale()};
@@ -1996,8 +1996,8 @@ private:
     float WaveSensitivity() const override { return 1.0f; }
 
     /// @brief 進路を変えず、文字をめり込んだぶんだけ押しのける。触れ始めは水しぶき・減速・揺れ
-    void OnLetterContact(TitleAmbientScript &s, size_t letter, const RC::Vector3 &n, float depth, bool first,
-                         const RC::Vector3 &point, const RC::Vector3 &fwd, const RC::Vector3 &right,
+    void OnLetterContact(TitleAmbientScript &s, size_t letter, const Chaso::Vector3 &n, float depth, bool first,
+                         const Chaso::Vector3 &point, const Chaso::Vector3 &fwd, const Chaso::Vector3 &right,
                          float restitution) override {
       (void)restitution;
       // 船は進路を変えない。文字をめり込んだぶんだけ押しのける
@@ -2041,10 +2041,10 @@ private:
     /// @param dt 経過秒
     void OnTick(TitleAmbientScript &s, float dt) override {
       using namespace TitleAmbientDetail;
-      const RC::Vector3 f = Forward(Heading());
+      const Chaso::Vector3 f = Forward(Heading());
       // 文字にぶつかると少し減速する（slow）。押された分（knock）も足す
       const float slowF = 1.0f - 0.6f * std::clamp(slow_, 0.0f, 1.0f);
-      const RC::Vector3 knock = Knock();
+      const Chaso::Vector3 knock = Knock();
       Translate((f.x * Speed() * slowF + knock.x) * dt, (f.z * Speed() * slowF + knock.z) * dt);
       SetYaw(Heading());
       StepReactions(s, dt);
@@ -2057,7 +2057,7 @@ private:
       const Mat3 body =
           BodyMatrix(Heading(), pitch * s.shipTiltScale + RockPitch(), roll * s.shipTiltScale + sway + RockRoll());
       const float flagAngle = 0.35f * std::sin(Age() * 5.0f + Phase());
-      const RC::Vector3 bodyPos = {Pos().x, y, Pos().z};
+      const Chaso::Vector3 bodyPos = {Pos().x, y, Pos().z};
       PlaceRigid(bodyPos, body);
       // 旗は Y 軸まわりに振る
       for (const Part &p : flags_) PlaceAttached(p, bodyPos, body, MatMul(RotY(flagAngle), p.local));
@@ -2066,7 +2066,7 @@ private:
         const float bow = 2.6f * Scale();
         // 船体は WaterPose と同じく 前後 ±2.0・左右 ±0.8（scale 1）。船尾は少し後ろ
         const float sternOff = 2.1f * Scale();
-        const RC::Vector3 stern = {Pos().x - f.x * sternOff, 0.0f, Pos().z - f.z * sternOff};
+        const Chaso::Vector3 stern = {Pos().x - f.x * sternOff, 0.0f, Pos().z - f.z * sternOff};
         s.Wake(trail_, Speed(), {Pos().x + f.x * bow, 0.0f, Pos().z + f.z * bow}, f, s.shipWakeLength, stern,
                0.8f * Scale(), s.shipFoam, dt);
       }
@@ -2096,20 +2096,20 @@ private:
     /// @brief 1 匹目を作る（2 匹目以降は AddFish で 1 フレーム 1 匹ずつ足す）
     /// @param s 本体
     /// @param scene 対象のシーン
-    void Build(TitleAmbientScript &s, Scene *scene) override { AddFish(s, scene); }
+    void Build(TitleAmbientScript &s, Chaso::Scene *scene) override { AddFish(s, scene); }
 
     /// @brief 群れに小魚を 1 匹足す（胴の楕円球 ＋ 尾びれの板。最初は非アクティブ）
     /// @param s 本体
     /// @param scene 対象のシーン
-    void AddFish(TitleAmbientScript &s, Scene *scene) {
+    void AddFish(TitleAmbientScript &s, Chaso::Scene *scene) {
       using namespace TitleAmbientDetail;
-      const RC::Vector4 &color = s.fishColor;
-      const RC::Vector4 tailColor = {color.x * 0.8f, color.y * 0.8f, color.z * 0.8f, color.w};
+      const Chaso::Vector4 &color = s.fishColor;
+      const Chaso::Vector4 tailColor = {color.x * 0.8f, color.y * 0.8f, color.z * 0.8f, color.w};
       // +Z が頭。scale 1 で全長 ≒ 0.4m（球は半径）
       Part body, tail;
       const bool hasBody =
-          s.MakePrimitivePart(scene, "AmbientFish", PrimitiveType::Sphere, color, {0, 0, 0}, {0.06f, 0.045f, 0.2f}, body);
-      const bool hasTail = s.MakePrimitivePart(scene, "AmbientFish_tail", PrimitiveType::Box, tailColor,
+          s.MakePrimitivePart(scene, "AmbientFish", Chaso::PrimitiveType::Sphere, color, {0, 0, 0}, {0.06f, 0.045f, 0.2f}, body);
+      const bool hasTail = s.MakePrimitivePart(scene, "AmbientFish_tail", Chaso::PrimitiveType::Box, tailColor,
                                                {0, 0, -0.22f}, {0.16f, 0.02f, 0.1f}, tail);
       // 部位は「胴・尾」の 2 つ組で並べる（OnTick が i*2, i*2+1 で引く）。片方だけ作れたら捨てて 1 匹減らす
       if (!hasBody || !hasTail) {
@@ -2152,9 +2152,9 @@ private:
     /// @param s 本体
     void OnPlaced(TitleAmbientScript &s) override {
       using namespace TitleAmbientDetail;
-      const RC::Vector3 f = Forward(Heading());
-      const RC::Vector3 r = {f.z, 0.0f, -f.x};
-      const RC::Vector3 &c = Pos();
+      const Chaso::Vector3 f = Forward(Heading());
+      const Chaso::Vector3 r = {f.z, 0.0f, -f.x};
+      const Chaso::Vector3 &c = Pos();
       for (auto &fi : fish_) {
         fi.pos = {c.x + (r.x * fi.slot.x + f.x * fi.slot.z) * s.fishSpread, 0.0f,
                   c.z + (r.z * fi.slot.x + f.z * fi.slot.z) * s.fishSpread};
@@ -2172,17 +2172,17 @@ private:
     void OnTick(TitleAmbientScript &s, float dt) override {
       using namespace TitleAmbientDetail;
       // 群れの中心はまっすぐ進む（退場判定はこの中心で行う）
-      const RC::Vector3 f = Forward(Heading());
-      const RC::Vector3 r = {f.z, 0.0f, -f.x};
+      const Chaso::Vector3 f = Forward(Heading());
+      const Chaso::Vector3 r = {f.z, 0.0f, -f.x};
       Translate(f.x * Speed() * dt, f.z * Speed() * dt);
       SetYaw(Heading());
-      const RC::Vector3 center = Pos();
+      const Chaso::Vector3 center = Pos();
       const float speed = Speed();
       const float scale = Scale();
 
       const TitleBlackboard::State &bb = TitleBlackboard::Get();
-      const RC::Vector3 &cursorVel = bb.CursorVel();
-      const RC::Vector3 &cursorPos = bb.CursorPos();
+      const Chaso::Vector3 &cursorVel = bb.CursorVel();
+      const Chaso::Vector3 &cursorPos = bb.CursorPos();
       const float cs = std::sqrt(cursorVel.x * cursorVel.x + cursorVel.z * cursorVel.z);
       const bool cursorStirs = bb.CursorValid() && (cs > 1.0f || bb.CursorClicked());
       const float fleeR = (std::max)(s.fishFleeRadius, 0.01f);
@@ -2214,7 +2214,7 @@ private:
           }
         }
         // 文字・メニューの下には入らない（よける）
-        RC::Vector3 n{};
+        Chaso::Vector3 n{};
         float depth = 0.0f;
         for (const auto &L : bb.Letters()) {
           if (L.visible && TitleBlackboard::CircleVsLetter(L, fi.pos.x, fi.pos.z, 0.6f, n, depth)) {
@@ -2283,7 +2283,7 @@ private:
         // 泳いだ跡の小さな波紋（全体の波源の枠を食わないよう間引く）
         fi.rippleTimer -= dt;
         if (k > 0.0f && fi.rippleTimer <= 0.0f && !fi.jumping && sp > 0.8f) {
-          RC::AddWaveSourceAtWorld(fi.pos.x, fi.pos.z, 0.004f, -0.012f * (std::min)(sp / 3.0f, 1.5f));
+          Chaso::AddWaveSourceAtWorld(fi.pos.x, fi.pos.z, 0.004f, -0.012f * (std::min)(sp / 3.0f, 1.5f));
           fi.rippleTimer = s.Rand(0.22f, 0.32f);
         }
 
@@ -2291,7 +2291,7 @@ private:
         const size_t bi = i * 2, ti = i * 2 + 1;
         if (ti >= members_.size()) continue;
         const Mat3 body = BodyMatrix(fi.yaw, pitch, 0.0f);
-        const RC::Vector3 bodyPos = {fi.pos.x, y, fi.pos.z};
+        const Chaso::Vector3 bodyPos = {fi.pos.x, y, fi.pos.z};
         PlacePart(members_[bi], bodyPos, body);
         const float wagAng = (0.35f + 0.25f * fi.scare) * std::sin(fi.wag);
         PlaceAttached(members_[ti], bodyPos, body, RotY(wagAng));
@@ -2301,9 +2301,9 @@ private:
   private:
     /// @brief 小魚 1 匹の状態（不変条件の無い値の束なので struct のまま）
     struct FishState {
-      RC::Vector3 pos{};        ///< 位置（xz。y は跳ねた高さだけ使う）
-      RC::Vector3 vel{};        ///< 速度（xz、m/s）
-      RC::Vector3 slot{};       ///< 群れの中での持ち場（群れの中心からの xz、進行方向ローカル）
+      Chaso::Vector3 pos{};        ///< 位置（xz。y は跳ねた高さだけ使う）
+      Chaso::Vector3 vel{};        ///< 速度（xz、m/s）
+      Chaso::Vector3 slot{};       ///< 群れの中での持ち場（群れの中心からの xz、進行方向ローカル）
       float yaw = 0.0f;         ///< 向き（rad）
       float wag = 0.0f;         ///< 尾びれの位相
       float scare = 0.0f;       ///< 驚き（1 で全力で逃げる。だんだん 0 へ）
@@ -2331,14 +2331,14 @@ private:
     /// @param z ワールド Z
     static void Splash(TitleAmbientScript &s, float x, float z) {
       for (int i = 0; i < 3; ++i) {
-        RC::EffectParticleSpawn sp;
-        sp.kind = RC::EffectParticleKind::Wake;
+        Chaso::EffectParticleSpawn sp;
+        sp.kind = Chaso::EffectParticleKind::Wake;
         sp.position = {x, s.view_.waterY + 0.03f, z};
         sp.scale = s.Rand(0.03f, 0.06f);
         sp.color = {0.9f, 0.95f, 1.0f, 0.9f};
-        RC::SpawnEffectParticle(sp);
+        Chaso::SpawnEffectParticle(sp);
       }
-      RC::AddWaveSourceAtWorld(x, z, 0.006f, -0.04f);
+      Chaso::AddWaveSourceAtWorld(x, z, 0.006f, -0.04f);
     }
 
     std::vector<FishState> fish_; ///< 1 匹ずつの状態
@@ -2431,8 +2431,8 @@ private:
   bool shipWake = true;                  ///< 船首から航跡波を出す
   float shipWakeLength = 10.0f;          ///< V の長さ（m）
   float shipFoam = 1.0f;                 ///< 泡の量の倍率
-  RC::Vector4 shipHullColor = {0.36f, 0.22f, 0.12f, 1.0f};
-  RC::Vector4 shipSailColor = {0.96f, 0.94f, 0.88f, 1.0f};
+  Chaso::Vector4 shipHullColor = {0.36f, 0.22f, 0.12f, 1.0f};
+  Chaso::Vector4 shipSailColor = {0.96f, 0.94f, 0.88f, 1.0f};
 
   // ---- サメのジャンプ ----
   bool sharkJump = true;           ///< たまに水面から跳ねる
@@ -2453,7 +2453,7 @@ private:
   float fishIdleJumpChance = 0.03f; ///< 驚いていなくても跳ねる確率（1 秒・1 匹あたり）
   float fishJumpHeight = 0.6f;     ///< 跳ねる高さ（m）
   float fishSink = 0.03f;          ///< 体の中心を水面からどれだけ沈めるか（m）。背中だけ出る
-  RC::Vector4 fishColor = {0.16f, 0.22f, 0.30f, 1.0f};
+  Chaso::Vector4 fishColor = {0.16f, 0.22f, 0.30f, 1.0f};
 
   // ---- ぶつかり（船・漂流物 ⇔ タイトル文字 / 漂流物どうし）----
   bool contactEnabled = true;       ///< ぶつかりを有効にする
@@ -2581,7 +2581,7 @@ private:
   /// @param j 読み込み元の JSON
   /// @param key キー名
   /// @param out 読み込み先
-  static void ReadVec4(const nlohmann::json &j, const char *key, RC::Vector4 &out) {
+  static void ReadVec4(const nlohmann::json &j, const char *key, Chaso::Vector4 &out) {
     if (!j.contains(key)) return;
     const auto &c = j[key];
     if (c.is_array() && c.size() >= 4) {
@@ -2682,27 +2682,27 @@ private:
   ///          （カメラ構成を変えた場合など）その時点の位置で妥協する。
   /// @param scene 対象のシーン
   /// @param dt 経過秒（待ち時間の計測に使う）
-  void TryCacheView(Scene *scene, float dt) {
+  void TryCacheView(Chaso::Scene *scene, float dt) {
     viewWait_ += dt;
     // メインカメラを探す
-    std::shared_ptr<Entity> camE;
+    std::shared_ptr<Chaso::Entity> camE;
     for (const auto &e : scene->GetEntities()) {
       if (!e || !e->IsActive()) continue;
-      auto *cam = e->GetComponent<CameraComponent>();
-      if (cam && cam->isMain && e->GetComponent<TransformComponent>()) {
+      auto *cam = e->GetComponent<Chaso::CameraComponent>();
+      if (cam && cam->isMain && e->GetComponent<Chaso::TransformComponent>()) {
         camE = e;
         break;
       }
     }
     if (!camE) return;
-    auto *tr = camE->GetComponent<TransformComponent>();
-    auto *cam = camE->GetComponent<CameraComponent>();
+    auto *tr = camE->GetComponent<Chaso::TransformComponent>();
+    auto *cam = camE->GetComponent<Chaso::CameraComponent>();
 
     // 水面の高さ（最初に見つかった水面の Transform）
     float waterY = 0.0f;
     for (const auto &e : scene->GetEntities()) {
-      if (!e || !e->GetComponent<WaterComponent>()) continue;
-      if (auto *wtr = e->GetComponent<TransformComponent>()) waterY = wtr->position.y;
+      if (!e || !e->GetComponent<Chaso::WaterComponent>()) continue;
+      if (auto *wtr = e->GetComponent<Chaso::TransformComponent>()) waterY = wtr->position.y;
       break;
     }
 
@@ -2717,14 +2717,14 @@ private:
     view_.camY = (std::max)(tr->position.y, waterY + 8.0f);
     view_.waterY = waterY;
     view_.tanHalf = std::tan((std::max)(cam->fovY, 0.05f) * 0.5f);
-    auto &rc = RC::GetRenderContext();
+    auto &rc = Chaso::GetRenderContext();
     if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->height > 0) {
       view_.aspect = static_cast<float>(rc.Ctx()->app->width) / static_cast<float>(rc.Ctx()->app->height);
     }
     view_.halfH = view_.HalfHAt(waterY);
     view_.halfW = view_.HalfWAt(waterY);
     view_.valid = true;
-    Log::Print("[TitleAmbientScript] view " + std::to_string(view_.halfW * 2.0f) + " x " +
+    Chaso::Log::Print("[TitleAmbientScript] view " + std::to_string(view_.halfW * 2.0f) + " x " +
                std::to_string(view_.halfH * 2.0f) + " m");
   }
 
@@ -2732,11 +2732,11 @@ private:
   /// @param scene 対象のシーン
   /// @param outY 静水面の高さ（水面エンティティのワールド Y）
   /// @return 水面があれば true
-  static bool FindWaterBaseY(Scene *scene, float &outY) {
+  static bool FindWaterBaseY(Chaso::Scene *scene, float &outY) {
     for (const auto &e : scene->GetEntities()) {
       if (!e) continue;
-      if (!e->GetComponent<WaterComponent>()) continue;
-      auto *tr = e->GetComponent<TransformComponent>();
+      if (!e->GetComponent<Chaso::WaterComponent>()) continue;
+      auto *tr = e->GetComponent<Chaso::TransformComponent>();
       outY = tr ? tr->position.y : 0.0f;
       return true;
     }
@@ -2752,9 +2752,9 @@ private:
   /// @return 水面の高さ（水面が無ければ view_.waterY）
   float WaterHeight(float x, float z, bool ripple = false) const {
     if (!hasWater_) return view_.waterY;
-    float h = waterBaseY_ + RC::SampleWaterWaveHeight(x, z); // 描画と同じ GPU の水面（読み戻し）
+    float h = waterBaseY_ + Chaso::SampleWaterWaveHeight(x, z); // 描画と同じ GPU の水面（読み戻し）
     // 波紋は TitleScreenScript が読み戻しを有効にしているときだけ乗る（無効なら 0）
-    if (ripple) h += RC::SampleInteractiveWaterHeight(x, z);
+    if (ripple) h += Chaso::SampleInteractiveWaterHeight(x, z);
     return h;
   }
 
@@ -2767,10 +2767,10 @@ private:
   /// @param outPitchUp ピッチ（rad。前が高いと正）
   /// @param outRoll ロール（rad。右 = (f.z, 0, -f.x) 側が高いと正）
   /// @param ripple 波紋も乗せるか（WaterHeight 参照）
-  void WaterPose(const RC::Vector3 &c, float yaw, float halfLen, float halfWid, float &outY,
+  void WaterPose(const Chaso::Vector3 &c, float yaw, float halfLen, float halfWid, float &outY,
                  float &outPitchUp, float &outRoll, bool ripple = false) const {
-    const RC::Vector3 f = TitleAmbientDetail::Forward(yaw);
-    const RC::Vector3 r = {f.z, 0.0f, -f.x};
+    const Chaso::Vector3 f = TitleAmbientDetail::Forward(yaw);
+    const Chaso::Vector3 r = {f.z, 0.0f, -f.x};
     const float hF = WaterHeight(c.x + f.x * halfLen, c.z + f.z * halfLen, ripple);
     const float hB = WaterHeight(c.x - f.x * halfLen, c.z - f.z * halfLen, ripple);
     const float hR = WaterHeight(c.x + r.x * halfWid, c.z + r.z * halfWid, ripple);
@@ -2789,7 +2789,7 @@ private:
   ///          最初の出現は firstDelay 秒後なので、そのあいだに分けて作れば間に合う。
   ///          サメは非同期ロードを早く始めたいので先頭に置く。
   /// @param scene 対象のシーン（まとめ用のフォルダエンティティをここに作る）
-  void BuildPools(Scene *scene) {
+  void BuildPools(Chaso::Scene *scene) {
     poolBuilt_ = true;
     auto folder = scene->CreateEntity("TitleAmbient");
     if (folder) {
@@ -2813,7 +2813,7 @@ private:
 
   /// @brief 生成予定を 1 体ぶん進める
   /// @param scene 対象のシーン
-  void BuildNextPooled(Scene *scene) {
+  void BuildNextPooled(Chaso::Scene *scene) {
     if (buildIndex_ >= buildQueue_.size()) return;
     const auto start = std::chrono::steady_clock::now();
     const PendingBuild b = buildQueue_[buildIndex_++];
@@ -2835,7 +2835,7 @@ private:
     buildMsMax_ = (std::max)(buildMsMax_, ms);
     if (buildIndex_ == buildQueue_.size()) {
       // モデルは非同期ロードなので、ここに出る時間はプリミティブ生成とロード要求の分だけ
-      Log::Print("[TitleAmbientScript] pooled " + std::to_string(actors_.size()) + " actors over " +
+      Chaso::Log::Print("[TitleAmbientScript] pooled " + std::to_string(actors_.size()) + " actors over " +
                  std::to_string(buildQueue_.size()) + " frames (total " + std::to_string(buildMsTotal_) +
                  " ms, worst frame " + std::to_string(buildMsMax_) + " ms)");
     }
@@ -2886,12 +2886,12 @@ private:
   /// @param name エンティティ名
   /// @return 作ったエンティティ（失敗したら nullptr）
   /// @note 画面に映らないよう y = -500 に極小の scale で置き、まとめ用フォルダの子にする
-  std::shared_ptr<Entity> MakeEntity(Scene *scene, const std::string &name) {
+  std::shared_ptr<Chaso::Entity> MakeEntity(Chaso::Scene *scene, const std::string &name) {
     auto e = scene->CreateEntity(name);
     if (!e) return nullptr;
     if (auto f = folder_.lock()) e->SetParentGuid(f->Guid());
     e->SetTag("transient", 1); // シーン保存に含めない
-    auto &tr = e->AddComponent<TransformComponent>();
+    auto &tr = e->AddComponent<Chaso::TransformComponent>();
     tr.position = {0.0f, -500.0f, 0.0f};
     tr.scale = {0.01f, 0.01f, 0.01f};
     return e;
@@ -2908,12 +2908,12 @@ private:
   /// @param local 本体に対する部位の向き
   /// @param side 翼の左右（+1 右 / -1 左）
   /// @return 作れたら true（false なら out はそのまま）
-  bool MakePrimitivePart(Scene *scene, const std::string &name, PrimitiveType type, const RC::Vector4 &color,
-                         const RC::Vector3 &offset, const RC::Vector3 &scale, Part &out,
+  bool MakePrimitivePart(Chaso::Scene *scene, const std::string &name, Chaso::PrimitiveType type, const Chaso::Vector4 &color,
+                         const Chaso::Vector3 &offset, const Chaso::Vector3 &scale, Part &out,
                          const Mat3 &local = TitleAmbientDetail::Identity(), float side = 0.0f) {
     auto e = MakeEntity(scene, name);
     if (!e) return false;
-    auto &pm = e->AddComponent<PrimitiveMeshComponent>();
+    auto &pm = e->AddComponent<Chaso::PrimitiveMeshComponent>();
     pm.type = type;
     pm.color = color;
     pm.shininess = 8.0f;
@@ -2940,14 +2940,14 @@ private:
   /// @param scale モデルの大きさ（scale 1 のとき。一様）
   /// @param out 作った部位の書き込み先
   /// @return 作れたら true（false なら out はそのまま）
-  bool MakeModelPart(Scene *scene, const std::string &name, const std::string &path,
-                     const std::vector<AnimationClip> &clips, const std::string &defaultClip,
-                     const RC::Vector3 &offset, float scale, Part &out) {
+  bool MakeModelPart(Chaso::Scene *scene, const std::string &name, const std::string &path,
+                     const std::vector<Chaso::AnimationClip> &clips, const std::string &defaultClip,
+                     const Chaso::Vector3 &offset, float scale, Part &out) {
     auto e = MakeEntity(scene, name);
     if (!e) return false;
-    auto &mr = e->AddComponent<ModelRendererComponent>();
+    auto &mr = e->AddComponent<Chaso::ModelRendererComponent>();
     mr.modelPath = path;
-    auto &anim = e->AddComponent<AnimationComponent>();
+    auto &anim = e->AddComponent<Chaso::AnimationComponent>();
     anim.clips = clips;
     anim.defaultClip = defaultClip;
     scene->InitDynamicEntityRuntime(*e);
@@ -3055,7 +3055,7 @@ private:
       // レーンは「物体の端まで含めて収まる帯」。幅が足りないレーンには入れない
       for (int tries = 0; tries < 8; ++tries) {
         std::uniform_int_distribution<size_t> li(0, p.lanes.size() - 1);
-        const RC::Vector2 lane = p.lanes[li(rng_)];
+        const Chaso::Vector2 lane = p.lanes[li(rng_)];
         const float zMin = lane.x + a.LaneRadius();
         const float zMax = lane.y - a.LaneRadius();
         if (zMax < zMin) continue;
@@ -3122,7 +3122,7 @@ private:
     const float rx = a.Pos().x - view_.cx;
     const float rz = a.Pos().z - view_.cz;
     if (std::fabs(rx) < ew && std::fabs(rz) < eh) return false;
-    const RC::Vector3 f = TitleAmbientDetail::Forward(a.Yaw());
+    const Chaso::Vector3 f = TitleAmbientDetail::Forward(a.Yaw());
     return (rx * f.x + rz * f.z) > 0.0f;
   }
 
@@ -3151,8 +3151,8 @@ private:
   ///            V の腕の根元 … 船の近くだけ白く砕けて、先では普通の波に戻る
   ///          泡は伝播せずその場に残り、滲んで広がりながら消えるので、後ろへ白い帯が尾を引く。
   ///          泡の波源は高さとは別枠で 1 フレーム 64 個（1 体あたり 10〜20 個程度）。
-  void Wake(WakeTrail &trail, float speed, const RC::Vector3 &bow, const RC::Vector3 &fwd, float length,
-            const RC::Vector3 &stern, float halfWidth, float foamScale, float dt) {
+  void Wake(WakeTrail &trail, float speed, const Chaso::Vector3 &bow, const Chaso::Vector3 &fwd, float length,
+            const Chaso::Vector3 &stern, float halfWidth, float foamScale, float dt) {
     // 強さは 1.5 m/s を基準に速さへ比例させる（速いほどはっきり）
     const float speedScale = std::clamp(speed / 1.5f, 0.75f, 2.0f);
     const float L = (std::max)(length, 0.1f);
@@ -3187,7 +3187,7 @@ private:
 
     // ---- 白波 ----
     if (!foamEnabled || foamScale <= 0.0f || dt <= 0.0f) return;
-    const RC::Vector3 right = {fwd.z, 0.0f, -fwd.x};
+    const Chaso::Vector3 right = {fwd.z, 0.0f, -fwd.x};
     const float hw = (std::max)(halfWidth, 0.05f);
 
     // 波頭（船首・V の腕）：すぐ消えるので「毎フレーム今の形を描く」。量は 1 フレームあたり（60fps 基準で補正）
@@ -3195,7 +3195,7 @@ private:
     const float crestScale = foamScale * frameScale * std::clamp(speed / 1.5f, 0.75f, 1.5f);
     auto pushCrest = [&](float x, float z, float radius, float amount) {
       if (amount <= 0.0f) return;
-      if (RC::AddCrestFoamSourceAtWorld(x, z, radius, amount)) ++crestSourcesThisFrame_;
+      if (Chaso::AddCrestFoamSourceAtWorld(x, z, radius, amount)) ++crestSourcesThisFrame_;
     };
 
     // V の腕の白線。道筋の記録点（wakeSpacing 間隔）のままだと点線になるので、foamArmStep 間隔で補間する。
@@ -3204,8 +3204,8 @@ private:
     const float armLen = L * std::clamp(foamArmLength, 0.0f, 1.0f);
     if (armLen > 0.0f && foamArm > 0.0f) {
       const float step = (std::max)(foamArmStep, 0.1f);
-      auto armPoint = [&](const RC::Vector3 &p0, const RC::Vector3 &r0, float d0, const RC::Vector3 &p1,
-                          const RC::Vector3 &r1, float d1) {
+      auto armPoint = [&](const Chaso::Vector3 &p0, const Chaso::Vector3 &r0, float d0, const Chaso::Vector3 &p1,
+                          const Chaso::Vector3 &r1, float d1) {
         // d0（古い側）→ d1（新しい側）。armLen より古い部分は描かない
         if (d1 >= armLen) return;
         const float segLen = std::sqrt((p1.x - p0.x) * (p1.x - p0.x) + (p1.z - p0.z) * (p1.z - p0.z));
@@ -3252,7 +3252,7 @@ private:
       const float sternR = (std::max)(foamSternRadius, hw * 0.009f);
       const float amount = foamStern * foamScale * (speed / 1.5f) * dt;
       if (amount > 0.0f &&
-          RC::AddFoamSourceAtWorld(stern.x - fwd.x * 0.2f, stern.z - fwd.z * 0.2f, sternR, amount)) {
+          Chaso::AddFoamSourceAtWorld(stern.x - fwd.x * 0.2f, stern.z - fwd.z * 0.2f, sternR, amount)) {
         ++foamSourcesThisFrame_;
       }
     }
@@ -3270,16 +3270,16 @@ private:
     if (contactSplash > 0.0f) {
       const int n = std::clamp(static_cast<int>(6.0f * power * contactSplash + 0.5f), 0, 24);
       for (int i = 0; i < n; ++i) {
-        RC::EffectParticleSpawn sp;
-        sp.kind = RC::EffectParticleKind::Wake;
+        Chaso::EffectParticleSpawn sp;
+        sp.kind = Chaso::EffectParticleKind::Wake;
         sp.position = {x + Rand(-0.2f, 0.2f), view_.waterY + 0.05f, z + Rand(-0.2f, 0.2f)};
         sp.scale = Rand(0.05f, 0.11f) * std::sqrt((std::max)(power, 0.1f));
         sp.color = {0.88f, 0.94f, 1.0f, 0.9f};
-        RC::SpawnEffectParticle(sp);
+        Chaso::SpawnEffectParticle(sp);
       }
     }
-    if (contactRipple > 0.0f) RC::AddWaveSourceAtWorld(x, z, 0.012f, -contactRipple * power);
-    RC::AddCrestFoamSourceAtWorld(x, z, 0.008f, 0.5f * power);
+    if (contactRipple > 0.0f) Chaso::AddWaveSourceAtWorld(x, z, 0.012f, -contactRipple * power);
+    Chaso::AddCrestFoamSourceAtWorld(x, z, 0.008f, 0.5f * power);
   }
 
   /// @brief カーソル（TitleBlackboard）が近くで動いた・クリックしたときに、船・漂流物を揺らす（漂流物は押し流す）
@@ -3292,8 +3292,8 @@ private:
     const TitleBlackboard::State &bb = TitleBlackboard::Get();
     if (!cursorRock || !bb.CursorValid() || dt <= 0.0f) return;
     using namespace TitleAmbientDetail;
-    const RC::Vector3 &cursorPos = bb.CursorPos();
-    const RC::Vector3 &cursorVel = bb.CursorVel();
+    const Chaso::Vector3 &cursorPos = bb.CursorPos();
+    const Chaso::Vector3 &cursorVel = bb.CursorVel();
     const bool clicked = bb.CursorClicked();
     const float R = (std::max)(cursorRockRadius, 0.1f);
     const float cs = std::sqrt(cursorVel.x * cursorVel.x + cursorVel.z * cursorVel.z);
@@ -3308,8 +3308,8 @@ private:
       if (d >= reach) continue;
       float fall = 1.0f - d / reach;
       fall *= fall;
-      const RC::Vector3 f = Forward(a.Facing());
-      const RC::Vector3 r = {f.z, 0.0f, -f.x};
+      const Chaso::Vector3 f = Forward(a.Facing());
+      const Chaso::Vector3 r = {f.z, 0.0f, -f.x};
       // カーソル → 本体 の向き（真上にいるときは前から来たことにする）
       const float nx = (d > 1e-3f) ? dx / d : -f.x;
       const float nz = (d > 1e-3f) ? dz / d : -f.z;
@@ -3357,10 +3357,10 @@ private:
         if (!L.visible) continue;
         // いちばん深くめり込んでいる円を採る
         float best = 0.0f;
-        RC::Vector3 bestN{};
+        Chaso::Vector3 bestN{};
         int bestC = -1;
         for (int k = 0; k < nc; ++k) {
-          RC::Vector3 n{};
+          Chaso::Vector3 n{};
           float depth = 0.0f;
           if (TitleBlackboard::CircleVsLetter(L, cs[k].x, cs[k].z, cs[k].r, n, depth) && depth > best) {
             best = depth;
@@ -3374,8 +3374,8 @@ private:
         const bool first = (a.LetterContact() & bit) == 0;
         const float cx = cs[bestC].x - bestN.x * cs[bestC].r;
         const float cz = cs[bestC].z - bestN.z * cs[bestC].r;
-        const RC::Vector3 f = Forward(a.Facing());
-        const RC::Vector3 r = {f.z, 0.0f, -f.x};
+        const Chaso::Vector3 f = Forward(a.Facing());
+        const Chaso::Vector3 r = {f.z, 0.0f, -f.x};
         a.OnLetterContact(*this, i, bestN, best, first, {cx, 0.0f, cz}, f, r, e);
       }
       a.SetLetterContact(touching);
@@ -3416,8 +3416,8 @@ private:
         B.Translate(-(nx * pen * wb), -(nz * pen * wb));
 
         // 速度：近づく向きの成分を跳ね返す（重さは「船 ＝ 無限大」「漂流物どうし ＝ 等しい」）
-        const RC::Vector3 va = A.Velocity();
-        const RC::Vector3 vb = B.Velocity();
+        const Chaso::Vector3 va = A.Velocity();
+        const Chaso::Vector3 vb = B.Velocity();
         const float vrel = (va.x - vb.x) * nx + (va.z - vb.z) * nz;
         if (vrel < 0.0f) {
           const float jimp = -(1.0f + e) * vrel;
@@ -3458,7 +3458,7 @@ private:
   std::vector<std::unique_ptr<AmbientActor>> actors_; ///< プール（生成順）。種類は知らずに基底のポインタで持つ
   std::vector<FloatingActor *> floating_;             ///< actors_ のうち船・漂流物（生成順。持ち主は actors_）
   std::vector<SharkActor *> sharks_;                  ///< actors_ のうちサメ（生成順。持ち主は actors_）
-  std::weak_ptr<Entity> folder_;
+  std::weak_ptr<Chaso::Entity> folder_;
   bool poolBuilt_ = false;
   /// @brief プールの生成予定 1 件（種類と漂流物の形。値の束なので struct）
   struct PendingBuild {

@@ -10,9 +10,8 @@
 #include <cstdint>
 #include <string_view>
 
-namespace RC {
-
-/// @namespace RC::SortKey
+namespace Chaso {
+/// @namespace Chaso::SortKey
 /// @brief 描画順序を決める 64bit ソートキーの構築用名前空間
 /// @details キー構成: [63..56] レイヤー, [55..40] PSO ハッシュ, [39..24] テクスチャハッシュ, [23..0] 深度。
 namespace SortKey {
@@ -53,4 +52,4 @@ inline uint64_t Make(Layer layer, uint16_t psoHash, uint16_t texHash,
 
 } // namespace SortKey
 
-} // namespace RC
+} // namespace Chaso

@@ -1,5 +1,6 @@
 #include "DescriptorHeap.h"
 
+namespace Chaso {
 void DescriptorHeap::Init(ID3D12Device *device, D3D12_DESCRIPTOR_HEAP_TYPE type,
                           UINT capacity, bool shaderVisible) {
   assert(device && capacity > 0);
@@ -70,3 +71,5 @@ D3D12_GPU_DESCRIPTOR_HANDLE DescriptorHeap::GPUAt(UINT index) const {
   h.ptr += static_cast<UINT64>(index) * static_cast<UINT64>(inc_);
   return h;
 }
+
+} // namespace Chaso

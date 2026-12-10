@@ -1,14 +1,13 @@
 #pragma once
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 
-#include "Light/Directional/DirectionalLightSource.h" // RC::DirectionalLightSource / DirectionalLight
+#include "Light/Directional/DirectionalLightSource.h" // Chaso::DirectionalLightSource / DirectionalLight
 
 #include <d3d12.h>
 #include <vector>
 #include <wrl/client.h>
 
-namespace RC {
-
+namespace Chaso {
 /// @class DirectionalLightManager
 /// @brief 平行光源（Directional Light）を管理するマネージャクラス
 /// @details ライトをハンドル制で管理し、各ライト用の定数バッファ（DynamicCB）の用意と同期を担当する。
@@ -134,4 +133,4 @@ private:
   bool initialized_ = false; ///< 初期化済みフラグ
 };
 
-} // namespace RC
+} // namespace Chaso

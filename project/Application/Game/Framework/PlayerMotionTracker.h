@@ -23,13 +23,13 @@ public:
   /// @brief シーンのメインカメラ（isMain 優先。無ければ最初のカメラ）を探す
   /// @param scene 検索するシーン
   /// @return 見つかったカメラのエンティティ。無ければ nullptr
-  static std::shared_ptr<Entity> FindPlayerCamera(Scene *scene) {
+  static std::shared_ptr<Chaso::Entity> FindPlayerCamera(Chaso::Scene *scene) {
     if (!scene) return nullptr;
-    std::shared_ptr<Entity> fallback;
+    std::shared_ptr<Chaso::Entity> fallback;
     for (const auto &e : scene->GetEntities()) {
       if (!e || !e->IsActive() || e->IsPendingDestroy()) continue;
-      auto *cam = e->GetComponent<CameraComponent>();
-      if (!cam || !e->GetComponent<TransformComponent>()) continue;
+      auto *cam = e->GetComponent<Chaso::CameraComponent>();
+      if (!cam || !e->GetComponent<Chaso::TransformComponent>()) continue;
       if (cam->isMain) return e;
       if (!fallback) fallback = e;
     }
@@ -41,15 +41,15 @@ public:
   /// @return 自機の Transform。自機がいない／Transform が無ければ nullptr
   /// @details キャッシュが無効になったときだけ探し直す。探し直したときは前フレーム位置が
   ///          別物になるので、速度の推定をやり直す（前フレーム位置を捨てる）。
-  TransformComponent *AcquirePlayer(Scene *scene) {
-    std::shared_ptr<Entity> cam = target_.lock();
+  Chaso::TransformComponent *AcquirePlayer(Chaso::Scene *scene) {
+    std::shared_ptr<Chaso::Entity> cam = target_.lock();
     if (!cam || cam->IsPendingDestroy() || !cam->IsActive()) {
       cam = FindPlayerCamera(scene);
       target_ = cam;
       hasLastPos_ = false;
     }
     if (!cam) return nullptr;
-    return cam->GetComponent<TransformComponent>();
+    return cam->GetComponent<Chaso::TransformComponent>();
   }
 
   /// @brief 自機の進行方向（レールの向き）と移動速度の推定を 1 フレーム進める
@@ -58,7 +58,7 @@ public:
   /// @details 視点操作で向きが揺れても陣取る位置がぶれないよう、カメラの回転ではなく移動方向を使う。
   ///          止まっているときだけ回転から取る。ウェーブ中はレールが止まるので、
   ///          最後に動いていた向きをそのまま使い続ける。
-  void Update(const TransformComponent &camTr, float dt) {
+  void Update(const Chaso::TransformComponent &camTr, float dt) {
     if (hasLastPos_) {
       const float vx = (camTr.position.x - lastPos_.x) / dt;
       const float vz = (camTr.position.z - lastPos_.z) / dt;
@@ -89,21 +89,21 @@ public:
 
   /// @brief 自機の進行方向（XZ 平面・正規化済み）
   /// @return 進行方向
-  const RC::Vector3 &Forward() const { return forward_; }
+  const Chaso::Vector3 &Forward() const { return forward_; }
 
   /// @brief 自機の進行方向に対して右向きのベクトル（XZ 平面）
   /// @return 右向きのベクトル
-  RC::Vector3 Right() const { return {forward_.z, 0.0f, -forward_.x}; }
+  Chaso::Vector3 Right() const { return {forward_.z, 0.0f, -forward_.x}; }
 
   /// @brief 自機の移動速度の推定値（XZ のみ。y は常に 0）
   /// @return 移動速度 (m/s)
-  const RC::Vector3 &Velocity() const { return velocity_; }
+  const Chaso::Vector3 &Velocity() const { return velocity_; }
 
 private:
-  std::weak_ptr<Entity> target_;              ///< キャッシュした自機（カメラ）
-  RC::Vector3 forward_ = {0.0f, 0.0f, 1.0f};  ///< 推定した進行方向
-  RC::Vector3 velocity_ = {0.0f, 0.0f, 0.0f}; ///< 推定した移動速度
-  RC::Vector3 lastPos_ = {0.0f, 0.0f, 0.0f};  ///< 前フレームの自機の位置
+  std::weak_ptr<Chaso::Entity> target_;              ///< キャッシュした自機（カメラ）
+  Chaso::Vector3 forward_ = {0.0f, 0.0f, 1.0f};  ///< 推定した進行方向
+  Chaso::Vector3 velocity_ = {0.0f, 0.0f, 0.0f}; ///< 推定した移動速度
+  Chaso::Vector3 lastPos_ = {0.0f, 0.0f, 0.0f};  ///< 前フレームの自機の位置
   bool hasLastPos_ = false;                   ///< lastPos_ が有効か
   bool hasForward_ = false;                   ///< forward_ を一度でも決めたか
 };

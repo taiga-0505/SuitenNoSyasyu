@@ -1,10 +1,9 @@
 #pragma once
 #include "Math/MathTypes.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <cstdint>
 
-namespace RC {
-
+namespace Chaso {
 /// @class AreaLightSource
 /// @brief 矩形エリアライト（Rect AreaLight）の操作用クラス
 /// @details CPU 側でパラメータを保持し、GPU へ送るためのデータ構造体（AreaLight）を管理する。
@@ -15,11 +14,11 @@ public:
 
   /// @brief ライトの生データ（構造体）を取得する
   /// @return AreaLight 構造体への参照
-  ::AreaLight &Data() { return data_; }
+  ::Chaso::AreaLight &Data() { return data_; }
 
   /// @brief ライトの生データ（構造体）を取得する（const 版）
   /// @return AreaLight 構造体への const 参照
-  const ::AreaLight &Data() const { return data_; }
+  const ::Chaso::AreaLight &Data() const { return data_; }
 
   /// @brief ライトの位置を設定する
   /// @param pos 配置座標
@@ -144,7 +143,7 @@ public:
   /// @brief GPU 転送用のデータを取得する
   /// @details enabled フラグの状態を反映（false なら輝度を 0 にする）したコピーを返す。
   /// @return GPU 転送用データ
-  ::AreaLight DataForGPU() const;
+  ::Chaso::AreaLight DataForGPU() const;
 
 private:
   bool enabled_ = true; ///< 有効フラグ
@@ -152,7 +151,7 @@ private:
   float shadowNear_ = 0.05f; ///< 影の near クリップ（真下向きシャドウなので小さめ）
   uint32_t shadowExcludeOwnerId_ = 0; ///< このライトの影を落とさないエンティティの識別子（0 で無効）
   int shadowPriority_ = 0;   ///< 影タイルの優先度（小さいほど優先）
-  ::AreaLight data_{};  ///< ライトパラメータ実体
+  ::Chaso::AreaLight data_{};  ///< ライトパラメータ実体
 };
 
-} // namespace RC
+} // namespace Chaso

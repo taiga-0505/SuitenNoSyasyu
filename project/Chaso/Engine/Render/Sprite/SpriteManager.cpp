@@ -6,8 +6,7 @@
 #include "Texture/TextureManager/TextureManager.h"
 #include "Common/Log/Log.h"
 
-namespace RC {
-
+namespace Chaso {
 void SpriteManager::Init(ID3D12Device *device, TextureManager *texman) {
   device_ = device;
   texman_ = texman;
@@ -276,4 +275,4 @@ int SpriteManager::GetTexHandle(int handle) const {
   return sprites_[handle].texHandle;
 }
 
-} // namespace RC
+} // namespace Chaso

@@ -5,6 +5,7 @@
 #include <string>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @enum SpriteSpace
 /// @brief スプライトをどの空間で描画するか
 enum class SpriteSpace : int {
@@ -18,10 +19,10 @@ enum class SpriteSpace : int {
 /// @details スプライトハンドルと表示サイズを持ち、エンティティのループで自動的に描画される。
 class SpriteRendererComponent : public IComponent {
 public:
-  int spriteHandle = -1;  ///< スプライトハンドル（RC::LoadSprite の戻り値）
+  int spriteHandle = -1;  ///< スプライトハンドル（Chaso::LoadSprite の戻り値）
   bool visible = true;    ///< 表示するか
-  RC::Vector2 size = {100.0f, 100.0f}; ///< 表示サイズ（スクリーン座標、ピクセル）
-  RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
+  Chaso::Vector2 size = {100.0f, 100.0f}; ///< 表示サイズ（スクリーン座標、ピクセル）
+  Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
 
   /// @brief 描画する空間
   /// @details Screen       … 従来通り。x/y はピクセル、常にモデルより手前。
@@ -81,3 +82,5 @@ public:
     }
   }
 };
+
+} // namespace Chaso

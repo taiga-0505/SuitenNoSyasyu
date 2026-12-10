@@ -24,6 +24,7 @@
 #include <memory>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class DeferredReleaseQueue
 /// @brief GPU が参照を完了するまでリソースの解放を遅延するキュー
 /// @details フェンス値に基づいて、GPU が使い終わったリソースだけを安全に解放する。
@@ -78,7 +79,7 @@ public:
   /// @brief 全体のキューに溜まっているものを、GPU の完了を待たずにすべて解放する
   /// @warning GPU がアイドルのとき（終了処理・WaitForGPU 直後）だけ呼ぶこと
   static void FlushAllGlobal() {
-    if (s_global_) s_global_->FlushAll();
+    if (global_) global_->FlushAll();
   }
 
   /// @brief 今記録中（または直前に送った）フレームを GPU が終えたら fn を呼ぶ
@@ -117,6 +118,8 @@ private:
   std::deque<Entry> queue_;               ///< 解放待ちリソース
   std::deque<CallbackEntry> callbacks_;   ///< 完了待ちの処理
 
-  static DeferredReleaseQueue *s_global_;           ///< 全体で使うキュー
-  static std::function<uint64_t()> s_nextFence_;    ///< 今記録中のフレームのフェンス値を返す関数
+  static DeferredReleaseQueue *global_;           ///< 全体で使うキュー
+  static std::function<uint64_t()> nextFence_;    ///< 今記録中のフレームのフェンス値を返す関数
 };
+
+} // namespace Chaso

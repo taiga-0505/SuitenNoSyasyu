@@ -14,6 +14,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd,
                                                              WPARAM wparam,
                                                              LPARAM lparam);
 
+namespace Chaso {
 // 背景ブラシ解放
 Window::~Window() {
   if (hbrBackground_) {
@@ -255,3 +256,5 @@ void Window::ClearCurrentRT(ID3D12GraphicsCommandList *cmdList,
                                    nullptr);
   }
 }
+
+} // namespace Chaso

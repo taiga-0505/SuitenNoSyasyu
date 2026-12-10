@@ -1,6 +1,7 @@
 #include "CommandContext.h"
 #include <format>
 
+namespace Chaso {
 void CommandContext::Init(ID3D12Device *device, D3D12_COMMAND_LIST_TYPE type,
                           uint32_t frameCount) {
   assert(device);
@@ -144,3 +145,5 @@ void CommandContext::Transition(ID3D12Resource *res,
   b.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
   list_->ResourceBarrier(1, &b);
 }
+
+} // namespace Chaso

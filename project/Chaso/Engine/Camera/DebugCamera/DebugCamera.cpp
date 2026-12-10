@@ -4,11 +4,9 @@
 #include "Log/Log.h"       // Log::Debug
 #include <cmath>           // sinf, cosf
 #include <dinput.h>        // DIK_W など
-
-using namespace RC;
-
 #include <algorithm>       // std::clamp
 
+namespace Chaso {
 void DebugCamera::Initialize(Input *input, float fovY, float aspect,
                              float nearZ, float farZ) {
   input_ = input;
@@ -155,3 +153,5 @@ void DebugCamera::RebuildView_() {
   Matrix4x4 world = MakeAffineMatrix({1, 1, 1}, rotation_, translation_);
   view_ = Inverse(world);
 }
+
+} // namespace Chaso

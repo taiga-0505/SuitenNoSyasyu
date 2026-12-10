@@ -5,6 +5,7 @@
 #include <vector>
 #include <mutex>
 
+namespace Chaso {
 /// @class Log
 /// @brief ログ出力および文字列変換を管理するクラス
 class Log {
@@ -62,7 +63,9 @@ private:
   static void AddHistory(const std::string& message);
 
 private:
-  static std::ofstream sLogFile_; ///< ログ出力用ファイルストリーム
-  static std::vector<std::string> sHistory_; ///< メモリ上のログ履歴
-  static std::mutex sHistoryMutex_; ///< 履歴操作の排他制御用ミューテックス
+  static std::ofstream logFile_; ///< ログ出力用ファイルストリーム
+  static std::vector<std::string> history_; ///< メモリ上のログ履歴
+  static std::mutex historyMutex_; ///< 履歴操作の排他制御用ミューテックス
 };
+
+} // namespace Chaso

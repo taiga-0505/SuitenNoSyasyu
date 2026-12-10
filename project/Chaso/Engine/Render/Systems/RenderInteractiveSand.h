@@ -1,9 +1,10 @@
 #pragma once
 #include "Math/MathTypes.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <cstdint>
 #include <d3d12.h>
 
+namespace Chaso {
 // =============================================================================
 // RenderInteractiveSand - 触れる砂浜
 //
@@ -20,7 +21,6 @@
 // ハイトマップの跡（法線と色）をピクセルごとに描く。
 // =============================================================================
 
-namespace RC {
 
 /// @brief 砂の跡のハイトマップが覆うワールドの一辺（m）。真上視点の画面（およそ 35m × 20m）をカメラ追従で覆う
 inline constexpr float kInteractiveSandWorldSize = 50.0f;
@@ -131,4 +131,4 @@ void DrawSand(int meshHandle, const SandLook &look);
 /// @param meshHandle CreateSandTerrain の戻り値
 void UnloadSandTerrain(int meshHandle);
 
-} // namespace RC
+} // namespace Chaso

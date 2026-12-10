@@ -1,14 +1,13 @@
 #pragma once
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 #include "Light/Point/PointLightSource.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <array>
 #include <d3d12.h>
 #include <vector>
 #include <wrl/client.h>
 
-namespace RC {
-
+namespace Chaso {
 /// @class PointLightManager
 /// @brief 点光源（Point Light）を管理するマネージャクラス
 /// @details 最大 kMaxActive 個のアクティブな点光源を管理し、まとめて GPU（b3 スロット）へ転送する。
@@ -16,7 +15,7 @@ namespace RC {
 class PointLightManager {
 public:
   /// @brief 同時に有効化できる点光源の最大数
-  /// @details struct.h の kMaxPointLights（= HLSL の MAX_POINT_LIGHTS）と同じ値にする。
+  /// @details EngineTypes.h の kMaxPointLights（= HLSL の MAX_POINT_LIGHTS）と同じ値にする。
   static constexpr int kMaxActive = static_cast<int>(kMaxPointLights);
 
   /// @brief 既定のライト（ハンドル 0）と定数バッファを用意する
@@ -137,9 +136,9 @@ private:
 
   /// @brief 定数バッファ。値は CPU 側（mapped_ が指す）に持ち、アドレスを求められたときに今フレームの領域へ送る
   /// @details 以前は Map しっぱなしの固定 CB だった（CPU と GPU を並行させると上書き競合が起きる）。
-  DynamicCB<::PointLightsCB> dyn_;
+  DynamicCB<::Chaso::PointLightsCB> dyn_;
   bool hasCB_ = false;                          ///< CB を使える状態か（デバイス初期化後）
-  ::PointLightsCB *mapped_ = nullptr;                       ///< 書き込み先（= dyn_.Ptr()）
+  ::Chaso::PointLightsCB *mapped_ = nullptr;                       ///< 書き込み先（= dyn_.Ptr()）
 };
 
-} // namespace RC
+} // namespace Chaso

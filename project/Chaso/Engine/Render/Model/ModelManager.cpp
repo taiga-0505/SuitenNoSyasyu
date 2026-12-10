@@ -14,8 +14,7 @@
 #include "RenderCommon.h"
 #include "Render/FrameResource.h"
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 /// @brief メッシュキャッシュのキーにするため、パスを正規化する
@@ -73,7 +72,7 @@ bool ModelManager::IsValid(int handle) const {
           models_[handle].inUse && models_[handle].ptr);
 }
 
-::ModelObject *ModelManager::Get(int handle) {
+::Chaso::ModelObject *ModelManager::Get(int handle) {
   std::lock_guard lock(mtx_);
   if (!IsValid(handle)) {
     return nullptr;
@@ -81,23 +80,23 @@ bool ModelManager::IsValid(int handle) const {
   return models_[handle].ptr.get();
 }
 
-const ::ModelObject *ModelManager::Get(int handle) const {
+const ::Chaso::ModelObject *ModelManager::Get(int handle) const {
   if (!IsValid(handle)) {
     return nullptr;
   }
   return models_[handle].ptr.get();
 }
 
-std::shared_ptr<::ModelMesh> ModelManager::GetOrLoadMesh_(
+std::shared_ptr<::Chaso::ModelMesh> ModelManager::GetOrLoadMesh_(
     const std::string &path) {
   const std::string key = NormalizeMeshKey_(path);
 
   // 既にロード済みなら共有する。別のタスクがロード中なら、その結果を待って共有する。
   // 以前は「ロード中」を見ていなかったため、同じモデルを置いたエンティティが同時にロードを始めると
   // 全員がキャッシュを外し、同じファイルを人数ぶん読んでいた（岩 5 個 → 5 回、島 3 個 → 3 回）。
-  std::promise<std::shared_ptr<::ModelMesh>> promise;
+  std::promise<std::shared_ptr<::Chaso::ModelMesh>> promise;
   {
-    std::shared_future<std::shared_ptr<::ModelMesh>> waiting;
+    std::shared_future<std::shared_ptr<::Chaso::ModelMesh>> waiting;
     {
       std::lock_guard lock(mtx_);
       if (auto it = meshCache_.find(key); it != meshCache_.end()) {
@@ -118,7 +117,7 @@ std::shared_ptr<::ModelMesh> ModelManager::GetOrLoadMesh_(
   }
 
   // 自分が読む（重い処理なのでロックを外す）
-  std::shared_ptr<::ModelMesh> mesh = std::make_shared<::ModelMesh>();
+  std::shared_ptr<::Chaso::ModelMesh> mesh = std::make_shared<::Chaso::ModelMesh>();
   bool ok = false;
   try {
     ok = mesh->LoadObj(device_, path);
@@ -155,7 +154,7 @@ int ModelManager::Load(const std::string &path) {
   const int handle = AllocSlot_();
   models_[handle].inUse = true;
 
-  auto obj = std::make_unique<::ModelObject>();
+  auto obj = std::make_unique<::Chaso::ModelObject>();
   obj->SetReady(false); // まだ準備中
   obj->SetFilePath(npath);
   obj->SetTextureManager(texman_);
@@ -169,7 +168,7 @@ int ModelManager::Load(const std::string &path) {
       auto start = std::chrono::high_resolution_clock::now();
 
       // 1. メッシュのロード（MeshGenerator 等で非常に重い処理）
-      std::shared_ptr<::ModelMesh> mesh;
+      std::shared_ptr<::Chaso::ModelMesh> mesh;
       {
         // GetOrLoadMesh_ 内部で適切にロックするため、ここでは全体をロックしない
         mesh = GetOrLoadMesh_(npath);
@@ -224,7 +223,7 @@ int ModelManager::Load(const std::string &path) {
   });
 
   // RenderContext にタスクを登録して、WaitAllLoads で待てるようにする
-  RC::AddLoadingTask(std::move(task));
+  Chaso::AddLoadingTask(std::move(task));
 
   return handle;
 }
@@ -360,7 +359,7 @@ void ModelManager::ResetAllBatchCursors() {
   }
 }
 
-void ModelManager::DispatchAllSkinning(ID3D12GraphicsCommandList* cl, RC::FrameResource& frame) {
+void ModelManager::DispatchAllSkinning(ID3D12GraphicsCommandList* cl, Chaso::FrameResource& frame) {
   std::lock_guard lock(mtx_);
   for (auto &s : models_) {
     if (s.inUse && s.ptr && s.ptr->HasSkinData() && s.ptr->Resource().HasCSSkinning()) {
@@ -371,4 +370,4 @@ void ModelManager::DispatchAllSkinning(ID3D12GraphicsCommandList* cl, RC::FrameR
   }
 }
 
-} // namespace RC
+} // namespace Chaso

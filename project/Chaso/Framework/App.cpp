@@ -1,5 +1,5 @@
 #include "App.h"
-#include "RC.h"
+#include "Chaso.h"
 #include "SceneManager.h"
 #include "Audio/AudioEngine.h"
 #include "../Editor/DebugBridge.h"
@@ -19,6 +19,8 @@
 #pragma comment(lib, "d3d12.lib")
 #include <dxgidebug.h>
 #include <wrl.h>
+
+namespace Chaso {
 /// @brief 生き残っている DXGI / D3D12 オブジェクトをデバッグ出力へ報告する（解放漏れの確認用）
 /// @param tag 報告の見出しに付ける文字列
 inline void ReportLiveObjectsDbg(const char *tag) {
@@ -118,9 +120,9 @@ bool App::Init() {
   sceneCtx_.imgui = (RC_ENABLE_IMGUI ? &imgui_ : nullptr);
   sceneCtx_.pipelineManager = &pm_;
   sceneCtx_.postProcess = postProcess_.get();
-  RC::Init(sceneCtx_);
+  Chaso::Init(sceneCtx_);
 
-  // EditorManager はテクスチャをロードするため、RC::Init の後に初期化する
+  // EditorManager はテクスチャをロードするため、Chaso::Init の後に初期化する
   editorManager_.Initialize();
 
   now = std::chrono::high_resolution_clock::now();
@@ -270,7 +272,7 @@ int App::Run() {
         core_.BeginFrame();
       }
       // フレームごとの一時バッファを切り替える（CPU と GPU を並行させるため 1 フレーム 1 回）
-      RC::BeginFrame();
+      Chaso::BeginFrame();
 
       // --- オフスクリーンレンダリング開始 ---
       renderTexture_.TransitionToRenderTarget(cl_);
@@ -386,12 +388,12 @@ void App::Update() {
     }
     // 未接続時は XInput の状態が 0 のままなので、IsConnected（毎回 XInputGetState する）は呼ばない
     const auto stick = [](SHORT v) { return (std::max)(-1.0f, static_cast<float>(v) / 32767.0f); };
-    snap.padAxes[Chaso::InputBinding::LX] = stick(input_->GetXInputThumbLX());
-    snap.padAxes[Chaso::InputBinding::LY] = stick(input_->GetXInputThumbLY());
-    snap.padAxes[Chaso::InputBinding::RX] = stick(input_->GetXInputThumbRX());
-    snap.padAxes[Chaso::InputBinding::RY] = stick(input_->GetXInputThumbRY());
-    snap.padAxes[Chaso::InputBinding::LT] = static_cast<float>(input_->GetXInputLeftTrigger()) / 255.0f;
-    snap.padAxes[Chaso::InputBinding::RT] = static_cast<float>(input_->GetXInputRightTrigger()) / 255.0f;
+    snap.padAxes[Chaso::InputBinding::kLX] = stick(input_->GetXInputThumbLX());
+    snap.padAxes[Chaso::InputBinding::kLY] = stick(input_->GetXInputThumbLY());
+    snap.padAxes[Chaso::InputBinding::kRX] = stick(input_->GetXInputThumbRX());
+    snap.padAxes[Chaso::InputBinding::kRY] = stick(input_->GetXInputThumbRY());
+    snap.padAxes[Chaso::InputBinding::kLT] = static_cast<float>(input_->GetXInputLeftTrigger()) / 255.0f;
+    snap.padAxes[Chaso::InputBinding::kRT] = static_cast<float>(input_->GetXInputRightTrigger()) / 255.0f;
     Chaso::InputActions::Get().Update(snap);
   }
 
@@ -400,7 +402,7 @@ void App::Update() {
   // ====================
   // ゲーム時間（タイムスケール・ヒットストップ・スロー）を進める。
   // シーンの更新は Chaso::Time::Get().DeltaTime() を使う（sceneCtx_.deltaTime は実時間のまま）。
-  Chaso::Time::Get().Tick(sceneCtx_.deltaTime, sceneCtx_.isSimulating(), sceneCtx_.isPlaying());
+  Chaso::Time::Get().Tick(sceneCtx_.deltaTime, sceneCtx_.IsSimulating(), sceneCtx_.IsPlaying());
 
   // ====================
   // ゲーム
@@ -427,7 +429,7 @@ void App::PollHotReload(float deltaTime) {
     textureWatcher_.SetFileProvider([this]() {
       std::vector<std::string> files;
       textureResolvedToKey_.clear();
-      for (const auto &key : RC::GetRenderContext().Textures().LoadedPaths()) {
+      for (const auto &key : Chaso::GetRenderContext().Textures().LoadedPaths()) {
         const std::string resolved =
             std::filesystem::path(Chaso::ResolvePath(key)).lexically_normal().generic_string();
         textureResolvedToKey_[resolved] = key;
@@ -459,7 +461,7 @@ void App::PollHotReload(float deltaTime) {
 
   for (const auto &path : textures) {
     auto it = textureResolvedToKey_.find(path);
-    RC::GetRenderContext().Textures().Reload(it != textureResolvedToKey_.end() ? it->second : path);
+    Chaso::GetRenderContext().Textures().Reload(it != textureResolvedToKey_.end() ? it->second : path);
   }
 #else
   (void)deltaTime;
@@ -511,7 +513,7 @@ void App::Term() {
   // 描画レイヤー
   // ====================
   // RenderCommon 終了
-  RC::Term();
+  Chaso::Term();
 
   // ====================
   // パイプライン / ImGui / 描画リソース
@@ -660,3 +662,5 @@ void App::ResizeWindow(int width, int height, bool fullscreen) {
     postProcess_->Resize(appConfig_.width, appConfig_.height);
   }
 }
+
+} // namespace Chaso

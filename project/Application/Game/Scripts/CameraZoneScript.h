@@ -21,7 +21,7 @@
 ///
 ///          再生中だけ書き換えるのは、編集中に書き換えるとその値がシーンの保存で JSON に焼き付くため。
 ///          JSON のキー "fromZ" / "toZ" はこの基底クラスが読み書きする。
-class CameraZoneScript : public ScriptableEntity {
+class CameraZoneScript : public Chaso::ScriptableEntity {
 protected:
   /// @brief 補間範囲の既定値を指定して作る
   /// @param fromZ 補間を始める z の既定値
@@ -31,12 +31,12 @@ protected:
   /// @brief メインカメラの z から補間率を求め、OnZoneBlend へ渡す（流れは固定）
   /// @param dt 経過時間（秒）。OnZoneBlend へそのまま渡す
   void ApplyZone(float dt) {
-    SceneContext *ctx = GetSceneContext();
-    if (!ctx || !ctx->isPlaying()) return;
+    Chaso::SceneContext *ctx = GetSceneContext();
+    if (!ctx || !ctx->IsPlaying()) return;
     if (!CanApplyZone()) return;
     auto cam = WaterCameraFx::FindMainCamera(GetScene());
     if (!cam) return;
-    auto *camTr = cam->GetComponent<TransformComponent>();
+    auto *camTr = cam->GetComponent<Chaso::TransformComponent>();
     if (!camTr) return;
 
     // カメラの z を fromZ〜toZ で 0〜1 に正規化（逆向きも可）。範囲がほぼ 0 なら toZ を境に 0 / 1 で切り替える
@@ -55,7 +55,7 @@ protected:
   /// @param camTr メインカメラの Transform
   /// @param t 補間率（0: fromZ 側 〜 1: toZ 側）
   /// @param dt 経過時間（秒）
-  virtual void OnZoneBlend(const TransformComponent &camTr, float t, float dt) = 0;
+  virtual void OnZoneBlend(const Chaso::TransformComponent &camTr, float t, float dt) = 0;
 
   /// @brief 補間範囲を JSON に書き足す
   /// @param j 書き込み先

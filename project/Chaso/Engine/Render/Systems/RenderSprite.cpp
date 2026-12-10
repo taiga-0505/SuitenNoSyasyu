@@ -1,7 +1,7 @@
 // ============================================================================
 // RenderSprite.cpp
 // ----------------------------------------------------------------------------
-// RC::名前空間の Sprite 描画 API 実装
+// Chaso::名前空間の Sprite 描画 API 実装
 // ============================================================================
 
 #include "RenderCommon.h"
@@ -10,8 +10,7 @@
 #include "Common/SceneContext.h"
 #include "AppConfig.h" // SceneContext::app の画面サイズを参照する
 
-namespace RC {
-
+namespace Chaso {
 int LoadSprite(const std::string &path, SceneContext &ctx, bool srgb) {
   auto &rc = GetRenderContext();
   if (!rc.IsInitialized()) {
@@ -126,4 +125,4 @@ void SetSpriteScreenSize(int spriteHandle, float w, float h) {
   GetRenderContext().Sprites().SetSize(spriteHandle, w, h);
 }
 
-} // namespace RC
+} // namespace Chaso

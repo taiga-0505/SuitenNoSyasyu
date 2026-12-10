@@ -102,12 +102,12 @@ const PartMotion &FlagMotion() {
 } // namespace
 
 /// @brief ShipEnemyScript の船に部位を付けて帆船に見せる
-class ShipVisualScript : public ScriptableEntity {
+class ShipVisualScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 見た目のパラメータを JSON に書き出す
   /// @return 各部位の色・片舷の大砲数・マスト高さ倍率・帆のはらみ角度を格納した JSON
   nlohmann::json Serialize() override {
-    auto v4 = [](const RC::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
+    auto v4 = [](const Chaso::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
     return {{"deckColor", v4(deckColor)},   {"trimColor", v4(trimColor)},     {"cabinColor", v4(cabinColor)},
             {"roofColor", v4(roofColor)},   {"sailColor", v4(sailColor)},     {"flagColor", v4(flagColor)},
             {"cannonColor", v4(cannonColor)}, {"cannonsPerSide", cannonsPerSide},
@@ -118,7 +118,7 @@ public:
   /// @param j 読み込み元の JSON（存在し型が合うキーだけ反映する）
   void Deserialize(const nlohmann::json &j) override {
     // 色は要素数 4 以上の配列のときだけ反映するヘルパー
-    auto readV4 = [&](const char *key, RC::Vector4 &out) {
+    auto readV4 = [&](const char *key, Chaso::Vector4 &out) {
       if (!j.contains(key)) return;
       const auto &c = j[key];
       if (c.is_array() && c.size() >= 4) out = {c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), c[3].get<float>()};
@@ -155,10 +155,10 @@ protected:
   /// @brief 初回に部位を生成し、毎フレーム被弾色の同期と部位の配置を行う
   /// @param deltaTime 前フレームからの経過時間（秒）。旗のなびきに使う
   void OnUpdate(float deltaTime) override {
-    Scene *scene = GetScene();
-    Entity *self = GetEntity();
+    Chaso::Scene *scene = GetScene();
+    Chaso::Entity *self = GetEntity();
     if (!scene || !self) return;
-    auto *tr = GetComponent<TransformComponent>();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     // 初回だけ部位を生成する（OnCreate の時点では本体の scale が確定していないことがあるため）
     if (!built_) Build(scene, *self, *tr);
@@ -183,22 +183,22 @@ private:
   /// @brief 生成した部位 1 つぶんの情報（本体ローカルでの配置と元の色）
   /// @details 振る舞いを持たない受け渡し用のデータなので struct のままにしている。
   struct Part {
-    std::weak_ptr<Entity> entity;
-    RC::Vector3 offset{};  ///< 本体中心からの位置（m、本体ローカル）
-    RC::Vector3 scale{};   ///< Transform の scale（m）
+    std::weak_ptr<Chaso::Entity> entity;
+    Chaso::Vector3 offset{};  ///< 本体中心からの位置（m、本体ローカル）
+    Chaso::Vector3 scale{};   ///< Transform の scale（m）
     Mat3 local = PartPose::Identity();
-    RC::Vector4 color{1, 1, 1, 1};
+    Chaso::Vector4 color{1, 1, 1, 1};
     const PartMotion *motion = &StaticMotion(); ///< 部位の動き方（Strategy）
   };
 
   // --- 見た目のパラメータ（シーン JSON に保存） ---
-  RC::Vector4 deckColor = {0.62f, 0.46f, 0.28f, 1.0f};
-  RC::Vector4 trimColor = {0.24f, 0.15f, 0.08f, 1.0f};   ///< 舷側・マスト
-  RC::Vector4 cabinColor = {0.84f, 0.80f, 0.70f, 1.0f};
-  RC::Vector4 roofColor = {0.55f, 0.14f, 0.12f, 1.0f};
-  RC::Vector4 sailColor = {0.93f, 0.90f, 0.82f, 1.0f};
-  RC::Vector4 flagColor = {0.12f, 0.12f, 0.14f, 1.0f};   ///< 敵なので黒旗
-  RC::Vector4 cannonColor = {0.16f, 0.16f, 0.18f, 1.0f};
+  Chaso::Vector4 deckColor = {0.62f, 0.46f, 0.28f, 1.0f};
+  Chaso::Vector4 trimColor = {0.24f, 0.15f, 0.08f, 1.0f};   ///< 舷側・マスト
+  Chaso::Vector4 cabinColor = {0.84f, 0.80f, 0.70f, 1.0f};
+  Chaso::Vector4 roofColor = {0.55f, 0.14f, 0.12f, 1.0f};
+  Chaso::Vector4 sailColor = {0.93f, 0.90f, 0.82f, 1.0f};
+  Chaso::Vector4 flagColor = {0.12f, 0.12f, 0.14f, 1.0f};   ///< 敵なので黒旗
+  Chaso::Vector4 cannonColor = {0.16f, 0.16f, 0.18f, 1.0f};
   int cannonsPerSide = 3;
   float mastHeightScale = 1.0f; ///< マストと帆の高さの倍率
   float sailBillowDeg = 14.0f;  ///< 帆が風で前へはらむ角度
@@ -212,17 +212,17 @@ private:
   /// @param scale 部位の Transform の scale（m）
   /// @param local 本体に対する部位の向き
   /// @param motion 部位の動き方
-  void AddPart(Scene *scene, Entity &self, PrimitiveType type, const RC::Vector4 &color, const RC::Vector3 &offset,
-           const RC::Vector3 &scale, const Mat3 &local = PartPose::Identity(),
+  void AddPart(Chaso::Scene *scene, Chaso::Entity &self, Chaso::PrimitiveType type, const Chaso::Vector4 &color, const Chaso::Vector3 &offset,
+           const Chaso::Vector3 &scale, const Mat3 &local = PartPose::Identity(),
            const PartMotion &motion = StaticMotion()) {
     auto e = scene->CreateEntity(self.GetName() + "_part");
     if (!e) return;
     e->SetParentGuid(self.Guid()); // Hierarchy で船の下にまとまるように（描画上の親子ではない）
     // PlaceParts で配置されるまで大きく映らないよう、本体の位置に極小スケールで仮置きする
-    auto &ptr = e->AddComponent<TransformComponent>();
-    if (auto *str = self.GetComponent<TransformComponent>()) ptr.position = str->position;
+    auto &ptr = e->AddComponent<Chaso::TransformComponent>();
+    if (auto *str = self.GetComponent<Chaso::TransformComponent>()) ptr.position = str->position;
     ptr.scale = {0.01f, 0.01f, 0.01f};
-    auto &pm = e->AddComponent<PrimitiveMeshComponent>();
+    auto &pm = e->AddComponent<Chaso::PrimitiveMeshComponent>();
     pm.type = type;
     pm.color = color;
     pm.shininess = 8.0f;
@@ -245,10 +245,10 @@ private:
   /// @details モデル / プリミティブの分岐は生成時の 1 回だけで、以降の毎フレームの処理は
   ///          「部位が 0 個かどうか」で自然に同じコードを通る。振る舞いの分岐が 1 か所しかないので
   ///          クラスに分けず、関数を 2 つに分けるだけにしている。
-  void Build(Scene *scene, Entity &self, const TransformComponent &tr) {
+  void Build(Chaso::Scene *scene, Chaso::Entity &self, const Chaso::TransformComponent &tr) {
     built_ = true;
     // モデルで描くときは部位を作らず、旗と帆はモデルのクリップで動かす
-    if (self.GetComponent<ModelRendererComponent>()) {
+    if (self.GetComponent<Chaso::ModelRendererComponent>()) {
       SetupModelClips(self, tr);
       return;
     }
@@ -258,9 +258,9 @@ private:
   /// @brief モデルで描く船に、旗と帆を動かすクリップ "Sail" を用意する
   /// @param self 船の本体エンティティ
   /// @param tr 本体の Transform（なびく速さをずらすのに使う）
-  void SetupModelClips(Entity &self, const TransformComponent &tr) {
-    auto *anim = self.GetComponent<AnimationComponent>();
-    if (!anim) anim = &self.AddComponent<AnimationComponent>();
+  void SetupModelClips(Chaso::Entity &self, const Chaso::TransformComponent &tr) {
+    auto *anim = self.GetComponent<Chaso::AnimationComponent>();
+    if (!anim) anim = &self.AddComponent<Chaso::AnimationComponent>();
     if (anim->clips.empty()) {
       anim->clips = {{"Sail", "", 0, true, 1.0f}};
       anim->defaultClip = "Sail";
@@ -274,7 +274,7 @@ private:
   /// @param scene 生成先のシーン
   /// @param self 船の本体エンティティ
   /// @param tr 本体の Transform（scale を船体の寸法として使う）
-  void BuildPrimitiveParts(Scene *scene, Entity &self, const TransformComponent &tr) {
+  void BuildPrimitiveParts(Chaso::Scene *scene, Chaso::Entity &self, const Chaso::TransformComponent &tr) {
     using namespace PartPose;
     // 本体の箱の寸法（幅 W・高さ H・長さ L）。箱は一辺 1 で生成されるので scale ＝ 寸法
     const float W = (std::max)(std::fabs(tr.scale.x), 0.5f);
@@ -285,11 +285,11 @@ private:
     const float mast = (std::max)(mastHeightScale, 0.2f) * (std::min)(L * 0.7f, 6.5f);
 
     // 船体の色は本体（スポナーの primitiveColor）に揃える
-    RC::Vector4 hullColor = {0.36f, 0.22f, 0.12f, 1.0f};
-    if (auto *pm = self.GetComponent<PrimitiveMeshComponent>()) {
+    Chaso::Vector4 hullColor = {0.36f, 0.22f, 0.12f, 1.0f};
+    if (auto *pm = self.GetComponent<Chaso::PrimitiveMeshComponent>()) {
       hullColor = pm->color;
       if (pm->meshHandle >= 0) {
-        if (auto *mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) hullColor = mat->color;
+        if (auto *mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) hullColor = mat->color;
       }
     }
     baseHullColor_ = hullColor;
@@ -297,30 +297,30 @@ private:
     const Mat3 diamond = RotY(kPi * 0.25f); // 45°回した箱で尖った船首
     const float d = W / std::sqrt(2.0f);
     // 船首（船体と同じ色。対角線の長さ＝船幅）
-    AddPart(scene, self, PrimitiveType::Box, hullColor, {0.0f, 0.0f, L * 0.5f}, {d, H, d}, diamond);
+    AddPart(scene, self, Chaso::PrimitiveType::Box, hullColor, {0.0f, 0.0f, L * 0.5f}, {d, H, d}, diamond);
     // 甲板（船体の上に薄い板）と船首の甲板
-    AddPart(scene, self, PrimitiveType::Box, deckColor, {0.0f, top + 0.04f, 0.0f}, {W * 0.9f, 0.08f, L * 0.98f});
-    AddPart(scene, self, PrimitiveType::Box, deckColor, {0.0f, top + 0.04f, L * 0.5f}, {d * 0.85f, 0.08f, d * 0.85f}, diamond);
+    AddPart(scene, self, Chaso::PrimitiveType::Box, deckColor, {0.0f, top + 0.04f, 0.0f}, {W * 0.9f, 0.08f, L * 0.98f});
+    AddPart(scene, self, Chaso::PrimitiveType::Box, deckColor, {0.0f, top + 0.04f, L * 0.5f}, {d * 0.85f, 0.08f, d * 0.85f}, diamond);
     // 舷側の手すり
     for (float s : {1.0f, -1.0f}) {
-      AddPart(scene, self, PrimitiveType::Box, trimColor, {s * (W * 0.5f - 0.06f), top + 0.2f, 0.0f}, {0.12f, 0.4f, L * 0.98f});
+      AddPart(scene, self, Chaso::PrimitiveType::Box, trimColor, {s * (W * 0.5f - 0.06f), top + 0.2f, 0.0f}, {0.12f, 0.4f, L * 0.98f});
     }
     // 船尾の船室と屋根
-    AddPart(scene, self, PrimitiveType::Box, cabinColor, {0.0f, top + 0.6f, -L * 0.34f}, {W * 0.72f, 1.2f, L * 0.2f});
-    AddPart(scene, self, PrimitiveType::Box, roofColor, {0.0f, top + 1.25f, -L * 0.34f}, {W * 0.82f, 0.12f, L * 0.23f});
+    AddPart(scene, self, Chaso::PrimitiveType::Box, cabinColor, {0.0f, top + 0.6f, -L * 0.34f}, {W * 0.72f, 1.2f, L * 0.2f});
+    AddPart(scene, self, Chaso::PrimitiveType::Box, roofColor, {0.0f, top + 1.25f, -L * 0.34f}, {W * 0.82f, 0.12f, L * 0.23f});
     // マスト（円柱は半径 1・高さ 1 で生成される）
     const float mastZ = L * 0.08f;
-    AddPart(scene, self, PrimitiveType::Cylinder, trimColor, {0.0f, top + mast * 0.5f, mastZ}, {0.13f, mast, 0.13f});
+    AddPart(scene, self, Chaso::PrimitiveType::Cylinder, trimColor, {0.0f, top + mast * 0.5f, mastZ}, {0.13f, mast, 0.13f});
     // 横帆（追い風で前へはらむ）。帆桁も付ける
     const float sailH = mast * 0.55f;
     const float sailY = top + mast * 0.58f;
     const float billow = sailBillowDeg * kDeg;
-    AddPart(scene, self, PrimitiveType::Box, sailColor, {0.0f, sailY, mastZ + 0.2f + sailH * 0.5f * std::sin(billow)},
+    AddPart(scene, self, Chaso::PrimitiveType::Box, sailColor, {0.0f, sailY, mastZ + 0.2f + sailH * 0.5f * std::sin(billow)},
         {W * 1.5f, sailH, 0.1f}, RotX(billow));
-    AddPart(scene, self, PrimitiveType::Cylinder, trimColor, {0.0f, sailY + sailH * 0.5f, mastZ + 0.15f},
+    AddPart(scene, self, Chaso::PrimitiveType::Cylinder, trimColor, {0.0f, sailY + sailH * 0.5f, mastZ + 0.15f},
         {0.07f, W * 1.6f, 0.07f}, RotZ(kHalfPi));
     // 旗（マストの先で船首側へなびく）
-    AddPart(scene, self, PrimitiveType::Box, flagColor, {0.0f, top + mast - 0.3f, mastZ + 0.55f}, {0.04f, 0.5f, 1.0f},
+    AddPart(scene, self, Chaso::PrimitiveType::Box, flagColor, {0.0f, top + mast - 0.3f, mastZ + 0.55f}, {0.04f, 0.5f, 1.0f},
         Identity(), FlagMotion());
     // 大砲：左右の舷側から外へ突き出す（ShipEnemyScript の gunOffset ≒ 2.2m に砲口が来る長さ）
     const int n = (std::max)(cannonsPerSide, 0);
@@ -328,23 +328,23 @@ private:
       const float t = (n == 1) ? 0.5f : static_cast<float>(i) / static_cast<float>(n - 1);
       const float z = -L * 0.18f + t * L * 0.4f;
       for (float s : {1.0f, -1.0f}) {
-        AddPart(scene, self, PrimitiveType::Cylinder, cannonColor, {s * (W * 0.5f + 0.2f), top + 0.25f, z},
+        AddPart(scene, self, Chaso::PrimitiveType::Cylinder, cannonColor, {s * (W * 0.5f + 0.2f), top + 0.25f, z},
             {0.17f, 0.9f, 0.17f}, RotZ(kHalfPi)); // 円柱の軸（Y）を横（X）へ寝かせる
       }
     }
     PlaceParts(tr); // 生成直後に原点で 1 フレーム映らないように
-    Log::Print("[ShipVisualScript] built " + std::to_string(parts_.size()) + " parts for " + self.GetName());
+    Chaso::Log::Print("[ShipVisualScript] built " + std::to_string(parts_.size()) + " parts for " + self.GetName());
   }
 
   /// @brief 全部位を本体の位置・回転に合わせて配置する（動き方は部位ごとの PartMotion に任せる）
   /// @param tr 本体の Transform
-  void PlaceParts(const TransformComponent &tr) {
+  void PlaceParts(const Chaso::TransformComponent &tr) {
     using namespace PartPose;
     const Mat3 body = FromEngineEuler(tr.rotation);
     for (const auto &p : parts_) {
       auto e = p.entity.lock();
       if (!e) continue;
-      auto *ptr = e->GetComponent<TransformComponent>();
+      auto *ptr = e->GetComponent<Chaso::TransformComponent>();
       if (!ptr) continue;
       // 旗ならなびかせるなど、部位ごとの動きを加える（ポリモーフィズム）
       const Mat3 local = p.motion->Animate(p.local, time_);
@@ -353,9 +353,9 @@ private:
       ptr->rotation = ToEngineEuler(MatMul(local, body));
       ptr->scale = p.scale;
       // PrimitiveMesh は次フレーム冒頭まで同期されないので、本体と 1 フレームずれないよう即座に写す
-      if (auto *pm = e->GetComponent<PrimitiveMeshComponent>()) {
+      if (auto *pm = e->GetComponent<Chaso::PrimitiveMeshComponent>()) {
         if (pm->meshHandle >= 0) {
-          if (auto *t = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *t = ptr->ToTransform();
+          if (auto *t = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) *t = ptr->ToTransform();
         }
       }
     }
@@ -363,12 +363,12 @@ private:
 
   /// @brief 本体が被弾色になっていたら部位も同じ色に、戻ったら元の色に戻す
   void SyncTint() {
-    auto *pm = GetComponent<PrimitiveMeshComponent>();
+    auto *pm = GetComponent<Chaso::PrimitiveMeshComponent>();
     if (!pm || pm->meshHandle < 0) return;
-    auto *mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle);
+    auto *mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle);
     if (!mat) return;
     // 本体の現在色が元の船体色から閾値以上ずれていれば被弾色とみなす
-    const RC::Vector4 c = mat->color;
+    const Chaso::Vector4 c = mat->color;
     const float diff = std::fabs(c.x - baseHullColor_.x) + std::fabs(c.y - baseHullColor_.y) +
                        std::fabs(c.z - baseHullColor_.z);
     const bool tinted = diff > 0.05f;
@@ -380,18 +380,18 @@ private:
     for (const auto &p : parts_) {
       auto e = p.entity.lock();
       if (!e) continue;
-      auto *ppm = e->GetComponent<PrimitiveMeshComponent>();
+      auto *ppm = e->GetComponent<Chaso::PrimitiveMeshComponent>();
       if (!ppm || ppm->meshHandle < 0) continue;
-      if (auto *pmat = RC::GetPrimitiveMeshMaterialPtr(ppm->meshHandle)) pmat->color = tinted ? c : p.color;
+      if (auto *pmat = Chaso::GetPrimitiveMeshMaterialPtr(ppm->meshHandle)) pmat->color = tinted ? c : p.color;
     }
   }
 
   std::vector<Part> parts_;
   bool built_ = false;
   float time_ = 0.0f;
-  RC::Vector3 hull_{0, 0, 0};
-  RC::Vector4 baseHullColor_{1, 1, 1, 1};
-  RC::Vector4 lastTint_{1, 1, 1, 1};
+  Chaso::Vector3 hull_{0, 0, 0};
+  Chaso::Vector4 baseHullColor_{1, 1, 1, 1};
+  Chaso::Vector4 lastTint_{1, 1, 1, 1};
   bool tinted_ = false;
 };
 

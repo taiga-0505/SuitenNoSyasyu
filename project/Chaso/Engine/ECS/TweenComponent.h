@@ -14,6 +14,7 @@
 #include "Common/Tween/Tween.h"
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class TweenComponent
 /// @brief エンティティ単位の Tween の入れ物
 class TweenComponent : public IComponent {
@@ -36,3 +37,5 @@ public:
   nlohmann::json Serialize() const override { return nlohmann::json::object(); }
   void Deserialize(const nlohmann::json &) override {}
 };
+
+} // namespace Chaso

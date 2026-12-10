@@ -1,7 +1,6 @@
 #pragma once
 
-namespace RC {
-
+namespace Chaso {
 /// @brief 2 次元ベクトル
 struct Vector2 {
   float x, y; ///< x, y 成分
@@ -40,7 +39,7 @@ struct Matrix4x4 {
 };
 
 /// @brief 回転軸の定義
-enum ShaftType {
+enum class ShaftType {
   X, ///< X 軸
   Y, ///< Y 軸
   Z  ///< Z 軸
@@ -65,4 +64,4 @@ struct Ray {
   Vector3 direction; ///< レイの方向（正規化されていること）
 };
 
-} // namespace RC
+} // namespace Chaso

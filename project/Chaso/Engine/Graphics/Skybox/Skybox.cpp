@@ -7,8 +7,7 @@
 #include "imgui/imgui.h"
 #include <cassert>
 
-using namespace RC;
-
+namespace Chaso {
 Skybox::~Skybox() {
   if (auto ctx = GetRenderContext().Ctx()) {
     auto& dq = ctx->core->DeferredRelease();
@@ -184,3 +183,5 @@ void Skybox::UploadIB_() {
   ib_.view.Format = DXGI_FORMAT_R16_UINT;
   ib_.view.SizeInBytes = sizeBytes;
 }
+
+} // namespace Chaso

@@ -1,7 +1,6 @@
 #include "MainCamera.h"
 
-using namespace RC;
-
+namespace Chaso {
 void MainCamera::Initialize(const Vector3 &pos, const Vector3 &rot, float fovY,
                             float aspect, float nearZ, float farZ) {
   transform_.translation = pos;
@@ -18,7 +17,7 @@ void MainCamera::Initialize(const Vector3 &pos, const Vector3 &rot, float fovY,
 void MainCamera::Update() {
   // ----- ワールド行列を作成 -----
   // Transform からスケール・回転・並進を合成
-  RC::Matrix4x4 world = MakeAffineMatrix(transform_.scale, transform_.rotation,
+  Chaso::Matrix4x4 world = MakeAffineMatrix(transform_.scale, transform_.rotation,
                                      transform_.translation);
   // ----- ビュー行列はワールド行列の逆行列 -----
   view_ = Inverse(world);
@@ -30,3 +29,5 @@ void MainCamera::SetProjection(float fovY, float aspect, float nearZ, float farZ
   farZ_ = farZ;
   proj_ = MakePerspectiveFovMatrix(fovY, aspect, nearZ, farZ);
 }
+
+} // namespace Chaso

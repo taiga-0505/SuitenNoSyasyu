@@ -1,5 +1,6 @@
 #include "FixFps.h"
 
+namespace Chaso {
 void FixFps::Initialize() {
     reference_ = std::chrono::steady_clock::now(); 
 }
@@ -35,3 +36,5 @@ void FixFps::Update() {
     reference_ = std::chrono::steady_clock::now();
   }
 }
+
+} // namespace Chaso

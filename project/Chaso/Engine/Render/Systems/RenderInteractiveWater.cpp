@@ -6,14 +6,13 @@
 #include "Dx12/Dx12Core.h" // GetSRVManager 等が取れると仮定
 #include "Common/SceneContext.h"
 #include "Common/Log/Log.h"
-#include "Common/function/function.h"
+#include "Common/BufferUtil.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 
-namespace RC {
-
+namespace Chaso {
 /// @brief WaveSimulation.CS.hlsl の SimulationParams と同じ並び（16 バイト境界を崩さないこと）
 struct WaveSimCB {
   float alpha;         ///< 波の伝播速度
@@ -44,9 +43,9 @@ struct WaveSimCB {
 static_assert(sizeof(WaveSimCB) == 16 + 16 * 64 + 16 + 16 * 64 + 16 + 16 * 128 + 16 + 16 + 16 * 64,
               "WaveSimCB layout must match WaveSimulation.CS.hlsl");
 
-static constexpr int TEX_SIZE = 256; ///< ハイトマップの一辺（テクセル）
+static constexpr int kTexSize = 256; ///< ハイトマップの一辺（テクセル）
 /// @brief 1 テクセルが覆うワールドの長さ（m）。窓はこの単位で動く
-static constexpr float kTexelWorld = kInteractiveWaterWorldSize / static_cast<float>(TEX_SIZE);
+static constexpr float kTexelWorld = kInteractiveWaterWorldSize / static_cast<float>(kTexSize);
 /// @brief ハイトマップの形式。R = 高さ / G = 引き波の泡 / B = 波頭の白波 / A = 墨
 /// @details 3 チャンネルの UAV 形式は無いので 4 チャンネルにしている。
 static constexpr DXGI_FORMAT kHeightMapFormat = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -83,7 +82,7 @@ struct PendingSource {
 
 /// @brief 波シミュレーションの CB。値は CPU 側に持ち、バインド時に今フレームの領域へ送る
 /// @details 以前は Map しっぱなしの固定 CB だった（CPU と GPU を並行させると上書き競合が起きる）。
-static RC::DynamicCB<WaveSimCB> s_simCB;
+static Chaso::DynamicCB<WaveSimCB> s_simCB;
 static WaveSimCB* s_simCBMapped = nullptr; ///< 書き込み先（= s_simCB.Ptr()）
 
 static std::vector<PendingSource> s_pendingSources;      ///< 次の Update で消費する波源
@@ -149,7 +148,7 @@ static UINT64 s_readbackTotalBytes = 0;         ///< 読み戻しバッファ 1 
 static bool s_readbackEnabled = false;          ///< CPU 読み戻しが有効か
 static bool s_readbackHasData = false;   ///< s_cpuHeight に有効なデータが入っているか
 static uint64_t s_readbackLastFence = 0; ///< 最後に CPU へ写したスロットのフェンス値
-static std::vector<float> s_cpuHeight;   ///< TEX_SIZE*TEX_SIZE、行優先（y*TEX_SIZE+x）
+static std::vector<float> s_cpuHeight;   ///< kTexSize*kTexSize、行優先（y*kTexSize+x）
 static TexelCoord s_cpuCenter;           ///< s_cpuHeight を書いたときの窓の中心
 
 /// @brief UAV を許可した 2D テクスチャを DEFAULT ヒープに作る
@@ -239,7 +238,7 @@ static bool EnsureReadbackBuffers() {
     s_readback[i].buffer->SetName(L"InteractiveWater_Readback");
     s_readback[i].fenceValue = 0;
   }
-  s_cpuHeight.assign(static_cast<size_t>(TEX_SIZE) * TEX_SIZE, 0.0f);
+  s_cpuHeight.assign(static_cast<size_t>(kTexSize) * kTexSize, 0.0f);
   return true;
 }
 
@@ -267,10 +266,10 @@ static void ConsumeReadback() {
     const UINT rowPitch = s_readbackFootprint.Footprint.RowPitch;
     const auto* src = static_cast<const uint8_t*>(mapped);
     // テクセルは (高さ, 引き波, 波頭, 墨) の float4。CPU 側は高さ（R）だけを使う
-    for (int y = 0; y < TEX_SIZE; ++y) {
+    for (int y = 0; y < kTexSize; ++y) {
       const auto* row = reinterpret_cast<const float*>(src + static_cast<size_t>(y) * rowPitch);
-      float* dst = &s_cpuHeight[static_cast<size_t>(y) * TEX_SIZE];
-      for (int x = 0; x < TEX_SIZE; ++x) dst[x] = row[x * kHeightMapChannels];
+      float* dst = &s_cpuHeight[static_cast<size_t>(y) * kTexSize];
+      for (int x = 0; x < kTexSize; ++x) dst[x] = row[x * kHeightMapChannels];
     }
     const D3D12_RANGE noWrite{0, 0};
     s_readback[best].buffer->Unmap(0, &noWrite);
@@ -290,19 +289,19 @@ static void ConsumeReadback() {
 /// @return 双線形補間した高さ（m）
 static float SampleCpuHeightMap(float u, float v) {
   // テクセル中心は (i + 0.5) / N
-  const float fx = std::clamp(u * TEX_SIZE - 0.5f, 0.0f, static_cast<float>(TEX_SIZE - 1));
-  const float fy = std::clamp(v * TEX_SIZE - 0.5f, 0.0f, static_cast<float>(TEX_SIZE - 1));
+  const float fx = std::clamp(u * kTexSize - 0.5f, 0.0f, static_cast<float>(kTexSize - 1));
+  const float fy = std::clamp(v * kTexSize - 0.5f, 0.0f, static_cast<float>(kTexSize - 1));
   const int x0 = static_cast<int>(fx);
   const int y0 = static_cast<int>(fy);
-  const int x1 = (std::min)(x0 + 1, TEX_SIZE - 1);
-  const int y1 = (std::min)(y0 + 1, TEX_SIZE - 1);
+  const int x1 = (std::min)(x0 + 1, kTexSize - 1);
+  const int y1 = (std::min)(y0 + 1, kTexSize - 1);
   const float tx = fx - static_cast<float>(x0);
   const float ty = fy - static_cast<float>(y0);
   const float* m = s_cpuHeight.data();
-  const float h00 = m[y0 * TEX_SIZE + x0];
-  const float h10 = m[y0 * TEX_SIZE + x1];
-  const float h01 = m[y1 * TEX_SIZE + x0];
-  const float h11 = m[y1 * TEX_SIZE + x1];
+  const float h00 = m[y0 * kTexSize + x0];
+  const float h10 = m[y0 * kTexSize + x1];
+  const float h01 = m[y1 * kTexSize + x0];
+  const float h11 = m[y1 * kTexSize + x1];
   const float top = h00 + (h10 - h00) * tx;
   const float bottom = h01 + (h11 - h01) * tx;
   return top + (bottom - top) * ty;
@@ -360,13 +359,13 @@ bool SampleInteractiveWater(float worldX, float worldZ, float& outHeight, Vector
   // Water.VS.hlsl の interactiveNormal と同じ有限差分：
   //   dX = (200*texel, hR-hL, 0), dZ = (0, hD-hU, 200*texel), N = normalize(cross(dZ, dX))
   //   = normalize(-(hR-hL), 200*texel, -(hD-hU))
-  constexpr float texel = 1.0f / static_cast<float>(TEX_SIZE);
-  const float hL = SampleCpuHeightMap(u - texel, v);
-  const float hR = SampleCpuHeightMap(u + texel, v);
-  const float hU = SampleCpuHeightMap(u, v - texel);
-  const float hD = SampleCpuHeightMap(u, v + texel);
+  constexpr float kTexel = 1.0f / static_cast<float>(kTexSize);
+  const float hL = SampleCpuHeightMap(u - kTexel, v);
+  const float hR = SampleCpuHeightMap(u + kTexel, v);
+  const float hU = SampleCpuHeightMap(u, v - kTexel);
+  const float hD = SampleCpuHeightMap(u, v + kTexel);
   const float nx = -(hR - hL) * fade;
-  const float ny = 2.0f * kInteractiveWaterWorldSize * texel;
+  const float ny = 2.0f * kInteractiveWaterWorldSize * kTexel;
   const float nz = -(hD - hU) * fade;
   const float len = std::sqrt(nx * nx + ny * ny + nz * nz);
   if (len > 1e-6f) outNormal = {nx / len, ny / len, nz / len};
@@ -381,7 +380,7 @@ void InitInteractiveWater() {
 
   // テクスチャリソースの作成
   for (int i = 0; i < 3; ++i) {
-    s_heightMaps[i] = CreateUAVTexture2D(device, TEX_SIZE, TEX_SIZE, kHeightMapFormat);
+    s_heightMaps[i] = CreateUAVTexture2D(device, kTexSize, kTexSize, kHeightMapFormat);
     s_srvs[i] = ctx.Ctx()->core->SRVMan().CreateTexture2D(s_heightMaps[i].Get(), kHeightMapFormat, 1);
     s_uavs[i] = ctx.Ctx()->core->SRVMan().CreateTexture2DUAV(s_heightMaps[i].Get(), kHeightMapFormat);
   }
@@ -429,7 +428,7 @@ void TermInteractiveWater() {
 
   s_simCBMapped = nullptr;
 
-  // 読み戻し（RC::Term は GPU 完了待ちのあとに呼ばれる前提。ハイトマップの Reset と同じ）
+  // 読み戻し（Chaso::Term は GPU 完了待ちのあとに呼ばれる前提。ハイトマップの Reset と同じ）
   s_readbackEnabled = false;
   s_readbackHasData = false;
   s_readbackLastFence = 0;
@@ -668,7 +667,7 @@ void UpdateInteractiveWater() {
       cl->SetComputeRootDescriptorTable(3, s_uavs[nextIdx].gpu);
 
       // 256x256 のテクスチャを 16x16 のスレッドグループで覆う
-      cl->Dispatch(TEX_SIZE / 16, TEX_SIZE / 16, 1);
+      cl->Dispatch(kTexSize / 16, kTexSize / 16, 1);
     }
 
     // UAV バリアで書き込みの完了を待つ
@@ -726,4 +725,4 @@ D3D12_GPU_DESCRIPTOR_HANDLE GetInteractiveWaterHeightMap() {
   return s_srvs[s_currIdx].gpu;
 }
 
-} // namespace RC
+} // namespace Chaso

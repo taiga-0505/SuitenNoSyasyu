@@ -2,17 +2,18 @@
 
 #include "IComponent.h"
 #include "Math/MathTypes.h"
-#include "struct.h" // TextAlign
+#include "EngineTypes.h" // TextAlign
 #include <cstdint>
 #include <string>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class TextRendererComponent
 /// @brief 画面上に文字列を描画するコンポーネント
 /// @details
 /// - 位置は TransformComponent の position.x / position.y（ピクセル、左上原点）を使う。
-/// - フォントは RC::LoadFont で読み込まれ、fontHandle に保持される（シーンロード時に自動）。
-/// - 描画は DataDrivenScene の 2D パスで RC::DrawString により行われる。
+/// - フォントは Chaso::LoadFont で読み込まれ、fontHandle に保持される（シーンロード時に自動）。
+/// - 描画は DataDrivenScene の 2D パスで Chaso::DrawString により行われる。
 class TextRendererComponent : public IComponent {
 public:
   // ---- シリアライズ対象 ----
@@ -21,14 +22,14 @@ public:
       "Resources/fonts/Kiwi_Maru/KiwiMaru-Regular.ttf"; ///< フォントファイル
   float fontSize = 32.0f;                          ///< フォントサイズ（ピクセル）
   uint32_t atlasSize = 1024;                       ///< グリフアトラスの一辺
-  RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};    ///< 文字色
+  Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};    ///< 文字色
   float scale = 1.0f;                              ///< 拡大率
   TextAlign align = TextAlign::Left;               ///< 水平揃え
   float lineSpacing = 1.0f;                        ///< 行送り倍率
   bool visible = true;                             ///< 表示フラグ
 
   // ---- ランタイム ----
-  int fontHandle = -1;      ///< RC::LoadFont のハンドル（保存しない）
+  int fontHandle = -1;      ///< Chaso::LoadFont のハンドル（保存しない）
   std::string loadedPath;   ///< fontHandle が指すフォントパス（再ロード判定用）
   float loadedSize = 0.0f;  ///< fontHandle が指すサイズ（再ロード判定用）
 
@@ -84,3 +85,5 @@ public:
     if (j.contains("visible")) visible = j["visible"].get<bool>();
   }
 };
+
+} // namespace Chaso

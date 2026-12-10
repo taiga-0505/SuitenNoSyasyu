@@ -1,6 +1,7 @@
 #include "GameModeBase.h"
 #include "../Scene/Scene.h"
 
+namespace Chaso {
 GameModeBase::GameModeBase() {
     gameState_ = std::make_unique<GameStateBase>();
 }
@@ -35,3 +36,5 @@ std::unique_ptr<GameModeBase> GameModeBase::Create(const std::string& sceneName)
     }
     return std::make_unique<GameModeBase>();
 }
+
+} // namespace Chaso

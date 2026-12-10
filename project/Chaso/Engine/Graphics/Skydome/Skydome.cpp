@@ -12,8 +12,7 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-using namespace RC;
-
+namespace Chaso {
 Skydome::~Skydome() {
   if (auto ctx = GetRenderContext().Ctx()) {
     auto& dq = ctx->core->DeferredRelease();
@@ -225,3 +224,5 @@ void Skydome::UploadIB_() {
   ib_.view.Format = DXGI_FORMAT_R16_UINT;
   ib_.view.SizeInBytes = sizeBytes;
 }
+
+} // namespace Chaso

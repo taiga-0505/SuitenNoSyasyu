@@ -4,9 +4,10 @@
 #include <wrl/client.h>
 
 #include "Math/Math.h"
-#include "function/function.h" // CreateBufferResource
-#include "struct.h"
+#include "BufferUtil.h" // CreateBufferResource
+#include "EngineTypes.h"
 
+namespace Chaso {
 /// @class Primitive2D
 /// @brief 画面空間（2D）での簡易図形描画を管理するクラス
 /// @details 線、矩形、円、三角形などのプリミティブ図形を、ピクセル座標指定で描画する。
@@ -42,8 +43,8 @@ public:
   /// @param thickness 線の太さ（ピクセル）
   /// @param color     描画色
   /// @param feather   境界のぼかし強度（1.0 で通常）
-  void SetLine(const RC::Vector2 &p0, const RC::Vector2 &p1, float thickness,
-               const RC::Vector4 &color, float feather = 1.0f);
+  void SetLine(const Chaso::Vector2 &p0, const Chaso::Vector2 &p1, float thickness,
+               const Chaso::Vector4 &color, float feather = 1.0f);
 
   /// @brief 次の Draw で描く図形を矩形にする
   /// @param mn        左上座標（ピクセル）
@@ -52,9 +53,9 @@ public:
   /// @param thickness 輪郭描画時の線の太さ
   /// @param color     描画色
   /// @param feather   境界のぼかし強度
-  void SetRect(const RC::Vector2 &mn, const RC::Vector2 &mx,
-               kFillMode fillMode, float thickness,
-               const RC::Vector4 &color, float feather = 1.0f);
+  void SetRect(const Chaso::Vector2 &mn, const Chaso::Vector2 &mx,
+               FillMode fillMode, float thickness,
+               const Chaso::Vector4 &color, float feather = 1.0f);
 
   /// @brief 次の Draw で描く図形を円にする
   /// @param c         中心座標（ピクセル）
@@ -63,8 +64,8 @@ public:
   /// @param thickness 輪郭描画時の線の太さ
   /// @param color     描画色
   /// @param feather   境界のぼかし強度
-  void SetCircle(const RC::Vector2 &c, float r, kFillMode fillMode,
-                 float thickness, const RC::Vector4 &color,
+  void SetCircle(const Chaso::Vector2 &c, float r, FillMode fillMode,
+                 float thickness, const Chaso::Vector4 &color,
                  float feather = 1.0f);
 
   /// @brief 次の Draw で描く図形を三角形にする
@@ -75,9 +76,9 @@ public:
   /// @param thickness 輪郭描画時の線の太さ
   /// @param color     描画色
   /// @param feather   境界のぼかし強度
-  void SetTriangle(const RC::Vector2 &p0, const RC::Vector2 &p1,
-                   const RC::Vector2 &p2, kFillMode fillMode,
-                   float thickness, const RC::Vector4 &color,
+  void SetTriangle(const Chaso::Vector2 &p0, const Chaso::Vector2 &p1,
+                   const Chaso::Vector2 &p2, FillMode fillMode,
+                   float thickness, const Chaso::Vector4 &color,
                    float feather = 1.0f);
 
   /// @brief 次の Draw で描く図形をスプライト（テクスチャ付き矩形）にする
@@ -87,10 +88,10 @@ public:
   /// @param uvMin UV 左上
   /// @param uvMax UV 右下
   /// @note テクスチャは SetTexture で設定したものを使う。
-  void SetSpriteRect(const RC::Vector2 &mn, const RC::Vector2 &mx,
-                     const RC::Vector4 &color,
-                     const RC::Vector2 &uvMin = {0, 0},
-                     const RC::Vector2 &uvMax = {1, 1});
+  void SetSpriteRect(const Chaso::Vector2 &mn, const Chaso::Vector2 &mx,
+                     const Chaso::Vector4 &color,
+                     const Chaso::Vector2 &uvMin = {0, 0},
+                     const Chaso::Vector2 &uvMax = {1, 1});
 
   /// @brief フレームの開始を宣言し、定数バッファの書き込み先を次のフレーム領域へ切り替える
   /// @note 毎フレーム、最初の Draw より前に呼ぶ。
@@ -108,8 +109,8 @@ public:
   /// @struct Vertex
   /// @brief 2D 描画用の頂点構造体
   struct Vertex {
-    RC::Vector4 pos; ///< 座標（クリップ空間）
-    RC::Vector2 uv;  ///< テクスチャ座標
+    Chaso::Vector4 pos; ///< 座標（クリップ空間）
+    Chaso::Vector2 uv;  ///< テクスチャ座標
   };
 
 private:
@@ -136,20 +137,20 @@ private:
   /// @struct Params
   /// @brief シェーダーに送る図形パラメータ構造体（16 バイトアライメント必須）
   struct alignas(16) Params {
-    RC::Vector4 A;       ///< 線・三角形の頂点（xy = p0、zw = p1）
-    RC::Vector4 B;       ///< 矩形・スプライトの範囲（xy = 左上、zw = 右下）。三角形では xy = p2
-    RC::Vector4 C;       ///< 画面サイズと線の設定（xy = 画面幅・高さ、z = 太さ、w = ぼかし）
-    RC::Vector4 D;       ///< 円の中心と半径（xy = 中心、z = 半径）
+    Chaso::Vector4 A;       ///< 線・三角形の頂点（xy = p0、zw = p1）
+    Chaso::Vector4 B;       ///< 矩形・スプライトの範囲（xy = 左上、zw = 右下）。三角形では xy = p2
+    Chaso::Vector4 C;       ///< 画面サイズと線の設定（xy = 画面幅・高さ、z = 太さ、w = ぼかし）
+    Chaso::Vector4 D;       ///< 円の中心と半径（xy = 中心、z = 半径）
     UInt4 U;             ///< x = 形状（SHAPE_*）、y = フラグ（FLAG_*）
-    RC::Vector4 Color;   ///< 描画色
-    RC::Vector4 UVRect;  ///< スプライト用 UV 範囲（xy = 左上、zw = 右下）
+    Chaso::Vector4 Color;   ///< 描画色
+    Chaso::Vector4 UVRect;  ///< スプライト用 UV 範囲（xy = 左上、zw = 右下）
   };
 
   /// @struct DummyVS
   /// @brief 頂点シェーダー用のダミー定数バッファ（単位行列を入れておくだけ）
   struct alignas(16) DummyVS {
-    RC::Matrix4x4 World; ///< ワールド行列（単位行列）
-    RC::Matrix4x4 WVP;   ///< WVP 行列（単位行列）
+    Chaso::Matrix4x4 World; ///< ワールド行列（単位行列）
+    Chaso::Matrix4x4 WVP;   ///< WVP 行列（単位行列）
   };
 
   /// @enum ShapeType
@@ -196,3 +197,5 @@ private:
   D3D12_GPU_DESCRIPTOR_HANDLE srv_{}; ///< 現在バインドされている SRV
   bool visible_ = true;              ///< false なら Draw で何もしない
 };
+
+} // namespace Chaso

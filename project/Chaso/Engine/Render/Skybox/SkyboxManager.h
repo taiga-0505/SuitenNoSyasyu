@@ -5,12 +5,12 @@
 #include <string>
 #include <vector>
 
-#include "../../Common/struct.h"
+#include "../../Common/EngineTypes.h"
 
+namespace Chaso {
 class Skybox;
 class TextureManager;
 
-namespace RC {
 
 /// @class SkyboxManager
 /// @brief スカイボックス（Skybox）を管理するマネージャクラス
@@ -43,7 +43,7 @@ public:
 
   /// @brief プロシージャル空（ProceduralSky のキューブマップ）を背景にする Skybox を生成する
   /// @return スカイボックスハンドル（ProceduralSky が使えなければ -1）
-  /// @note キューブマップはプロセスで 1 枚を共有する。空の見た目は RC::SetProceduralSky で渡す。
+  /// @note キューブマップはプロセスで 1 枚を共有する。空の見た目は Chaso::SetProceduralSky で渡す。
   int CreateProcedural();
 
   /// @brief プロシージャル空のスカイボックスか
@@ -110,4 +110,4 @@ private:
   std::vector<Slot> skyboxes_;         ///< スロット配列
 };
 
-} // namespace RC
+} // namespace Chaso

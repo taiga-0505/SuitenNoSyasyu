@@ -1,9 +1,10 @@
 #pragma once
-#include "RC.h"
+#include "Chaso.h"
 #include <cstdint>
 #include <d3d12.h>
 #include <wrl.h>
 
+namespace Chaso {
 // 前方宣言
 class Dx12Core;
 
@@ -27,7 +28,7 @@ public:
   /// @note 再初期化時は、既に確保済みの RTV / SRV 記述子をそのまま使い回す。
   void Initialize(Dx12Core *dxCore, uint32_t width, uint32_t height,
                   DXGI_FORMAT format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
-                  const RC::Vector4& clearColor = {0.1f, 0.25f, 0.5f, 1.0f});
+                  const Chaso::Vector4& clearColor = {0.1f, 0.25f, 0.5f, 1.0f});
 
   /// @brief 任意の状態にリソースを遷移させる（汎用リソースバリア）
   /// @param cmdList   コマンドリスト
@@ -78,7 +79,7 @@ private:
   Microsoft::WRL::ComPtr<ID3D12Resource>
   CreateRenderTextureResource(Microsoft::WRL::ComPtr<ID3D12Device> device,
                               UINT width, UINT height, DXGI_FORMAT format,
-                              const RC::Vector4 &clearColor);
+                              const Chaso::Vector4 &clearColor);
 
 private:
   Microsoft::WRL::ComPtr<ID3D12Resource> resource_; ///< 実体となる D3D12 リソース
@@ -89,3 +90,5 @@ private:
 
   D3D12_RESOURCE_STATES currentState_ = D3D12_RESOURCE_STATE_COMMON; ///< 現在のリソース状態
 };
+
+} // namespace Chaso

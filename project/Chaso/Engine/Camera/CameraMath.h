@@ -5,8 +5,9 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Chaso {
 /// @brief カメラに関連する数学計算関数をまとめた名前空間
-namespace RC::CameraMath {
+namespace CameraMath {
 
 /// @brief 視点座標と注視点座標から、カメラの回転角（Yaw, Pitch）を計算する
 /// @param eye 視点座標（カメラの位置）
@@ -16,7 +17,7 @@ namespace RC::CameraMath {
 inline Vector3 LookAtYawPitch(const Vector3 &eye, const Vector3 &target,
                               const Vector3 &fallbackForward = Vector3{0, 0,
                                                                        1}) {
-  const Vector3 dir = RC::SafeNormalize(RC::Sub(target, eye), fallbackForward);
+  const Vector3 dir = Chaso::SafeNormalize(Chaso::Sub(target, eye), fallbackForward);
 
   const float yaw = std::atan2(dir.x, dir.z);
   const float pitch = std::asin(std::clamp(dir.y, -1.0f, 1.0f));
@@ -86,4 +87,6 @@ inline Vector3 WorldToScreenPoint(const Vector3& worldPos, const Vector2& screen
     return Vector3{screenX, screenY, ndcPos.z};
 }
 
-} // namespace RC::CameraMath
+} // namespace Chaso::CameraMath
+
+} // namespace Chaso

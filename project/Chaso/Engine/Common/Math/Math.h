@@ -1,104 +1,105 @@
 #pragma once
 #include "MathTypes.h"
-#include "struct.h"
+#include "EngineTypes.h"
 
+namespace Chaso {
 //==================================
-// RC::Vector3 関連関数
+// Chaso::Vector3 関連関数
 //==================================
 
 /// @brief 3 次元ベクトルの加算
 /// @param v1 ベクトル 1
 /// @param v2 ベクトル 2
 /// @return 加算結果
-RC::Vector3 Add(const RC::Vector3 &v1, const RC::Vector3 &v2);
+Chaso::Vector3 Add(const Chaso::Vector3 &v1, const Chaso::Vector3 &v2);
 
 /// @brief 3 次元ベクトルの減算
 /// @param v1 ベクトル 1
 /// @param v2 ベクトル 2
 /// @return 減算結果
-RC::Vector3 Subtract(const RC::Vector3 &v1, const RC::Vector3 &v2);
+Chaso::Vector3 Subtract(const Chaso::Vector3 &v1, const Chaso::Vector3 &v2);
 
 /// @brief 3 次元ベクトルのスカラー倍
 /// @param v1 ベクトル
 /// @param scalar 倍率
 /// @return 乗算結果
-RC::Vector3 Multiply(const RC::Vector3 &v1, float scalar);
+Chaso::Vector3 Multiply(const Chaso::Vector3 &v1, float scalar);
 
 /// @brief 3 次元ベクトルの内積
 /// @param v1 ベクトル 1
 /// @param v2 ベクトル 2
 /// @return 内積結果
-float Dot(const RC::Vector3 &v1, const RC::Vector3 &v2);
+float Dot(const Chaso::Vector3 &v1, const Chaso::Vector3 &v2);
 
 /// @brief 3 次元ベクトルの長さを計算
 /// @param v ベクトル
 /// @return 長さ
-float Length(const RC::Vector3 &v);
+float Length(const Chaso::Vector3 &v);
 
 /// @brief 3 次元ベクトルの正規化
 /// @param v ベクトル
 /// @return 正規化されたベクトル（長さ 0 なら零ベクトル）
-RC::Vector3 Normalize(const RC::Vector3 &v);
+Chaso::Vector3 Normalize(const Chaso::Vector3 &v);
 
 /// @brief ベクトルを行列で座標変換
 /// @param vector ベクトル（w = 1 の点として扱う）
 /// @param matrix 変換行列
 /// @return 変換後のベクトル（w で割った値）
-RC::Vector3 Vector3Transform(const RC::Vector3 &vector, const RC::Matrix4x4 &matrix);
+Chaso::Vector3 Vector3Transform(const Chaso::Vector3 &vector, const Chaso::Matrix4x4 &matrix);
 
 /// @brief 正射影ベクトルの計算
 /// @param v1 対象ベクトル
 /// @param v2 投影先ベクトル
 /// @return 投影後のベクトル（v2 が零ベクトルなら零ベクトル）
-RC::Vector3 project(const RC::Vector3 &v1, const RC::Vector3 &v2);
+Chaso::Vector3 Project(const Chaso::Vector3 &v1, const Chaso::Vector3 &v2);
 
 /// @brief 点から線分への最近接点を求める
 /// @param point 座標
 /// @param segment 線分
 /// @return 線分上の最近接点
-RC::Vector3 closestPoint(const RC::Vector3 &point, const Segment& segment);
+Chaso::Vector3 ClosestPoint(const Chaso::Vector3 &point, const Segment& segment);
 
 /// @brief 3 次元ベクトルの外積
 /// @param v1 ベクトル 1
 /// @param v2 ベクトル 2
 /// @return 外積結果
-RC::Vector3 Cross(const RC::Vector3 &v1, const RC::Vector3 &v2);
+Chaso::Vector3 Cross(const Chaso::Vector3 &v1, const Chaso::Vector3 &v2);
 
 //==================================
-// RC::Matrix4x4 関連関数
+// Chaso::Matrix4x4 関連関数
 //==================================
 
 /// @brief 4x4 行列の加算
 /// @param m1 行列 1
 /// @param m2 行列 2
 /// @return 加算結果
-RC::Matrix4x4 Add(const RC::Matrix4x4 &m1, const RC::Matrix4x4 &m2);
+Chaso::Matrix4x4 Add(const Chaso::Matrix4x4 &m1, const Chaso::Matrix4x4 &m2);
 
 /// @brief 4x4 行列の減算
 /// @param m1 行列 1
 /// @param m2 行列 2
 /// @return 減算結果
-RC::Matrix4x4 Subtract(const RC::Matrix4x4 &m1, const RC::Matrix4x4 &m2);
+Chaso::Matrix4x4 Subtract(const Chaso::Matrix4x4 &m1, const Chaso::Matrix4x4 &m2);
 
 /// @brief 4x4 行列の積
 /// @param m1 行列 1
 /// @param m2 行列 2
 /// @return 乗算結果
-RC::Matrix4x4 Multiply(const RC::Matrix4x4 &m1, const RC::Matrix4x4 &m2);
+Chaso::Matrix4x4 Multiply(const Chaso::Matrix4x4 &m1, const Chaso::Matrix4x4 &m2);
 
 /// @brief 4x4 行列の逆行列を計算
 /// @param m 行列
 /// @return 逆行列
-RC::Matrix4x4 Inverse(const RC::Matrix4x4 &m);
+Chaso::Matrix4x4 Inverse(const Chaso::Matrix4x4 &m);
 
 /// @brief 4x4 行列の転置行列を計算
 /// @param m 行列
 /// @return 転置行列
-RC::Matrix4x4 Transpose(const RC::Matrix4x4 &m);
+Chaso::Matrix4x4 Transpose(const Chaso::Matrix4x4 &m);
 
 /// @brief 4x4 単位行列の生成
 /// @return 単位行列
-RC::Matrix4x4 MakeIdentity4x4();
+Chaso::Matrix4x4 MakeIdentity4x4();
 
 //==================================
 // 回転行列
@@ -108,7 +109,7 @@ RC::Matrix4x4 MakeIdentity4x4();
 /// @param shaft 回転軸 (X, Y, Z)
 /// @param radian 回転角（ラジアン）
 /// @return 回転行列
-RC::Matrix4x4 MakeRotateMatrix(RC::ShaftType shaft, float radian);
+Chaso::Matrix4x4 MakeRotateMatrix(Chaso::ShaftType shaft, float radian);
 
 //==================================
 // 平行移動行列
@@ -117,7 +118,7 @@ RC::Matrix4x4 MakeRotateMatrix(RC::ShaftType shaft, float radian);
 /// @brief 平行移動行列を生成
 /// @param translate 移動量
 /// @return 平行移動行列
-RC::Matrix4x4 MakeTranslateMatrix(const RC::Vector3 &translate);
+Chaso::Matrix4x4 MakeTranslateMatrix(const Chaso::Vector3 &translate);
 
 //==================================
 // 拡大縮小行列
@@ -126,7 +127,7 @@ RC::Matrix4x4 MakeTranslateMatrix(const RC::Vector3 &translate);
 /// @brief 拡大縮小行列を生成
 /// @param scale 各軸の倍率
 /// @return 拡大縮小行列
-RC::Matrix4x4 MakeScaleMatrix(const RC::Vector3 &scale);
+Chaso::Matrix4x4 MakeScaleMatrix(const Chaso::Vector3 &scale);
 
 //==================================
 // 補間関数
@@ -137,14 +138,14 @@ RC::Matrix4x4 MakeScaleMatrix(const RC::Vector3 &scale);
 /// @param v2 終了値
 /// @param t 補間係数（0.0〜1.0）
 /// @return 補間されたベクトル
-RC::Vector3 Lerp(const RC::Vector3 &v1, const RC::Vector3 &v2, float t);
+Chaso::Vector3 Lerp(const Chaso::Vector3 &v1, const Chaso::Vector3 &v2, float t);
 
 /// @brief Quaternion の球面線形補間
 /// @param q1 開始値
 /// @param q2 終了値
 /// @param t 補間係数（0.0〜1.0）
 /// @return 補間されたクォータニオン
-RC::Quaternion Slerp(const RC::Quaternion &q1, const RC::Quaternion &q2, float t);
+Chaso::Quaternion Slerp(const Chaso::Quaternion &q1, const Chaso::Quaternion &q2, float t);
 
 //==================================
 // アフィン変換
@@ -155,26 +156,26 @@ RC::Quaternion Slerp(const RC::Quaternion &q1, const RC::Quaternion &q2, float t
 /// @param rotate 各軸の回転角（ラジアン。X → Y → Z の順に掛ける）
 /// @param translate 平行移動
 /// @return アフィン変換行列
-RC::Matrix4x4 MakeAffineMatrix(const RC::Vector3 &scale, const RC::Vector3 &rotate,
-                           const RC::Vector3 &translate);
+Chaso::Matrix4x4 MakeAffineMatrix(const Chaso::Vector3 &scale, const Chaso::Vector3 &rotate,
+                           const Chaso::Vector3 &translate);
 
 /// @brief クォータニオンから回転行列を生成
 /// @param q クォータニオン
 /// @return 回転行列
-RC::Matrix4x4 MakeRotateMatrix(const RC::Quaternion& q);
+Chaso::Matrix4x4 MakeRotateMatrix(const Chaso::Quaternion& q);
 
 /// @brief クォータニオンからオイラー角（ラジアン）に変換
 /// @param q クォータニオン
 /// @return オイラー角（x: ロール、y: ピッチ、z: ヨー）
-RC::Vector3 QuaternionToEuler(const RC::Quaternion& q);
+Chaso::Vector3 QuaternionToEuler(const Chaso::Quaternion& q);
 
 /// @brief アフィン変換行列を生成（Scale → Rotate（クォータニオン）→ Translate の順に掛ける）
 /// @param scale 拡大率
 /// @param rotate 回転（クォータニオン）
 /// @param translate 平行移動
 /// @return アフィン変換行列
-RC::Matrix4x4 MakeAffineMatrix(const RC::Vector3 &scale, const RC::Quaternion &rotate,
-                           const RC::Vector3 &translate);
+Chaso::Matrix4x4 MakeAffineMatrix(const Chaso::Vector3 &scale, const Chaso::Quaternion &rotate,
+                           const Chaso::Vector3 &translate);
 
 //==================================
 // 透視投影行列
@@ -186,7 +187,7 @@ RC::Matrix4x4 MakeAffineMatrix(const RC::Vector3 &scale, const RC::Quaternion &r
 /// @param nearClip ニアクリップ距離
 /// @param farClip ファークリップ距離
 /// @return 透視投影行列
-RC::Matrix4x4 MakePerspectiveFovMatrix(float fov, float aspectRatio, float nearClip,
+Chaso::Matrix4x4 MakePerspectiveFovMatrix(float fov, float aspectRatio, float nearClip,
                                    float farClip);
 
 //==================================
@@ -201,7 +202,7 @@ RC::Matrix4x4 MakePerspectiveFovMatrix(float fov, float aspectRatio, float nearC
 /// @param nearClip ニアクリップ
 /// @param farClip ファークリップ
 /// @return 正射影行列
-RC::Matrix4x4 MakeOrthographicMatrix(float left, float top, float right,
+Chaso::Matrix4x4 MakeOrthographicMatrix(float left, float top, float right,
                                  float bottom, float nearClip, float farClip);
 
 //==================================
@@ -216,5 +217,7 @@ RC::Matrix4x4 MakeOrthographicMatrix(float left, float top, float right,
 /// @param minDepth 最小深度
 /// @param maxDepth 最大深度
 /// @return ビューポート変換行列
-RC::Matrix4x4 MakeViewportMatrix(float left, float top, float width, float height,
+Chaso::Matrix4x4 MakeViewportMatrix(float left, float top, float width, float height,
                              float minDepth, float maxDepth);
+
+} // namespace Chaso

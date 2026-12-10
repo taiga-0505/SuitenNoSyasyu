@@ -1,5 +1,6 @@
 #pragma once
 
+namespace Chaso {
 /// @class GameStateBase
 /// @brief ゲームの進行状況、スコア、経過時間などを管理するクラス
 /// @details Unreal Engine の AGameStateBase に相当。
@@ -46,3 +47,5 @@ protected:
     float elapsedTime_ = 0.0f; ///< 経過時間（秒）
     int score_ = 0;            ///< スコア
 };
+
+} // namespace Chaso

@@ -12,6 +12,7 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @enum AudioSpatialMode
 /// @brief スロットごとの 2D / 3D の指定
 enum class AudioSpatialMode : int {
@@ -392,13 +393,13 @@ public:
   /// @brief 音源のワールド座標を取得する
   /// @param out ワールド座標の出力先
   /// @return Transform が無ければ false
-  bool GetWorldPosition(RC::Vector3 &out) const {
+  bool GetWorldPosition(Chaso::Vector3 &out) const {
     const Entity *e = GetEntity();
     const TransformComponent *tr = e ? e->GetComponent<TransformComponent>() : nullptr;
     if (!tr) {
       return false;
     }
-    const RC::Matrix4x4 w = tr->GetWorldMatrix();
+    const Chaso::Matrix4x4 w = tr->GetWorldMatrix();
     out = {w.m[3][0], w.m[3][1], w.m[3][2]};
     return true;
   }
@@ -406,11 +407,11 @@ public:
   /// @brief リスナー（聞き手）までの距離。Transform が無ければ 0
   /// @return リスナーまでの距離（ワールド単位）
   float DistanceToListener() const {
-    RC::Vector3 p{};
+    Chaso::Vector3 p{};
     if (!GetWorldPosition(p)) {
       return 0.0f;
     }
-    const RC::Vector3 &l = AudioEngine::Get().GetListener().position;
+    const Chaso::Vector3 &l = AudioEngine::Get().GetListener().position;
     const float dx = p.x - l.x, dy = p.y - l.y, dz = p.z - l.z;
     return std::sqrt(dx * dx + dy * dy + dz * dz);
   }
@@ -426,7 +427,7 @@ public:
 
   /// @brief 推定中の音源速度（ワールド単位/秒）。ドップラー効果に使っている値
   /// @return 推定した速度
-  const RC::Vector3 &CurrentVelocity() const { return velocity_; }
+  const Chaso::Vector3 &CurrentVelocity() const { return velocity_; }
 
   // ================================================================
   // スロット編集（Inspector / セットアップ用）
@@ -1001,7 +1002,7 @@ private:
   /// @param blend このボイスの 2D/3D ブレンド（EffectiveBlend()）
   /// @return Transform が無ければ false（2D で鳴らす）
   bool BuildEmitter_(AudioEmitter &out, float blend) const {
-    RC::Vector3 pos{};
+    Chaso::Vector3 pos{};
     if (!GetWorldPosition(pos)) {
       return false;
     }
@@ -1029,7 +1030,7 @@ private:
       ResetMotion_();
       return;
     }
-    RC::Vector3 pos{};
+    Chaso::Vector3 pos{};
     if (!GetWorldPosition(pos)) {
       ResetMotion_();
       return;
@@ -1039,7 +1040,7 @@ private:
     // 1 フレームで音速の半分以上動いたらテレポートとみなして 0 にする
     velocity_ = {0.0f, 0.0f, 0.0f};
     if (playing && hasPrevPos_ && dt > 0.0f) {
-      const RC::Vector3 v = {(pos.x - prevPos_.x) / dt, (pos.y - prevPos_.y) / dt, (pos.z - prevPos_.z) / dt};
+      const Chaso::Vector3 v = {(pos.x - prevPos_.x) / dt, (pos.y - prevPos_.y) / dt, (pos.z - prevPos_.z) / dt};
       const float speed = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
       if (std::isfinite(speed) && speed <= AudioEngine::Get().GetSpeedOfSound() * 0.5f) {
         velocity_ = v;
@@ -1088,7 +1089,9 @@ private:
   std::string lastMissingSlot_;  ///< 直前に警告した存在しないスロット名（ログ連打防止）
 
   // --- 3D 音響のランタイム状態（シリアライズしない）---
-  RC::Vector3 prevPos_{0.0f, 0.0f, 0.0f};  ///< 前フレームのワールド座標（速度推定用）
-  RC::Vector3 velocity_{0.0f, 0.0f, 0.0f}; ///< 推定した速度（ワールド単位/秒）
+  Chaso::Vector3 prevPos_{0.0f, 0.0f, 0.0f};  ///< 前フレームのワールド座標（速度推定用）
+  Chaso::Vector3 velocity_{0.0f, 0.0f, 0.0f}; ///< 推定した速度（ワールド単位/秒）
   bool hasPrevPos_ = false;                ///< prevPos_ が有効か
 };
+
+} // namespace Chaso

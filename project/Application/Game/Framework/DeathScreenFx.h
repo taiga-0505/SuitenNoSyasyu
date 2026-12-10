@@ -10,6 +10,7 @@
 #include <cmath>
 #include <initializer_list>
 
+#include "UiLayout.h"
 #if RC_ENABLE_IMGUI
 #include "imgui/imgui.h"
 #endif
@@ -50,7 +51,7 @@ public:
   /// @brief 演出を開始する（力尽きた瞬間に 1 回呼ぶ）
   /// @param pp        対象の PostProcess（nullptr なら状態だけ進める）
   /// @param withBlood 血を出すか（遷移の見せ用デモでは false）
-  void Begin(PostProcess *pp, bool withBlood) {
+  void Begin(Chaso::PostProcess *pp, bool withBlood) {
     rt_ = Runtime{};
     rt_.active = true;
     rt_.bloodOn = blood && withBlood;
@@ -90,19 +91,19 @@ public:
   /// @param pp         反映先の PostProcess（nullptr なら時間だけ進める）
   /// @param dt         経過時間（秒）
   /// @param underwater カメラが水中にいるか（血を洗い流し始める・水面の光の基準を取るきっかけ）
-  void Update(PostProcess *pp, float dt, bool underwater) override {
+  void Update(Chaso::PostProcess *pp, float dt, bool underwater) override {
     if (!rt_.active) return;
     rt_.t += dt;
     if (rt_.blinking) rt_.blinkT += dt;
     UpdateGhost(dt); // 瞼の動きは pp が無くても追っておく
     if (!pp) return;
-    const bool curtain = pp->HasEffect(PostEffectType::Dissolve);
+    const bool curtain = pp->HasEffect(Chaso::PostEffectType::Dissolve);
 
     // --- 色が抜ける ---
     if (desaturate) {
-      if (!pp->HasEffect(PostEffectType::ColorGrade) && !curtain) {
+      if (!pp->HasEffect(Chaso::PostEffectType::ColorGrade) && !curtain) {
         // 無ければ積む（ExposureFlash が自分で積んだ分を外した直後もここで積み直す）
-        pp->AddEffect(PostEffectType::ColorGrade);
+        pp->AddEffect(Chaso::PostEffectType::ColorGrade);
         pp->SetGradeExposure(0.0f);
         pp->SetGradeContrast(1.0f);
         pp->SetGradeTemperature(0.0f);
@@ -111,7 +112,7 @@ public:
         pp->SetGradeLerpFactor(1.0f);
         rt_.ownsGrade = true;
       }
-      if (pp->HasEffect(PostEffectType::ColorGrade)) {
+      if (pp->HasEffect(Chaso::PostEffectType::ColorGrade)) {
         const float k = Smooth01(rt_.t / (std::max)(desaturateTime, 0.01f));
         pp->SetGradeSaturation(1.0f + (saturationTo - 1.0f) * k);
         rt_.saturationTouched = true;
@@ -120,8 +121,8 @@ public:
 
     // --- 視界の滲み・二重像 ---
     if (bleed || doubleVision) {
-      if (!pp->HasEffect(PostEffectType::VisionBleed) && !curtain) {
-        pp->AddEffect(PostEffectType::VisionBleed);
+      if (!pp->HasEffect(Chaso::PostEffectType::VisionBleed) && !curtain) {
+        pp->AddEffect(Chaso::PostEffectType::VisionBleed);
         rt_.ownsVision = true;
       }
       const float b = BleedAmount();
@@ -146,7 +147,7 @@ public:
 
       if (rt_.washT >= bloodWashTime) {
         // 洗い流しきった：外す
-        pp->RemoveEffect(PostEffectType::BloodOverlay);
+        pp->RemoveEffect(Chaso::PostEffectType::BloodOverlay);
         rt_.bloodOn = false;
       }
     }
@@ -164,11 +165,7 @@ public:
     if (c <= 0.001f) return;
 
     float w = 1280.0f, h = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
-      w = static_cast<float>(rc.Ctx()->app->width);
-      h = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(w, h);
 
     // 上瞼の縁は、画面の下の方に中心を置いた大きな円の上側の弧（∩：中央が高く、目尻が低い）。
     // その円の外側を太いリングで塗ると、弧より上がすべて瞼になる。下瞼は上下反転。
@@ -183,28 +180,28 @@ public:
     const float apexClosed = h * 0.5f + feather * 0.5f;
     const float apex = apexOpen + (apexClosed - apexOpen) * c;
 
-    RC::Vector4 col = Scene::SceneManager::DiveScreenColor();
+    Chaso::Vector4 col = Chaso::Scene::SceneManager::DiveScreenColor();
     col.w = 1.0f;
     // リングの太さ：円の中心から画面の遠い角までを覆えれば十分
     const float cy = apex + r; // 上瞼の円の中心（下瞼は h - cy）
     const float thick = std::sqrt(halfW * halfW + cy * cy) - r + feather + 2.0f;
-    RC::DrawRing({halfW, cy}, r, thick, col, feather);
-    RC::DrawRing({halfW, h - cy}, r, thick, col, feather);
+    Chaso::DrawRing({halfW, cy}, r, thick, col, feather);
+    Chaso::DrawRing({halfW, h - cy}, r, thick, col, feather);
   }
 
   /// @brief 全部元に戻す（シーンを抜けるとき・作り直すとき）
   /// @param pp 反映先の PostProcess（nullptr なら内部状態だけ消す）
-  void Clear(PostProcess *pp) override {
+  void Clear(Chaso::PostProcess *pp) override {
     if (pp) {
       if (rt_.bloodTouched) {
         pp->SetBloodOverlayHitFlash(0.0f);
         pp->SetBloodOverlayLowHealth(0.0f);
-        pp->RemoveEffect(PostEffectType::BloodOverlay);
+        pp->RemoveEffect(Chaso::PostEffectType::BloodOverlay);
       }
       if (rt_.saturationTouched) pp->SetGradeSaturation(1.0f);
-      if (rt_.ownsGrade) pp->RemoveEffect(PostEffectType::ColorGrade);
+      if (rt_.ownsGrade) pp->RemoveEffect(Chaso::PostEffectType::ColorGrade);
       if (rt_.visionTouched) pp->SetVisionBleed(0.0f, 0.0f, 0.0f);
-      if (rt_.ownsVision) pp->RemoveEffect(PostEffectType::VisionBleed);
+      if (rt_.ownsVision) pp->RemoveEffect(Chaso::PostEffectType::VisionBleed);
       if (rt_.lightCaptured) {
         pp->SetLightShaftIntensity(rt_.baseShaftIntensity);
         pp->SetLightShaftDensity(rt_.baseShaftDensity);
@@ -389,8 +386,8 @@ private:
   float LidClosure() const {
     if (!blink || !rt_.blinking) return 0.0f;
     const float u = rt_.blinkT / (std::max)(rt_.blinkLen, 0.1f) * kKeyEnd;
-    constexpr int n = static_cast<int>(sizeof(kLidKeys) / sizeof(kLidKeys[0]));
-    for (int i = 0; i + 1 < n; ++i) {
+    constexpr int kKeyCount = static_cast<int>(sizeof(kLidKeys) / sizeof(kLidKeys[0]));
+    for (int i = 0; i + 1 < kKeyCount; ++i) {
       const LidKey &a = kLidKeys[i];
       const LidKey &b = kLidKeys[i + 1];
       if (u <= b.t) {
@@ -433,7 +430,7 @@ private:
   ///          その後でないと水上の古い値を基準にしてしまう。
   /// @param pp         反映先の PostProcess（nullptr 不可）
   /// @param underwater カメラが水中にいるか
-  void UpdateSurfaceLight(PostProcess *pp, bool underwater) {
+  void UpdateSurfaceLight(Chaso::PostProcess *pp, bool underwater) {
     rt_.underwaterFrames = underwater ? rt_.underwaterFrames + 1 : 0;
     if (!rt_.lightCaptured) {
       if (rt_.underwaterFrames < 3) return;
@@ -458,11 +455,11 @@ private:
   ///          墨（InkScreenFx）も自分を最後へ移すので、墨は常に最後にしておく。
   ///          並びが正しいときは何もしない（Add/Remove はログが出るので毎フレームは呼ばない）。
   /// @param pp 対象の PostProcess（nullptr 不可）
-  static void EnsureTailOrder(PostProcess *pp) {
-    PostEffectType want[3];
+  static void EnsureTailOrder(Chaso::PostProcess *pp) {
+    Chaso::PostEffectType want[3];
     size_t k = 0;
-    for (PostEffectType t : {PostEffectType::VisionBleed, PostEffectType::BloodOverlay,
-                             PostEffectType::InkOverlay}) {
+    for (Chaso::PostEffectType t : {Chaso::PostEffectType::VisionBleed, Chaso::PostEffectType::BloodOverlay,
+                             Chaso::PostEffectType::InkOverlay}) {
       if (pp->HasEffect(t)) want[k++] = t;
     }
     const auto &e = pp->GetEffects();

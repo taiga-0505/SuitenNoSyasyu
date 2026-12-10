@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-using namespace RC;
+namespace Chaso {
 namespace fs = std::filesystem;
 
 void ModelObject::Initialize(ID3D12Device *device) {
@@ -120,7 +120,7 @@ void ModelObject::DrawBatch(ID3D12GraphicsCommandList *cmdList,
 void ModelObject::DrawBatch(ID3D12GraphicsCommandList *cmdList,
                             const Matrix4x4 &view, const Matrix4x4 &proj,
                             const std::vector<Transform> &instances,
-                            const RC::Vector4 &color,
+                            const Chaso::Vector4 &color,
                             FrameResource &frame, bool worldOnly) {
   resource_.DrawBatch(cmdList, view, proj, instances, color, frame, worldOnly);
 }
@@ -285,18 +285,18 @@ static int32_t GetJointDepth(const Skeleton& skeleton, const Joint& joint) {
 ///          条件を満たしたものが階層最上位のルートモーション Joint となる。
 ///          手足のボーンを誤って対象にしないよう、階層の深さで絞り込む。
 static std::string FindRootMotionJointName(const Skeleton& skeleton,
-                                           const RC::Animation& animation) {
+                                           const Chaso::Animation& animation) {
     for (const Joint& joint : skeleton.joints) {
         if (GetJointDepth(skeleton, joint) > kRootMotionMaxDepth) continue;
 
         auto it = animation.nodeAnimations.find(joint.name);
         if (it == animation.nodeAnimations.end()) continue;
 
-        const std::vector<RC::KeyframeVector3>& keys = it->second.translate;
+        const std::vector<Chaso::KeyframeVector3>& keys = it->second.translate;
         if (keys.size() < 2) continue;
 
-        const RC::Vector3& head = keys.front().value;
-        const RC::Vector3& tail = keys.back().value;
+        const Chaso::Vector3& head = keys.front().value;
+        const Chaso::Vector3& tail = keys.back().value;
         if (std::abs(tail.x - head.x) > kRootMotionDriftThreshold ||
             std::abs(tail.y - head.y) > kRootMotionDriftThreshold ||
             std::abs(tail.z - head.z) > kRootMotionDriftThreshold) {
@@ -319,11 +319,11 @@ static std::string FindRootMotionJointName(const Skeleton& skeleton,
 ///              始まっているため、(1) だけではモデル全体が常に約 0.5m 前へズレたまま再生される。
 ///              その状態では当たり判定（Transform 位置）より前にモデルが描画され、
 ///              壁の手前で止まってもモデルだけが壁にめり込んで見える。
-static RC::Vector3 RemoveRootMotionDrift(const RC::NodeAnimation& nodeAnim,
+static Chaso::Vector3 RemoveRootMotionDrift(const Chaso::NodeAnimation& nodeAnim,
                                          float time,
-                                         const RC::Vector3& raw,
-                                         const RC::Vector3* restTranslate) {
-    const std::vector<RC::KeyframeVector3>& keys = nodeAnim.translate;
+                                         const Chaso::Vector3& raw,
+                                         const Chaso::Vector3* restTranslate) {
+    const std::vector<Chaso::KeyframeVector3>& keys = nodeAnim.translate;
     if (keys.size() < 2) return raw;
 
     const float startTime = keys.front().time;
@@ -336,9 +336,9 @@ static RC::Vector3 RemoveRootMotionDrift(const RC::NodeAnimation& nodeAnim,
     if (ratio < 0.0f) ratio = 0.0f;
     if (ratio > 1.0f) ratio = 1.0f;
 
-    const RC::Vector3& head = keys.front().value;
-    const RC::Vector3& tail = keys.back().value;
-    RC::Vector3 result{
+    const Chaso::Vector3& head = keys.front().value;
+    const Chaso::Vector3& tail = keys.back().value;
+    Chaso::Vector3 result{
         raw.x - (tail.x - head.x) * ratio,
         raw.y - (tail.y - head.y) * ratio,
         raw.z - (tail.z - head.z) * ratio
@@ -357,8 +357,8 @@ static RC::Vector3 RemoveRootMotionDrift(const RC::NodeAnimation& nodeAnim,
 /// @param restTranslations Joint 名 → rest translation の表（nullptr 可）
 /// @param jointName        対象の Joint 名
 /// @return rest translation へのポインタ（無ければ nullptr）
-static const RC::Vector3* FindRestTranslate(
-    const std::map<std::string, RC::Vector3>* restTranslations,
+static const Chaso::Vector3* FindRestTranslate(
+    const std::map<std::string, Chaso::Vector3>* restTranslations,
     const std::string& jointName) {
     if (!restTranslations) return nullptr;
     auto it = restTranslations->find(jointName);
@@ -409,19 +409,19 @@ void ModelObject::ResolveRootMotionJoint_() {
 /// @param rootMotionJoint  ルートモーションを除去する Joint 名（空なら除去しない）
 /// @param restTranslations Joint 名 → rest translation の表（nullptr 可）
 static void ApplyAnimation(Skeleton& skeleton,
-                           const RC::Animation& animation,
+                           const Chaso::Animation& animation,
                            float animationTime,
                            const std::string& rootMotionJoint,
-                           const std::map<std::string, RC::Vector3>* restTranslations) {
+                           const std::map<std::string, Chaso::Vector3>* restTranslations) {
     for (Joint& joint : skeleton.joints) {
         // 対象の Joint の Animation があれば、値の適用を行う
         // C++17 の初期化付き if 文
         if (auto it = animation.nodeAnimations.find(joint.name);
             it != animation.nodeAnimations.end()) {
-            const RC::NodeAnimation& nodeAnim = it->second;
+            const Chaso::NodeAnimation& nodeAnim = it->second;
 
-            RC::Vector3 translate =
-                RC::CalculateValue(nodeAnim.translate, animationTime);
+            Chaso::Vector3 translate =
+                Chaso::CalculateValue(nodeAnim.translate, animationTime);
             if (!rootMotionJoint.empty() && joint.name == rootMotionJoint) {
                 translate = RemoveRootMotionDrift(nodeAnim, animationTime, translate,
                                                   FindRestTranslate(restTranslations, joint.name));
@@ -429,9 +429,9 @@ static void ApplyAnimation(Skeleton& skeleton,
 
             joint.transform.translate = translate;
             joint.transform.rotate =
-                RC::CalculateValue(nodeAnim.rotate, animationTime);
+                Chaso::CalculateValue(nodeAnim.rotate, animationTime);
             joint.transform.scale =
-                RC::CalculateValue(nodeAnim.scale, animationTime);
+                Chaso::CalculateValue(nodeAnim.scale, animationTime);
         }
     }
 }
@@ -451,12 +451,12 @@ static void ApplyAnimation(Skeleton& skeleton,
 /// @param restTranslations Joint 名 → rest translation の表（nullptr 可）
 /// @note 片方にしかキーが無い Joint は、そちらの値をそのまま使う。
 static void ApplyAnimationBlend(Skeleton& skeleton,
-                                const RC::Animation& animA, float timeA,
-                                const RC::Animation& animB, float timeB,
+                                const Chaso::Animation& animA, float timeA,
+                                const Chaso::Animation& animB, float timeB,
                                 float t,
                                 const std::string& rootMotionJointA,
                                 const std::string& rootMotionJointB,
-                                const std::map<std::string, RC::Vector3>* restTranslations) {
+                                const std::map<std::string, Chaso::Vector3>* restTranslations) {
     for (Joint& joint : skeleton.joints) {
         auto itA = animA.nodeAnimations.find(joint.name);
         auto itB = animB.nodeAnimations.find(joint.name);
@@ -467,20 +467,20 @@ static void ApplyAnimationBlend(Skeleton& skeleton,
         // ルートモーション除去の対象 Joint か（A / B で別々に判定する）
         const bool isRootA = (!rootMotionJointA.empty() && joint.name == rootMotionJointA);
         const bool isRootB = (!rootMotionJointB.empty() && joint.name == rootMotionJointB);
-        const RC::Vector3* rest = FindRestTranslate(restTranslations, joint.name);
+        const Chaso::Vector3* rest = FindRestTranslate(restTranslations, joint.name);
 
         if (hasA && hasB) {
-            const RC::NodeAnimation& nodeAnimA = itA->second;
-            const RC::NodeAnimation& nodeAnimB = itB->second;
+            const Chaso::NodeAnimation& nodeAnimA = itA->second;
+            const Chaso::NodeAnimation& nodeAnimB = itB->second;
 
-            RC::Vector3 posA = RC::CalculateValue(nodeAnimA.translate, timeA);
-            RC::Vector3 posB = RC::CalculateValue(nodeAnimB.translate, timeB);
+            Chaso::Vector3 posA = Chaso::CalculateValue(nodeAnimA.translate, timeA);
+            Chaso::Vector3 posB = Chaso::CalculateValue(nodeAnimB.translate, timeB);
             if (isRootA) posA = RemoveRootMotionDrift(nodeAnimA, timeA, posA, rest);
             if (isRootB) posB = RemoveRootMotionDrift(nodeAnimB, timeB, posB, rest);
-            RC::Quaternion rotA = RC::CalculateValue(nodeAnimA.rotate, timeA);
-            RC::Quaternion rotB = RC::CalculateValue(nodeAnimB.rotate, timeB);
-            RC::Vector3 sclA = RC::CalculateValue(nodeAnimA.scale, timeA);
-            RC::Vector3 sclB = RC::CalculateValue(nodeAnimB.scale, timeB);
+            Chaso::Quaternion rotA = Chaso::CalculateValue(nodeAnimA.rotate, timeA);
+            Chaso::Quaternion rotB = Chaso::CalculateValue(nodeAnimB.rotate, timeB);
+            Chaso::Vector3 sclA = Chaso::CalculateValue(nodeAnimA.scale, timeA);
+            Chaso::Vector3 sclB = Chaso::CalculateValue(nodeAnimB.scale, timeB);
 
             // 補間: tB + (1-t)A （回転は Slerp）
             joint.transform.translate = Lerp(posA, posB, t);
@@ -488,20 +488,20 @@ static void ApplyAnimationBlend(Skeleton& skeleton,
             joint.transform.scale     = Lerp(sclA, sclB, t);
         } else if (hasB) {
             // 次のアニメーションにしかキーが無い場合はBのみ適用
-            const RC::NodeAnimation& nodeAnimB = itB->second;
-            RC::Vector3 posB = RC::CalculateValue(nodeAnimB.translate, timeB);
+            const Chaso::NodeAnimation& nodeAnimB = itB->second;
+            Chaso::Vector3 posB = Chaso::CalculateValue(nodeAnimB.translate, timeB);
             if (isRootB) posB = RemoveRootMotionDrift(nodeAnimB, timeB, posB, rest);
             joint.transform.translate = posB;
-            joint.transform.rotate    = RC::CalculateValue(nodeAnimB.rotate, timeB);
-            joint.transform.scale     = RC::CalculateValue(nodeAnimB.scale, timeB);
+            joint.transform.rotate    = Chaso::CalculateValue(nodeAnimB.rotate, timeB);
+            joint.transform.scale     = Chaso::CalculateValue(nodeAnimB.scale, timeB);
         } else if (hasA) {
             // 前のアニメーションにしかキーが無い場合はAのみ適用
-            const RC::NodeAnimation& nodeAnimA = itA->second;
-            RC::Vector3 posA = RC::CalculateValue(nodeAnimA.translate, timeA);
+            const Chaso::NodeAnimation& nodeAnimA = itA->second;
+            Chaso::Vector3 posA = Chaso::CalculateValue(nodeAnimA.translate, timeA);
             if (isRootA) posA = RemoveRootMotionDrift(nodeAnimA, timeA, posA, rest);
             joint.transform.translate = posA;
-            joint.transform.rotate    = RC::CalculateValue(nodeAnimA.rotate, timeA);
-            joint.transform.scale     = RC::CalculateValue(nodeAnimA.scale, timeA);
+            joint.transform.rotate    = Chaso::CalculateValue(nodeAnimA.rotate, timeA);
+            joint.transform.scale     = Chaso::CalculateValue(nodeAnimA.scale, timeA);
         }
     }
 }
@@ -526,7 +526,7 @@ void ModelObject::AttachAnimation(const std::string& filePath) {
 void ModelObject::AttachAnimation(const std::string& filePath, int animIndex) {
     if (filePath.empty()) return;
     animationRequested_ = true;
-    animation_ = RC::LoadAnimationFile(filePath, animIndex);
+    animation_ = Chaso::LoadAnimationFile(filePath, animIndex);
     isAnimated_ = (animation_.duration > 0.0f && !animation_.nodeAnimations.empty());
     animationTime_ = 0.0f;
     blendFactor_ = 1.0f; // 新しくアタッチされたらブレンドなし
@@ -579,7 +579,7 @@ void ModelObject::CrossfadeAnimation(const std::string& filePath, int animIndex,
     rootMotionResolved_ = false;
 
     // 次の Animation（B）をロード
-    animation_ = RC::LoadAnimationFile(filePath, animIndex);
+    animation_ = Chaso::LoadAnimationFile(filePath, animIndex);
     animationTime_ = 0.0f;
     isAnimated_ = (animation_.duration > 0.0f && !animation_.nodeAnimations.empty());
 
@@ -613,7 +613,7 @@ void ModelObject::UpdateAnimation(float dt) {
     if (!isAnimated_) {
         const std::string& meshPath = resource_.GetMesh()->SourceFilePath();
         if (!meshPath.empty()) {
-            animation_ = RC::LoadAnimationFile(meshPath);
+            animation_ = Chaso::LoadAnimationFile(meshPath);
             isAnimated_ = (animation_.duration > 0.0f && !animation_.nodeAnimations.empty());
         }
         if (!isAnimated_) {
@@ -646,7 +646,7 @@ void ModelObject::UpdateAnimation(float dt) {
         blendFactor_ += dt / blendDuration_;
         if (blendFactor_ >= 1.0f) {
             blendFactor_ = 1.0f;
-            prevAnimation_ = RC::Animation(); // 切り替え完了、前のデータ解放
+            prevAnimation_ = Chaso::Animation(); // 切り替え完了、前のデータ解放
             prevRootMotionJointName_.clear();
         }
     }
@@ -704,23 +704,23 @@ void ModelObject::UpdateAnimation(float dt) {
     // （AnimatedCube 等の単純アニメーション）は transform_ に適用する。
     if (!hasSkeleton_ && !HasSkinData() && animation_.nodeAnimations.size() == 1) {
         auto it = animation_.nodeAnimations.begin();
-        RC::NodeAnimation& rootNodeAnim = it->second;
+        Chaso::NodeAnimation& rootNodeAnim = it->second;
         if (blendFactor_ < 1.0f && prevAnimation_.nodeAnimations.size() == 1) {
             auto prevIt = prevAnimation_.nodeAnimations.begin();
-            RC::Vector3 posA = RC::CalculateValue(prevIt->second.translate, prevAnimationTime_);
-            RC::Vector3 posB = RC::CalculateValue(rootNodeAnim.translate, animationTime_);
-            RC::Quaternion rotA = RC::CalculateValue(prevIt->second.rotate, prevAnimationTime_);
-            RC::Quaternion rotB = RC::CalculateValue(rootNodeAnim.rotate, animationTime_);
-            RC::Vector3 sclA = RC::CalculateValue(prevIt->second.scale, prevAnimationTime_);
-            RC::Vector3 sclB = RC::CalculateValue(rootNodeAnim.scale, animationTime_);
+            Chaso::Vector3 posA = Chaso::CalculateValue(prevIt->second.translate, prevAnimationTime_);
+            Chaso::Vector3 posB = Chaso::CalculateValue(rootNodeAnim.translate, animationTime_);
+            Chaso::Quaternion rotA = Chaso::CalculateValue(prevIt->second.rotate, prevAnimationTime_);
+            Chaso::Quaternion rotB = Chaso::CalculateValue(rootNodeAnim.rotate, animationTime_);
+            Chaso::Vector3 sclA = Chaso::CalculateValue(prevIt->second.scale, prevAnimationTime_);
+            Chaso::Vector3 sclB = Chaso::CalculateValue(rootNodeAnim.scale, animationTime_);
 
             transform_.translation = Lerp(posA, posB, blendFactor_);
             transform_.rotation = QuaternionToEuler(Slerp(rotA, rotB, blendFactor_));
             transform_.scale = Lerp(sclA, sclB, blendFactor_);
         } else {
-            transform_.translation = RC::CalculateValue(rootNodeAnim.translate, animationTime_);
-            transform_.rotation = QuaternionToEuler(RC::CalculateValue(rootNodeAnim.rotate, animationTime_));
-            transform_.scale = RC::CalculateValue(rootNodeAnim.scale, animationTime_);
+            transform_.translation = Chaso::CalculateValue(rootNodeAnim.translate, animationTime_);
+            transform_.rotation = QuaternionToEuler(Chaso::CalculateValue(rootNodeAnim.rotate, animationTime_));
+            transform_.scale = Chaso::CalculateValue(rootNodeAnim.scale, animationTime_);
         }
     }
 }
@@ -732,13 +732,11 @@ void ModelObject::UpdateAnimation(float dt) {
 // Joint を球で、親子間を線で描画する。
 
 // RenderCommon.h の RC 名前空間関数を使う前方宣言
-namespace RC {
 void DrawLine3D(const Vector3& a, const Vector3& b, const Vector4& color,
                 bool depth);
 void DrawSphereRings3D(const Vector3& center, float radius,
                        const Vector4& color, int segments,
                        bool depth);
-} // namespace RC
 
 void ModelObject::DrawSkeleton() {
     if (!hasSkeleton_ || skeleton_.joints.empty()) return;
@@ -746,24 +744,24 @@ void ModelObject::DrawSkeleton() {
     // モデルの描画に使われているワールド行列を求める。
     // SetWorldOverride 中（ボーン追従など）に Transform の TRS から作ると、
     // モデル本体と骨格の位置がずれてしまう。
-    const RC::Matrix4x4 world = hasWorldOverride_
+    const Chaso::Matrix4x4 world = hasWorldOverride_
         ? worldOverride_
         : MakeAffineMatrix(transform_.scale, transform_.rotation,
                            transform_.translation);
 
     // 各 Joint のワールド座標を先に求めておく（親の行列を二重計算しない）
     const size_t jointCount = skeleton_.joints.size();
-    std::vector<RC::Vector3> jointPositions(jointCount);
-    RC::Vector3 mn{FLT_MAX, FLT_MAX, FLT_MAX};
-    RC::Vector3 mx{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    std::vector<Chaso::Vector3> jointPositions(jointCount);
+    Chaso::Vector3 mn{FLT_MAX, FLT_MAX, FLT_MAX};
+    Chaso::Vector3 mx{-FLT_MAX, -FLT_MAX, -FLT_MAX};
 
     for (size_t i = 0; i < jointCount; ++i) {
         // jointWorldMatrix = skeletonSpaceMatrix * worldMatrix
-        const RC::Matrix4x4 jointWorld =
+        const Chaso::Matrix4x4 jointWorld =
             Multiply(skeleton_.joints[i].skeletonSpaceMatrix, world);
 
         // 行列の平行移動成分からワールド座標を取得
-        const RC::Vector3 pos = {jointWorld.m[3][0], jointWorld.m[3][1],
+        const Chaso::Vector3 pos = {jointWorld.m[3][0], jointWorld.m[3][1],
                                  jointWorld.m[3][2]};
         jointPositions[i] = pos;
 
@@ -775,8 +773,8 @@ void ModelObject::DrawSkeleton() {
     }
 
     // 色定義
-    const RC::Vector4 jointColor = {1.0f, 1.0f, 0.0f, 1.0f}; // 黄色（Joint 球）
-    const RC::Vector4 boneColor  = {1.0f, 1.0f, 1.0f, 1.0f}; // 白（Bone 線）
+    const Chaso::Vector4 jointColor = {1.0f, 1.0f, 0.0f, 1.0f}; // 黄色（Joint 球）
+    const Chaso::Vector4 boneColor  = {1.0f, 1.0f, 1.0f, 1.0f}; // 白（Bone 線）
 
     // Joint 球の半径は骨格の大きさから決める。
     // 固定値だとモデルのスケール（cm 単位のモデル等）によって
@@ -785,14 +783,14 @@ void ModelObject::DrawSkeleton() {
     const float jointRadius = (extent > 1e-4f) ? extent * 0.015f : 0.02f;
 
     for (size_t i = 0; i < jointCount; ++i) {
-        const RC::Vector3& jointPos = jointPositions[i];
+        const Chaso::Vector3& jointPos = jointPositions[i];
 
         // Joint 位置に球を描画
-        RC::DrawSphereRings3D(jointPos, jointRadius, jointColor, 8, false);
+        Chaso::DrawSphereRings3D(jointPos, jointRadius, jointColor, 8, false);
 
         // 親がいれば親 Joint との間に Bone 線を描画
         if (const auto& parent = skeleton_.joints[i].parent) {
-            RC::DrawLine3D(jointPositions[*parent], jointPos, boneColor, false);
+            Chaso::DrawLine3D(jointPositions[*parent], jointPos, boneColor, false);
         }
     }
 }
@@ -801,3 +799,5 @@ bool ModelObject::HasSkinData() const {
     const auto mesh = resource_.GetMesh();
     return mesh && mesh->HasSkinData() && !skinMatrices_.empty();
 }
+
+} // namespace Chaso

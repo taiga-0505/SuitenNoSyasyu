@@ -2,8 +2,8 @@
 #include "Math/Math.h"
 #include "Math/MathTypes.h"
 #include "Math/BoundingBox.h"
-#include "function/function.h"
-#include "struct.h"
+#include "BufferUtil.h"
+#include "EngineTypes.h"
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
@@ -14,6 +14,7 @@
 #include <vector>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class ModelMesh
 /// @brief 3D モデルデータを保持し、頂点バッファやマテリアル情報を管理するクラス
 /// @details Assimp を使用して .obj, .gltf, .glb 等の各種モデルファイルを読み込む。
@@ -29,7 +30,7 @@ public:
     uint32_t indexCount = 0;      ///< 描画するインデックス数
     uint32_t materialIndex = 0;   ///< 使用するマテリアルのインデックス
     uint32_t meshIndex = 0;       ///< 元のメッシュインデックス（デバッグ用）
-    RC::Matrix4x4 nodeWorld = {}; ///< モデル空間での累積行列（ルートからの変換）
+    Chaso::Matrix4x4 nodeWorld = {}; ///< モデル空間での累積行列（ルートからの変換）
     std::string nodeName;         ///< ノード名（デバッグ用）
   };
 
@@ -37,7 +38,7 @@ public:
   /// @brief スキニング情報を保持する構造体
   struct SkinData {
     std::unordered_map<std::string, uint32_t> jointNameToIndex; ///< ジョイント名 → ボーンインデックス
-    std::vector<RC::Matrix4x4> inverseBindPoseMatrices;         ///< 各ボーンの InverseBindPoseMatrix
+    std::vector<Chaso::Matrix4x4> inverseBindPoseMatrices;         ///< 各ボーンの InverseBindPoseMatrix
   };
 
   /// @brief コンストラクタ（LoadModel を呼ぶまでは空）
@@ -123,7 +124,7 @@ public:
   /// @brief モデル空間の境界箱（DrawItem の nodeWorld を反映済み）。カリング用
   /// @details スキニングモデルはバインドポーズでの値なので、アニメーション中ははみ出しうる。
   /// @return 境界箱への参照
-  const RC::BoundingBox &LocalBounds() const { return localBounds_; }
+  const Chaso::BoundingBox &LocalBounds() const { return localBounds_; }
 
   /// @brief 全 DrawItem の nodeWorld が単位行列か
   /// @details true なら全描画単位で同じインスタンスデータ（World 行列）を共有できる。
@@ -181,7 +182,7 @@ private:
   Node rootNode_{};                      ///< 解析されたノード階層のルート
   std::vector<DrawItem> drawItems_;      ///< 最終的な描画項目のリスト
   /// @brief モデル空間の境界箱（カリング用）。未計算のうちは「消えないよう十分大きい箱」
-  RC::BoundingBox localBounds_ = RC::BoundingBox::FromCenterHalf({0.0f, 0.0f, 0.0f}, {1.0e4f, 1.0e4f, 1.0e4f});
+  Chaso::BoundingBox localBounds_ = Chaso::BoundingBox::FromCenterHalf({0.0f, 0.0f, 0.0f}, {1.0e4f, 1.0e4f, 1.0e4f});
   bool allNodeWorldIdentity_ = true;     ///< 全 DrawItem の nodeWorld が単位行列か
   SkinData skinData_{};                  ///< スキンデータ
 
@@ -198,7 +199,7 @@ private:
   bool ExtractScene_(const aiScene *scene, const std::string &baseDir,
                      std::vector<VertexData> &outVertices);
 
-  /// @brief aiNode 階層を RC::Node 階層に変換する（再帰）
+  /// @brief aiNode 階層を Chaso::Node 階層に変換する（再帰）
   /// @param node 変換元のノード（nullptr なら単位行列のノードを返す）
   /// @return 変換後のノード
   Node ReadNode_(const aiNode *node) const;
@@ -206,7 +207,7 @@ private:
   /// @brief ノード階層を巡回し、DrawItem を構築する（再帰）
   /// @param node        処理対象のノード
   /// @param parentWorld 親ノードの累積行列
-  void BuildDrawItems_(const Node &node, const RC::Matrix4x4 &parentWorld);
+  void BuildDrawItems_(const Node &node, const Chaso::Matrix4x4 &parentWorld);
 
   /// @brief マテリアル情報からテクスチャパスを解決する
   /// @param scene   Assimp のシーン
@@ -248,13 +249,15 @@ private:
 
   /// @brief 座標系変換（右手 → 左手）用の X 軸反転行列を生成する
   /// @return X 軸を反転する行列
-  static RC::Matrix4x4 MakeAxisFlipX_();
+  static Chaso::Matrix4x4 MakeAxisFlipX_();
 
   /// @brief 右手系ノード行列を左手系に変換する
   /// @param m 右手系の行列
   /// @return 左手系に変換した行列
-  static RC::Matrix4x4 ConvertNodeMatrixRHtoLH_(const RC::Matrix4x4 &m);
+  static Chaso::Matrix4x4 ConvertNodeMatrixRHtoLH_(const Chaso::Matrix4x4 &m);
 
   std::string sourceInputPath_; ///< LoadModel に渡された文字列
   std::string sourceFilePath_;  ///< 実際に読んだファイルパス
 };
+
+} // namespace Chaso

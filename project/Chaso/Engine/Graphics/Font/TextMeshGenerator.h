@@ -1,11 +1,10 @@
 #pragma once
-#include "struct.h"
+#include "EngineTypes.h"
 #include "Math/MathTypes.h"
 #include <cstdint>
 #include <string>
 
-namespace RC {
-
+namespace Chaso {
 /// @struct TextMeshDesc
 /// @brief 3D 文字メッシュ（押し出し文字）の生成パラメータ
 /// @details
@@ -49,7 +48,7 @@ struct TextMeshInfo {
 /// - UV: 表面・裏面は文字列全体の AABB に 0〜1 で平面投影（上が v=0）、
 ///   側面は輪郭に沿った周長を u（1em = 1.0）、厚さ方向を v（表面側 0 → 裏面側 1）とする。
 /// - 法線は面ごとにフラット（表・裏・各側面クアッドで独立頂点）。
-/// - 生成結果はそのまま PrimitiveMesh::Initialize() に渡せる（RC::GenerateTextMesh 参照）。
+/// - 生成結果はそのまま PrimitiveMesh::Initialize() に渡せる（Chaso::GenerateTextMesh 参照）。
 /// - フォントフェイスと DirectWrite / Direct2D ファクトリは内部でキャッシュされる。
 class TextMeshGenerator {
 public:
@@ -70,7 +69,7 @@ public:
   /// @details 本体の形状を outlineWidth だけ外側へ太らせた（丸角）形を、本体より僅かに
   ///          奥まった表裏面で押し出したもの。本体の後ろに重ねて描くと、正面からは文字の
   ///          周囲に幅 outlineWidth の縁が、横からは縁取り色の側面が見える。
-  ///          単色・非ライティングで描く想定（RC::GenerateTextMeshOutline 参照）。
+  ///          単色・非ライティングで描く想定（Chaso::GenerateTextMeshOutline 参照）。
   static bool GenerateOutline(const TextMeshDesc &desc, float outlineWidth, ModelData &out,
                               TextMeshInfo *outInfo = nullptr);
 
@@ -78,4 +77,4 @@ public:
   static void ClearCache();
 };
 
-} // namespace RC
+} // namespace Chaso

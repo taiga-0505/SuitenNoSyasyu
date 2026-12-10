@@ -3,6 +3,7 @@
 #include <string>
 #include "EngineConfig.h"
 
+namespace Chaso {
 /// @struct AppConfig
 /// @brief アプリケーションの起動設定を保持する構造体
 /// @details 画面解像度、ウィンドウタイトル、V-Sync の有効無効、起動シーン、画面クリアカラーを定義する。
@@ -37,3 +38,5 @@ struct AppConfig {
 
   std::array<float, 4> clearColor{0.1f, 0.25f, 0.5f, 1.0f}; ///< 画面のクリアカラー（RGBA）
 };
+
+} // namespace Chaso

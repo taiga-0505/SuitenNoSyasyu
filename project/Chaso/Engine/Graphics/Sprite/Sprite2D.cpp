@@ -3,8 +3,7 @@
 #include <cassert>
 #include <string>
 
-using namespace RC;
-
+namespace Chaso {
 Sprite2D::~Sprite2D() {
   Release();
 }
@@ -104,3 +103,5 @@ void Sprite2D::Draw(ID3D12GraphicsCommandList *cmdList) const {
 
   cmdList->DrawIndexedInstanced(mesh_->IndexCount(), 1, 0, 0, 0);
 }
+
+} // namespace Chaso

@@ -32,7 +32,7 @@ public:
 
     // 空きが無ければ、いちばん弱っている墨を置き換える
     int slot = count_;
-    if (count_ >= PostProcess::kMaxInkSplats) {
+    if (count_ >= Chaso::PostProcess::kMaxInkSplats) {
       slot = 0;
       for (int i = 1; i < count_; ++i) {
         if (Remaining(i) < Remaining(slot)) slot = i;
@@ -49,7 +49,7 @@ public:
     const float spread = centerSpread * (count_ <= 1 ? 0.35f : 1.0f);
     const float rr = spread * std::sqrt(Frac(seedCursor_ * 7.13f));
 
-    PostProcess::InkSplat &s = splats_[slot];
+    Chaso::PostProcess::InkSplat &s = splats_[slot];
     s.centerX = 0.5f + std::cos(a) * rr * 0.8f;
     s.centerY = 0.46f + std::sin(a) * rr * 0.6f; // 少し上寄り（垂れ筋が下へ伸びる余白）
     s.radius = (radiusMin + (radiusMax - radiusMin) * Frac(seedCursor_ * 3.71f)) *
@@ -65,11 +65,11 @@ public:
   /// @param pp         反映先の PostProcess（nullptr なら寿命だけ進める）
   /// @param dt         経過時間（秒）
   /// @param underwater 水中にいるか（true なら underwaterFadeScale 倍の速さで薄れる）
-  void Update(PostProcess *pp, float dt, bool underwater) override {
+  void Update(Chaso::PostProcess *pp, float dt, bool underwater) override {
     // 各墨の寿命を進める。holdDuration を過ぎたものだけ薄れさせ、消えたものは末尾と入れ替えて詰める
     const float fadeMul = underwater ? underwaterFadeScale : 1.0f;
     for (int i = 0; i < count_;) {
-      PostProcess::InkSplat &s = splats_[i];
+      Chaso::PostProcess::InkSplat &s = splats_[i];
       s.age += dt;
       if (s.age > holdDuration) {
         s.strength -= dt * fadeMul / (std::max)(fadeDuration, 0.01f);
@@ -95,9 +95,9 @@ public:
       // 途中にあると、あとから積まれる Underwater（歪み・青み）や Caustics（光の網目）が
       // 墨の上にまで描かれてしまう。水中の出入りでそれらが積み直されるたびに末尾へ戻す。
       const auto &effects = pp->GetEffects();
-      if (effects.empty() || effects.back() != PostEffectType::InkOverlay) {
-        pp->RemoveEffect(PostEffectType::InkOverlay);
-        pp->AddEffect(PostEffectType::InkOverlay);
+      if (effects.empty() || effects.back() != Chaso::PostEffectType::InkOverlay) {
+        pp->RemoveEffect(Chaso::PostEffectType::InkOverlay);
+        pp->AddEffect(Chaso::PostEffectType::InkOverlay);
       }
       pp->SetInkOverlayColor(inkColor[0], inkColor[1], inkColor[2], inkOpacity);
       pp->SetInkOverlaySplats(splats_.data(), count_);
@@ -106,20 +106,20 @@ public:
     } else if (active_) {
       pp->SetInkOverlaySplats(nullptr, 0);
       pp->SetInkOverlayMurk(0.0f);
-      pp->RemoveEffect(PostEffectType::InkOverlay);
+      pp->RemoveEffect(Chaso::PostEffectType::InkOverlay);
       active_ = false;
     }
   }
 
   /// @brief 全部消す（シーンを抜けるとき・リトライ時）
   /// @param pp 反映先の PostProcess（nullptr なら内部状態だけ消す）
-  void Clear(PostProcess *pp) override {
+  void Clear(Chaso::PostProcess *pp) override {
     count_ = 0;
     kick_ = 0.0f;
     if (pp) {
       pp->SetInkOverlaySplats(nullptr, 0);
       pp->SetInkOverlayMurk(0.0f);
-      pp->RemoveEffect(PostEffectType::InkOverlay);
+      pp->RemoveEffect(Chaso::PostEffectType::InkOverlay);
     }
     active_ = false;
   }
@@ -170,7 +170,7 @@ public:
 #if RC_ENABLE_IMGUI
   /// @brief 調整値の編集 UI とテスト用の被弾ボタンを ImGui に描画する
   void DrawImGui() {
-    ImGui::Text("Ink splats: %d / %d", count_, PostProcess::kMaxInkSplats);
+    ImGui::Text("Ink splats: %d / %d", count_, Chaso::PostProcess::kMaxInkSplats);
     ImGui::DragFloat("Ink Hold (s)", &holdDuration, 0.05f, 0.0f, 10.0f);
     ImGui::DragFloat("Ink Fade (s)", &fadeDuration, 0.05f, 0.1f, 10.0f);
     ImGui::DragFloat("Ink Underwater Fade x", &underwaterFadeScale, 0.01f, 0.1f, 5.0f);
@@ -210,7 +210,7 @@ private:
     return s.strength + (std::max)(0.0f, holdDuration - s.age) / (std::max)(fadeDuration, 0.01f);
   }
 
-  std::array<PostProcess::InkSplat, PostProcess::kMaxInkSplats> splats_{};
+  std::array<Chaso::PostProcess::InkSplat, Chaso::PostProcess::kMaxInkSplats> splats_{};
   int count_ = 0;
   float seedCursor_ = 0.0f;
   float kick_ = 0.0f;

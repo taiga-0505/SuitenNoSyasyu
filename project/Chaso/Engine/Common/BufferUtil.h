@@ -4,6 +4,7 @@
 #include <cassert>
 #include <mutex>
 
+namespace Chaso {
 /// @brief アップロードヒープ上にバッファリソースを作成する
 /// @param device      D3D12 デバイス
 /// @param sizeInBytes バッファのサイズ（バイト）
@@ -37,3 +38,5 @@ CreateBufferResource(ID3D12Device *device, size_t sizeInBytes,
 
   return buffer;
 }
+
+} // namespace Chaso

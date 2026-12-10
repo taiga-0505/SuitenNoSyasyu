@@ -7,8 +7,9 @@
 
 #include "GraphicsPipeline/GraphicsPipeline.h" // BlendMode
 #include "Math/Math.h"
-#include "function/function.h" // CreateBufferResource
+#include "BufferUtil.h" // CreateBufferResource
 
+namespace Chaso {
 /// @class Primitive3D
 /// @brief 3D 空間でのデバッグ用プリミティブ（ライン、グリッド、球、箱など）の描画を管理するクラス
 /// @details フレームごとに頂点データを蓄積し、深度テストの有無を分けて一括描画する。
@@ -33,7 +34,7 @@ public:
   /// @param proj      プロジェクション行列
   /// @param blendAt3D 描画時のブレンドモード
   /// @note 蓄積済みの頂点はここではクリアしない（前フレームの ImGui 描画中に追加された線を残すため）。
-  void BeginFrame(const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj,
+  void BeginFrame(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj,
                   BlendMode blendAt3D = kBlendModeNone);
 
   /// @brief ラインを追加する
@@ -41,23 +42,23 @@ public:
   /// @param b     終了点
   /// @param color 描画色
   /// @param depth 深度テストを行うか
-  void AddLine(const RC::Vector3 &a, const RC::Vector3 &b,
-               const RC::Vector4 &color, bool depth = true);
+  void AddLine(const Chaso::Vector3 &a, const Chaso::Vector3 &b,
+               const Chaso::Vector4 &color, bool depth = true);
 
   /// @brief AABB（軸平行境界ボックス）を追加する
   /// @param mn    最小座標
   /// @param mx    最大座標
   /// @param color 描画色
   /// @param depth 深度テストを行うか
-  void AddAABB(const RC::Vector3 &mn, const RC::Vector3 &mx,
-               const RC::Vector4 &color, bool depth = true);
+  void AddAABB(const Chaso::Vector3 &mn, const Chaso::Vector3 &mx,
+               const Chaso::Vector4 &color, bool depth = true);
 
   /// @brief 原点を中心とした XZ 平面のグリッドを追加する
   /// @param halfSize 中心から端までの線の本数
   /// @param step     グリッドの間隔
   /// @param color    描画色
   /// @param depth    深度テストを行うか
-  void AddGridXZ(int halfSize, float step, const RC::Vector4 &color,
+  void AddGridXZ(int halfSize, float step, const Chaso::Vector4 &color,
                  bool depth = true);
 
   /// @brief 原点を中心とした XY 平面のグリッドを追加する
@@ -65,7 +66,7 @@ public:
   /// @param step     グリッドの間隔
   /// @param color    描画色
   /// @param depth    深度テストを行うか
-  void AddGridXY(int halfSize, float step, const RC::Vector4 &color,
+  void AddGridXY(int halfSize, float step, const Chaso::Vector4 &color,
                  bool depth = true);
 
   /// @brief 原点を中心とした YZ 平面のグリッドを追加する
@@ -73,7 +74,7 @@ public:
   /// @param step     グリッドの間隔
   /// @param color    描画色
   /// @param depth    深度テストを行うか
-  void AddGridYZ(int halfSize, float step, const RC::Vector4 &color,
+  void AddGridYZ(int halfSize, float step, const Chaso::Vector4 &color,
                  bool depth = true);
 
   // --------------------------------------------------------------------------
@@ -87,8 +88,8 @@ public:
   /// @param slices 経度分割数（3 未満は 3 に丸める）
   /// @param stacks 緯度分割数（2 未満は 2 に丸める）
   /// @param depth  深度テストを行うか
-  void AddSphere(const RC::Vector3 &center, float radius,
-                 const RC::Vector4 &color, int slices = 24, int stacks = 12,
+  void AddSphere(const Chaso::Vector3 &center, float radius,
+                 const Chaso::Vector4 &color, int slices = 24, int stacks = 12,
                  bool depth = true);
 
   /// @brief 3 本の軸リングのみで構成される軽量な球を追加する
@@ -97,8 +98,8 @@ public:
   /// @param color    描画色
   /// @param segments 各リングの分割数（3 未満は 3 に丸める）
   /// @param depth    深度テストを行うか
-  void AddSphereRings(const RC::Vector3 &center, float radius,
-                      const RC::Vector4 &color, int segments = 32,
+  void AddSphereRings(const Chaso::Vector3 &center, float radius,
+                      const Chaso::Vector4 &color, int segments = 32,
                       bool depth = true);
 
   /// @brief 円弧を追加する
@@ -112,9 +113,9 @@ public:
   /// @param segments     分割数
   /// @param depth        深度テストを行うか
   /// @param drawToCenter 中心から端点への線を引いて扇形にするか
-  void AddArc(const RC::Vector3 &center, const RC::Vector3 &normal,
-              const RC::Vector3 &fromDir, float radius, float startRad,
-              float endRad, const RC::Vector4 &color, int segments = 32,
+  void AddArc(const Chaso::Vector3 &center, const Chaso::Vector3 &normal,
+              const Chaso::Vector3 &fromDir, float radius, float startRad,
+              float endRad, const Chaso::Vector4 &color, int segments = 32,
               bool depth = true, bool drawToCenter = false);
 
   /// @brief ワイヤーカプセルを追加する
@@ -125,8 +126,8 @@ public:
   /// @param segments 分割数（3 未満は 3 に丸める）
   /// @param depth    深度テストを行うか
   /// @note p0 と p1 がほぼ同じ位置なら AddSphereRings で球として描く。
-  void AddCapsule(const RC::Vector3 &p0, const RC::Vector3 &p1, float radius,
-                  const RC::Vector4 &color, int segments = 16,
+  void AddCapsule(const Chaso::Vector3 &p0, const Chaso::Vector3 &p1, float radius,
+                  const Chaso::Vector4 &color, int segments = 16,
                   bool depth = true);
 
   /// @brief OBB（有向境界ボックス）を追加する
@@ -137,16 +138,16 @@ public:
   /// @param halfExtents 各軸方向の半サイズ
   /// @param color       描画色
   /// @param depth       深度テストを行うか
-  void AddOBB(const RC::Vector3 &center, const RC::Vector3 &axisX,
-              const RC::Vector3 &axisY, const RC::Vector3 &axisZ,
-              const RC::Vector3 &halfExtents, const RC::Vector4 &color,
+  void AddOBB(const Chaso::Vector3 &center, const Chaso::Vector3 &axisX,
+              const Chaso::Vector3 &axisY, const Chaso::Vector3 &axisZ,
+              const Chaso::Vector3 &halfExtents, const Chaso::Vector4 &color,
               bool depth = true);
 
   /// @brief 視錐台（コーナー 8 点指定）を追加する
   /// @param corners 頂点配列（0〜3: Near 面 LB/LT/RT/RB、4〜7: Far 面 LB/LT/RT/RB）
   /// @param color   描画色
   /// @param depth   深度テストを行うか
-  void AddFrustum(const RC::Vector3 corners[8], const RC::Vector4 &color,
+  void AddFrustum(const Chaso::Vector3 corners[8], const Chaso::Vector4 &color,
                   bool depth = true);
 
   /// @brief カメラパラメータから視錐台を計算して追加する
@@ -159,9 +160,9 @@ public:
   /// @param farZ    遠クリップ面距離
   /// @param color   描画色
   /// @param depth   深度テストを行うか
-  void AddFrustumCamera(const RC::Vector3 &camPos, const RC::Vector3 &forward,
-                        const RC::Vector3 &up, float fovYRad, float aspect,
-                        float nearZ, float farZ, const RC::Vector4 &color,
+  void AddFrustumCamera(const Chaso::Vector3 &camPos, const Chaso::Vector3 &forward,
+                        const Chaso::Vector3 &up, float fovYRad, float aspect,
+                        float nearZ, float farZ, const Chaso::Vector4 &color,
                         bool depth = true);
 
   /// @brief 現在蓄積されている形状を転送して描画し、描いた分をクリアする
@@ -202,15 +203,15 @@ private:
   /// @struct Vertex
   /// @brief 3D プリミティブ描画用の頂点構造体
   struct Vertex {
-    RC::Vector3 pos;   ///< 位置座標
-    RC::Vector4 color; ///< 頂点カラー
+    Chaso::Vector3 pos;   ///< 位置座標
+    Chaso::Vector4 color; ///< 頂点カラー
   };
 
   /// @struct PerFrameCB
   /// @brief フレームごとに転送する定数バッファ
   struct alignas(16) PerFrameCB {
-    RC::Matrix4x4 View; ///< ビュー行列
-    RC::Matrix4x4 Proj; ///< プロジェクション行列
+    Chaso::Matrix4x4 View; ///< ビュー行列
+    Chaso::Matrix4x4 Proj; ///< プロジェクション行列
   };
 
   static constexpr uint32_t kMaxDrawPerFrame = 64; ///< 1 フレームあたりの最大描画呼び出し数
@@ -244,3 +245,5 @@ private:
   uint32_t cbStride_ = 0;                        ///< 1 スロットのサイズ（256 バイト境界）
   uint32_t cbCursor_ = 0;                        ///< 書き込み位置（BeginFrame で 0 に戻す）
 };
+
+} // namespace Chaso

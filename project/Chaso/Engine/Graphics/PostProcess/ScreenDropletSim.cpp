@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Chaso {
 namespace {
 
 // 調整値（長さは画面の高さ = 1 の単位、時間は秒）
@@ -418,3 +419,5 @@ float ScreenDropletSim::Rand() {
   rng_ ^= rng_ << 5;
   return static_cast<float>(rng_ & 0xFFFFFFu) / static_cast<float>(0x1000000);
 }
+
+} // namespace Chaso

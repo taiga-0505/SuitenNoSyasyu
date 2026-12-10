@@ -6,18 +6,19 @@
 #include <d3d12.h>
 #include <string>
 #include <future>
-#include "struct.h"
+#include "EngineTypes.h"
 #include "Model/ModelProxyPool.h"       // ModelProxyHandle（VirtualEntity）
 #include "Model/ModelInstanceBatcher.h" // ModelInstanceBatcher::Stats
 #include "Effect/EffectParticleSystem.h" // EffectParticleSpawn
 
-// D3D12 の GPU ハンドルを返すために必要
 struct D3D12_GPU_DESCRIPTOR_HANDLE;
+
+namespace Chaso {
+// D3D12 の GPU ハンドルを返すために必要
 
 // PostEffectType の前方宣言（PostProcess.h で定義）
 enum class PostEffectType;
 
-namespace RC {
 
 // ============================================================================
 // ライト生成時の「アクティブ登録」モード
@@ -44,7 +45,7 @@ void Term();
 /// @param camWorldPos カメラのワールド座標
 /// @note View / Proj は各オブジェクトの Update に渡され、camWorldPos はシェーダー側で使える。
 void SetCamera(const Matrix4x4 &view, const Matrix4x4 &proj,
-               const RC::Vector3 &camWorldPos);
+               const Chaso::Vector3 &camWorldPos);
 
 // ==============================
 // ライト用
@@ -399,7 +400,7 @@ bool IsModelReady(int modelHandle);
 
 /// @brief モデルを描画する（テクスチャ指定版）
 /// @param modelHandle モデルハンドル
-/// @param texHandle   テクスチャハンドル（RC::LoadTex で取得）
+/// @param texHandle   テクスチャハンドル（Chaso::LoadTex で取得）
 void DrawModel(int modelHandle, int texHandle);
 
 /// @brief モデルを描画する（モデルが参照する mtl のテクスチャを使う）
@@ -441,14 +442,14 @@ ModelInstanceBatcher::Stats GetModelInstancingStats();
 // ── VirtualEntity（ModelProxyPool） ─────────────────────────────
 //
 // Entity を作らずに「見た目だけの物」を大量に置くための軽量ハンドル。
-// 例: 1 万本の木や岩。テンプレート（RC::LoadModel のハンドル）を 1 つ用意し、
+// 例: 1 万本の木や岩。テンプレート（Chaso::LoadModel のハンドル）を 1 つ用意し、
 //     CreateModelProxy で好きなだけ置く。行列が変わった物だけ境界箱・BVH を更新するので、
 //     動かない物は毎フレームの CPU コストがほぼゼロ。
 // 描画は各パスで DrawModelProxies() を 1 回呼ぶだけ（BVH で視錐台カリング → インスタンス描画）。
 // 制約: 不透明・非スキニングのテンプレートのみ。テンプレートを UnloadModel すると描かれなくなる。
 
 /// @brief プロキシを作る
-/// @param modelHandle 見た目のテンプレート（RC::LoadModel のハンドル）
+/// @param modelHandle 見た目のテンプレート（Chaso::LoadModel のハンドル）
 /// @return 作成したプロキシのハンドル
 ModelProxyHandle CreateModelProxy(int modelHandle);
 /// @brief プロキシを破棄する
@@ -493,8 +494,8 @@ void DrawModelProxies();
 // Entity を作らずに、短命の粒を大量に出すための API。
 // 粒は種類ごとに共有メッシュでまとめて描かれるので、数が増えても描画コマンドは増えない。
 // 使い方:
-//   RC::SpawnEffectParticle({RC::EffectParticleKind::Splash, pos, 0.2f, color, impact});
-//   毎フレーム RC::UpdateEffectParticles(dt) と、各描画パスで RC::DrawEffectParticles()
+//   Chaso::SpawnEffectParticle({Chaso::EffectParticleKind::Splash, pos, 0.2f, color, impact});
+//   毎フレーム Chaso::UpdateEffectParticles(dt) と、各描画パスで Chaso::DrawEffectParticles()
 //   （DataDrivenScene が行う）
 
 /// @brief エフェクト粒を 1 個出す
@@ -1370,7 +1371,7 @@ void DrawLine(const Vector2 &pos1, const Vector2 &pos2, const Vector4 &color,
 /// @param fillMode 塗りつぶし設定
 /// @param feather  アンチエイリアス幅（ピクセル）
 void DrawBox(const Vector2 &pos1, const Vector2 &pos2, const Vector4 &color,
-             kFillMode fillMode = kFill, float feather = 1.0f);
+             FillMode fillMode = kFill, float feather = 1.0f);
 
 /// @brief 円を描画する
 /// @param center   円の中心点（画面ピクセル座標）
@@ -1379,7 +1380,7 @@ void DrawBox(const Vector2 &pos1, const Vector2 &pos2, const Vector4 &color,
 /// @param fillMode 塗りつぶし設定
 /// @param feather  アンチエイリアス幅（ピクセル）
 void DrawCircle(const Vector2 &center, float radius, const Vector4 &color,
-                kFillMode fillMode = kFill, float feather = 1.0f);
+                FillMode fillMode = kFill, float feather = 1.0f);
 
 /// @brief 太さを指定してリング（円環）を描画する
 /// @details 内側の半径 innerRadius から外側へ thickness ピクセルの帯を塗る。
@@ -1401,7 +1402,7 @@ void DrawRing(const Vector2 &center, float innerRadius, float thickness,
 /// @param fillMode 塗りつぶし設定
 /// @param feather  アンチエイリアス幅（ピクセル）
 void DrawTriangle(const Vector2 &pos1, const Vector2 &pos2, const Vector2 &pos3,
-                  const Vector4 &color, kFillMode fillMode = kFill,
+                  const Vector4 &color, FillMode fillMode = kFill,
                   float feather = 1.0f);
 
 // ── Primitive3D（デバッグ線） ──────────────────────────
@@ -1625,19 +1626,19 @@ void DrawViewShadingModeImGui(const char *label = "View Shading");
 
 /// @brief ポストエフェクトを 1 つだけ設定する（スタックをクリア）
 /// @param type ポストエフェクトタイプ（None でエフェクトなし）
-void SetPostEffect(::PostEffectType type);
+void SetPostEffect(::Chaso::PostEffectType type);
 
 /// @brief 先頭のエフェクトを返す（空なら None）
 /// @return ポストエフェクトタイプ
-::PostEffectType GetPostEffect();
+::Chaso::PostEffectType GetPostEffect();
 
 /// @brief エフェクトをスタックに追加する（重ね掛け）
 /// @param type ポストエフェクトタイプ
-void AddPostEffect(::PostEffectType type);
+void AddPostEffect(::Chaso::PostEffectType type);
 
 /// @brief エフェクトをスタックから除去する
 /// @param type ポストエフェクトタイプ
-void RemovePostEffect(::PostEffectType type);
+void RemovePostEffect(::Chaso::PostEffectType type);
 
 /// @brief エフェクトスタックを全クリアする
 void ClearPostEffects();
@@ -1645,7 +1646,7 @@ void ClearPostEffects();
 /// @brief 指定したエフェクトが有効か確認する
 /// @param type エフェクトタイプ
 /// @return 有効なら true
-bool HasPostEffect(::PostEffectType type);
+bool HasPostEffect(::Chaso::PostEffectType type);
 
 /// @brief ポストプロセスのアウトライン色を設定する
 /// @param color 色（RGBA）
@@ -1688,7 +1689,7 @@ void SetDissolveNoiseIndex(int index);
 
 
 /// @brief Dissolve のノイズテクスチャリストを初期化する
-/// @note RC::Init の完了後に呼ぶこと。
+/// @note Chaso::Init の完了後に呼ぶこと。
 void InitDissolveNoiseTextures();
 
 /// @brief RandomNoise の強度を設定する
@@ -1801,4 +1802,4 @@ void WaitAllLoads();
 /// @brief テクスチャのログ出力履歴をクリアする
 void ClearTextureLogHistory();
 
-} // namespace RC
+} // namespace Chaso

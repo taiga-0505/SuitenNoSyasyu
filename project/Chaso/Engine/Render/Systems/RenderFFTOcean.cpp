@@ -8,8 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 /// @brief FFTOcean.hlsli の cbuffer FFTOceanParams と同じ並び
@@ -46,7 +45,7 @@ SRVManager::Handle s_uav[kTexCount];                     ///< 各テクスチャ
 SRVManager::Handle s_srvDisp;                            ///< 変位の SRV
 SRVManager::Handle s_srvDeriv;                           ///< 傾きの SRV
 
-RC::DynamicCB<FFTOceanCB> s_cb; ///< Compute の定数バッファ
+Chaso::DynamicCB<FFTOceanCB> s_cb; ///< Compute の定数バッファ
 FFTOceanSettings s_settings;    ///< 最後に渡された設定
 FFTOceanSettings s_specSettings; ///< 今の初期スペクトルを作ったときの設定
 bool s_initialized = false;     ///< InitFFTOcean 済みか
@@ -283,4 +282,4 @@ D3D12_GPU_DESCRIPTOR_HANDLE GetFFTOceanDerivativeMap() {
   return s_initialized ? s_srvDeriv.gpu : D3D12_GPU_DESCRIPTOR_HANDLE{};
 }
 
-} // namespace RC
+} // namespace Chaso

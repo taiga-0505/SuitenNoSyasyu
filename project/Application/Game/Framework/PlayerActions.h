@@ -17,7 +17,7 @@ namespace PlayerActions {
 
 /// @brief 撃ち落とされた敵弾 1 発ぶん
 struct Deflect {
-  RC::Vector3 position{0.0f, 0.0f, 0.0f}; ///< 撃ち落とされた位置（ワールド座標）
+  Chaso::Vector3 position{0.0f, 0.0f, 0.0f}; ///< 撃ち落とされた位置（ワールド座標）
   uint64_t owner = 0;                     ///< 撃った敵の GUID（分からなければ 0）
 };
 
@@ -31,7 +31,7 @@ inline std::vector<Deflect> &DeflectQueue() {
 /// @brief 敵弾が撃ち落とされたことを積む
 /// @param position 撃ち落とされた位置
 /// @param owner    撃った敵の GUID（GetOwner の値。分からなければ 0）
-inline void PushDeflect(const RC::Vector3 &position, uint64_t owner) {
+inline void PushDeflect(const Chaso::Vector3 &position, uint64_t owner) {
   auto &q = DeflectQueue();
   if (q.size() < 64) q.push_back({position, owner}); // 取りこぼし防止の上限（自機がいないシーンで溜まり続けない）
 }
@@ -53,7 +53,7 @@ inline uint32_t &BombSerial() {
 /// @brief 弾に撃ち手（撃った敵）の GUID を書く（タグは int なので上下 32bit に分ける）
 /// @param bullet 弾のエンティティ
 /// @param owner  撃った敵の GUID
-inline void SetOwner(Entity &bullet, uint64_t owner) {
+inline void SetOwner(Chaso::Entity &bullet, uint64_t owner) {
   bullet.SetTag("owner_lo", static_cast<int>(static_cast<uint32_t>(owner & 0xFFFFFFFFull)));
   bullet.SetTag("owner_hi", static_cast<int>(static_cast<uint32_t>(owner >> 32)));
 }
@@ -61,7 +61,7 @@ inline void SetOwner(Entity &bullet, uint64_t owner) {
 /// @brief 弾に書かれた撃ち手の GUID を読む
 /// @param bullet 弾のエンティティ
 /// @return 撃った敵の GUID（書かれていなければ 0）
-inline uint64_t GetOwner(const Entity &bullet) {
+inline uint64_t GetOwner(const Chaso::Entity &bullet) {
   const uint64_t lo = static_cast<uint32_t>(bullet.GetTagInt("owner_lo", 0));
   const uint64_t hi = static_cast<uint32_t>(bullet.GetTagInt("owner_hi", 0));
   return lo | (hi << 32);
@@ -70,7 +70,7 @@ inline uint64_t GetOwner(const Entity &bullet) {
 /// @brief 自機の追尾弾に狙う敵の GUID を書く（WaterBullet が読む）
 /// @param bullet 自機の弾のエンティティ
 /// @param target 狙う敵の GUID（0 で追尾しない）
-inline void SetHomingTarget(Entity &bullet, uint64_t target) {
+inline void SetHomingTarget(Chaso::Entity &bullet, uint64_t target) {
   bullet.SetTag("homing_lo", static_cast<int>(static_cast<uint32_t>(target & 0xFFFFFFFFull)));
   bullet.SetTag("homing_hi", static_cast<int>(static_cast<uint32_t>(target >> 32)));
 }
@@ -78,7 +78,7 @@ inline void SetHomingTarget(Entity &bullet, uint64_t target) {
 /// @brief 自機の弾に書かれた追尾先の GUID を読む
 /// @param bullet 自機の弾のエンティティ
 /// @return 狙う敵の GUID（追尾しないなら 0）
-inline uint64_t GetHomingTarget(const Entity &bullet) {
+inline uint64_t GetHomingTarget(const Chaso::Entity &bullet) {
   const uint64_t lo = static_cast<uint32_t>(bullet.GetTagInt("homing_lo", 0));
   const uint64_t hi = static_cast<uint32_t>(bullet.GetTagInt("homing_hi", 0));
   return lo | (hi << 32);

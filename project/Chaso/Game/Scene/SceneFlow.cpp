@@ -7,6 +7,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 SceneFlow &SceneFlow::Get() {
   static SceneFlow instance;
   return instance;
@@ -247,3 +248,5 @@ bool SceneFlow::Request(const std::string &target, const std::string &transition
   if (!request_ || target.empty()) return false;
   return request_(target, ParseSceneTransition(transition));
 }
+
+} // namespace Chaso

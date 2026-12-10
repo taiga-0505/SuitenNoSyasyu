@@ -28,16 +28,16 @@ struct GameSetup {
   /// @brief GameMode のファクトリ・Dive 遷移の画面色・遷移表の変数・入力アクションをエンジンへ登録する
   GameSetup() {
     // すべてのシーンを『水天の射手』のルールで動かす
-    GameModeBase::SetFactory([](const std::string & /*sceneName*/) {
+    Chaso::GameModeBase::SetFactory([](const std::string & /*sceneName*/) {
       return std::make_unique<RailShooterGameMode>();
     });
 
     // Dive 遷移（Title の潜水 → Game の浮上）は深海の画面色へ抜ける。
     // Title はこの色まで暗くしてから遷移を要求し、Game 側はこの色から浮上を始めるので継ぎ目が見えない。
-    Scene::SceneManager::SetDiveScreenColor(UnderwaterLook::kAbyssScreenColor);
+    Chaso::Scene::SceneManager::SetDiveScreenColor(UnderwaterLook::kAbyssScreenColor);
 
     // 遷移表（Resources/SceneFlow.json）の遷移先に書ける変数
-    auto &flow = SceneFlow::Get();
+    auto &flow = Chaso::SceneFlow::Get();
     flow.RegisterVariable("$lastPlay", "直前に遊んだステージ（Result の「もう一度」）", []() {
       return StageProgress::Get().CurrentSceneName();
     });
@@ -50,7 +50,7 @@ struct GameSetup {
     GameInput::DefineDefaults();
 
     // 起動引数 --autotest で巡る順路（タイトル → ゲーム → リザルト → タイトル）
-    AutoTest::SetDefaultRoute({"Title", "Stage1", "Result", "Title"});
+    Chaso::AutoTest::SetDefaultRoute({"Title", "Stage1", "Result", "Title"});
   }
 };
 

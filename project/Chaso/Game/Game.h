@@ -3,6 +3,7 @@
 #include "SceneManager.h"
 #include <string>
 
+namespace Chaso {
 /// @class Game
 /// @brief アプリケーション全体のメインロジックを統括するクラス
 /// @details シーン遷移（SceneManager）の初期化と更新を管理する。
@@ -73,7 +74,7 @@ public:
 
 private:
   /// @brief 使用する全てのシーンを SceneManager に登録する
-  void registerScenes_();
+  void RegisterScenes_();
 
 private:
   Scene::SceneManager sceneMgr_; ///< シーンマネージャー
@@ -85,3 +86,5 @@ private:
   /// @brief エディタ UI: 新規シーン名の入力バッファ
   char newSceneNameBuf_[128] = {};
 };
+
+} // namespace Chaso

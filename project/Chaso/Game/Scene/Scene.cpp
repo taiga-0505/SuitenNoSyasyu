@@ -19,6 +19,7 @@
 #include <utility>
 #include <string>
 
+namespace Chaso {
 void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
 #if RC_ENABLE_IMGUI
   if (selectedEntityId == 0) return; // 未選択時は描画しない
@@ -27,23 +28,23 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
     if (!e->IsVisible()) continue;
     auto* tr = e->GetComponent<TransformComponent>();
     if (!tr) continue;
-    RC::Vector3 pos = tr->position;
+    Chaso::Vector3 pos = tr->position;
 
     // ==========================================================
     // Directional Light — 平行矢印の束（太陽光のイメージ）
     // ==========================================================
     if (auto* dirLight = e->GetComponent<DirectionalLightComponent>()) {
       if (!dirLight->visible) continue;
-      RC::Vector3 d = Normalize(dirLight->direction);
+      Chaso::Vector3 d = Normalize(dirLight->direction);
       float arrowLen = 3.0f;
       float spread  = 1.0f; // 矢印の間隔
 
       // direction に直交するベクトルを 2 本作る
-      RC::Vector3 up = {0.0f, 1.0f, 0.0f};
+      Chaso::Vector3 up = {0.0f, 1.0f, 0.0f};
       float dot = d.x * up.x + d.y * up.y + d.z * up.z;
       if (std::abs(dot) > 0.99f) up = {1.0f, 0.0f, 0.0f};
 
-      RC::Vector3 right = {
+      Chaso::Vector3 right = {
         d.y * up.z - d.z * up.y,
         d.z * up.x - d.x * up.z,
         d.x * up.y - d.y * up.x
@@ -51,7 +52,7 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
       float rLen = std::sqrt(right.x * right.x + right.y * right.y + right.z * right.z);
       if (rLen > 1e-6f) { right.x /= rLen; right.y /= rLen; right.z /= rLen; }
 
-      RC::Vector3 upLocal = {
+      Chaso::Vector3 upLocal = {
         right.y * d.z - right.z * d.y,
         right.z * d.x - right.x * d.z,
         right.x * d.y - right.y * d.x
@@ -60,33 +61,33 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
       // 中央 + 上下左右の 5 本の平行矢印
       float offsets[][2] = {{0,0}, {1,0}, {-1,0}, {0,1}, {0,-1}};
       for (auto& off : offsets) {
-        RC::Vector3 origin = {
+        Chaso::Vector3 origin = {
           pos.x + right.x * off[0] * spread + upLocal.x * off[1] * spread,
           pos.y + right.y * off[0] * spread + upLocal.y * off[1] * spread,
           pos.z + right.z * off[0] * spread + upLocal.z * off[1] * spread
         };
-        RC::Vector3 tip = {
+        Chaso::Vector3 tip = {
           origin.x + d.x * arrowLen,
           origin.y + d.y * arrowLen,
           origin.z + d.z * arrowLen
         };
-        RC::DrawLine3D(origin, tip, dirLight->color, true);
+        Chaso::DrawLine3D(origin, tip, dirLight->color, true);
 
         // 矢じり（先端から斜め 2 本）
         float headLen = 0.5f;
-        RC::Vector3 back = {-d.x, -d.y, -d.z};
-        RC::Vector3 h1 = {
+        Chaso::Vector3 back = {-d.x, -d.y, -d.z};
+        Chaso::Vector3 h1 = {
           tip.x + (back.x + right.x * 0.4f) * headLen,
           tip.y + (back.y + right.y * 0.4f) * headLen,
           tip.z + (back.z + right.z * 0.4f) * headLen
         };
-        RC::Vector3 h2 = {
+        Chaso::Vector3 h2 = {
           tip.x + (back.x - right.x * 0.4f) * headLen,
           tip.y + (back.y - right.y * 0.4f) * headLen,
           tip.z + (back.z - right.z * 0.4f) * headLen
         };
-        RC::DrawLine3D(tip, h1, dirLight->color, true);
-        RC::DrawLine3D(tip, h2, dirLight->color, true);
+        Chaso::DrawLine3D(tip, h1, dirLight->color, true);
+        Chaso::DrawLine3D(tip, h2, dirLight->color, true);
       }
     }
 
@@ -95,7 +96,7 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
     // ==========================================================
     if (auto* ptLight = e->GetComponent<PointLightComponent>()) {
       if (!ptLight->visible) continue;
-      RC::DrawSphereRings3D(pos, ptLight->radius, ptLight->color, 32, true);
+      Chaso::DrawSphereRings3D(pos, ptLight->radius, ptLight->color, 32, true);
     }
 
     // ==========================================================
@@ -104,11 +105,11 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
     if (auto* spLight = e->GetComponent<SpotLightComponent>()) {
       if (!spLight->visible) continue;
 
-      RC::Vector3 d = Normalize(spLight->direction);
+      Chaso::Vector3 d = Normalize(spLight->direction);
       float dist = spLight->distance;
 
       // ライト本体と同じくオフセットを適用した位置を起点にする
-      RC::Vector3 spotPos = spLight->ResolvePosition(tr->position, tr->rotation);
+      Chaso::Vector3 spotPos = spLight->ResolvePosition(tr->position, tr->rotation);
 
       // コーンの底面半径 = distance * tan(acos(cosAngle))
       float cosA = spLight->cosAngle;
@@ -118,21 +119,21 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
       float baseRadius = dist * (sinA / cosA);
 
       // コーン先端
-      RC::Vector3 tip = {
+      Chaso::Vector3 tip = {
         spotPos.x + d.x * dist,
         spotPos.y + d.y * dist,
         spotPos.z + d.z * dist
       };
 
       // 中心線
-      RC::DrawLine3D(spotPos, tip, spLight->color, true);
+      Chaso::DrawLine3D(spotPos, tip, spLight->color, true);
 
       // 直交ベクトル
-      RC::Vector3 up = {0.0f, 1.0f, 0.0f};
+      Chaso::Vector3 up = {0.0f, 1.0f, 0.0f};
       float dot = d.x * up.x + d.y * up.y + d.z * up.z;
       if (std::abs(dot) > 0.99f) up = {1.0f, 0.0f, 0.0f};
 
-      RC::Vector3 right = {
+      Chaso::Vector3 right = {
         d.y * up.z - d.z * up.y,
         d.z * up.x - d.x * up.z,
         d.x * up.y - d.y * up.x
@@ -140,7 +141,7 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
       float rLen = std::sqrt(right.x * right.x + right.y * right.y + right.z * right.z);
       if (rLen > 1e-6f) { right.x /= rLen; right.y /= rLen; right.z /= rLen; }
 
-      RC::Vector3 upLocal = {
+      Chaso::Vector3 upLocal = {
         right.y * d.z - right.z * d.y,
         right.z * d.x - right.x * d.z,
         right.x * d.y - right.y * d.x
@@ -149,26 +150,26 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
       // 底面円 + 4 本の側面線
       constexpr int kSeg = 24;
       constexpr float kPi2 = 6.2831853f;
-      RC::Vector4 coneColor = {spLight->color.x, spLight->color.y, spLight->color.z, 0.5f};
+      Chaso::Vector4 coneColor = {spLight->color.x, spLight->color.y, spLight->color.z, 0.5f};
 
-      RC::Vector3 prevPt = {};
+      Chaso::Vector3 prevPt = {};
       for (int i = 0; i <= kSeg; ++i) {
         float angle = kPi2 * static_cast<float>(i) / static_cast<float>(kSeg);
         float cx = std::cos(angle);
         float cy = std::sin(angle);
 
-        RC::Vector3 pt = {
+        Chaso::Vector3 pt = {
           tip.x + (right.x * cx + upLocal.x * cy) * baseRadius,
           tip.y + (right.y * cx + upLocal.y * cy) * baseRadius,
           tip.z + (right.z * cx + upLocal.z * cy) * baseRadius
         };
 
         if (i > 0) {
-          RC::DrawLine3D(prevPt, pt, coneColor, true);
+          Chaso::DrawLine3D(prevPt, pt, coneColor, true);
         }
         // 4 本の側面線（0°, 90°, 180°, 270°）
         if (i % (kSeg / 4) == 0 && i < kSeg) {
-          RC::DrawLine3D(spotPos, pt, spLight->color, true);
+          Chaso::DrawLine3D(spotPos, pt, spLight->color, true);
         }
         prevPt = pt;
       }
@@ -185,21 +186,21 @@ void Scene::DrawLightGizmos(uint32_t selectedEntityId) {
       float hr = arLight->range * 0.5f; // range の半分を Z 方向に
 
       // AABB（ライトの照射ボリューム）
-      RC::Vector3 mn = {pos.x - hw, pos.y - hh, pos.z - hr};
-      RC::Vector3 mx = {pos.x + hw, pos.y + hh, pos.z + hr};
-      RC::DrawAABB3D(mn, mx, arLight->color, true);
+      Chaso::Vector3 mn = {pos.x - hw, pos.y - hh, pos.z - hr};
+      Chaso::Vector3 mx = {pos.x + hw, pos.y + hh, pos.z + hr};
+      Chaso::DrawAABB3D(mn, mx, arLight->color, true);
 
       // 法線方向の矢印（Z+ 方向）
       float arrowLen = 1.5f;
-      RC::Vector3 nTip = {pos.x, pos.y, pos.z + arrowLen};
-      RC::DrawLine3D(pos, nTip, arLight->color, true);
+      Chaso::Vector3 nTip = {pos.x, pos.y, pos.z + arrowLen};
+      Chaso::DrawLine3D(pos, nTip, arLight->color, true);
 
       // 矢じり
       float hl = 0.3f;
-      RC::DrawLine3D(nTip, {nTip.x + hl, nTip.y, nTip.z - hl}, arLight->color, true);
-      RC::DrawLine3D(nTip, {nTip.x - hl, nTip.y, nTip.z - hl}, arLight->color, true);
-      RC::DrawLine3D(nTip, {nTip.x, nTip.y + hl, nTip.z - hl}, arLight->color, true);
-      RC::DrawLine3D(nTip, {nTip.x, nTip.y - hl, nTip.z - hl}, arLight->color, true);
+      Chaso::DrawLine3D(nTip, {nTip.x + hl, nTip.y, nTip.z - hl}, arLight->color, true);
+      Chaso::DrawLine3D(nTip, {nTip.x - hl, nTip.y, nTip.z - hl}, arLight->color, true);
+      Chaso::DrawLine3D(nTip, {nTip.x, nTip.y + hl, nTip.z - hl}, arLight->color, true);
+      Chaso::DrawLine3D(nTip, {nTip.x, nTip.y - hl, nTip.z - hl}, arLight->color, true);
     }
   }
 #endif
@@ -216,8 +217,8 @@ void Scene::DrawCameraGizmos(uint32_t selectedEntityId, float aspect) {
     auto* cam = e->GetComponent<CameraComponent>();
     if (!tr || !cam) continue;
 
-    RC::Vector4 frustumColor = {0.5f, 0.8f, 1.0f, 1.0f}; // 水色
-    RC::DrawFrustum3D(tr->position, tr->rotation,
+    Chaso::Vector4 frustumColor = {0.5f, 0.8f, 1.0f, 1.0f}; // 水色
+    Chaso::DrawFrustum3D(tr->position, tr->rotation,
                       cam->fovY, aspect, cam->nearZ, cam->farZ,
                       frustumColor, true);
   }
@@ -234,14 +235,14 @@ void Scene::DrawColliderGizmos(uint32_t selectedEntityId) {
     auto* col = e->GetComponent<ColliderComponent>();
     if (!tr || !col || !col->IsEnabled()) continue;
 
-    RC::Vector4 colColor = {0.2f, 1.0f, 0.2f, 1.0f}; // 黄緑色
+    Chaso::Vector4 colColor = {0.2f, 1.0f, 0.2f, 1.0f}; // 黄緑色
     // スケールを反映したコライダー中心のワールド座標を求める（回転は考慮しない）
-    RC::Vector3 scaledCenter = {
+    Chaso::Vector3 scaledCenter = {
       col->center.x * tr->scale.x,
       col->center.y * tr->scale.y,
       col->center.z * tr->scale.z
     };
-    RC::Vector3 worldCenter = {
+    Chaso::Vector3 worldCenter = {
       tr->position.x + scaledCenter.x,
       tr->position.y + scaledCenter.y,
       tr->position.z + scaledCenter.z
@@ -251,17 +252,17 @@ void Scene::DrawColliderGizmos(uint32_t selectedEntityId) {
     // （Capsule はどちらの分岐にも入らず描画されない）
     if (col->shape == ColliderComponent::Shape::Sphere) {
         float maxScale = (std::max)((std::max)(std::abs(tr->scale.x), std::abs(tr->scale.y)), std::abs(tr->scale.z));
-        RC::DrawSphereRings3D(worldCenter, col->radius * maxScale, colColor, 16, true);
+        Chaso::DrawSphereRings3D(worldCenter, col->radius * maxScale, colColor, 16, true);
     } else if (col->shape == ColliderComponent::Shape::AABB) {
-        RC::Vector3 scaledSize = {
+        Chaso::Vector3 scaledSize = {
             std::abs(col->size.x * tr->scale.x),
             std::abs(col->size.y * tr->scale.y),
             std::abs(col->size.z * tr->scale.z)
         };
-        RC::Vector3 halfSize = { scaledSize.x * 0.5f, scaledSize.y * 0.5f, scaledSize.z * 0.5f };
-        RC::Vector3 minPos = { worldCenter.x - halfSize.x, worldCenter.y - halfSize.y, worldCenter.z - halfSize.z };
-        RC::Vector3 maxPos = { worldCenter.x + halfSize.x, worldCenter.y + halfSize.y, worldCenter.z + halfSize.z };
-        RC::DrawAABB3D(minPos, maxPos, colColor, true);
+        Chaso::Vector3 halfSize = { scaledSize.x * 0.5f, scaledSize.y * 0.5f, scaledSize.z * 0.5f };
+        Chaso::Vector3 minPos = { worldCenter.x - halfSize.x, worldCenter.y - halfSize.y, worldCenter.z - halfSize.z };
+        Chaso::Vector3 maxPos = { worldCenter.x + halfSize.x, worldCenter.y + halfSize.y, worldCenter.z + halfSize.z };
+        Chaso::DrawAABB3D(minPos, maxPos, colColor, true);
     }
   }
 #endif
@@ -275,8 +276,8 @@ namespace {
 /// @brief コライダーのワールド空間での形状（AABB / 球）
 struct ColliderVolume {
     bool isSphere = false;              ///< 球なら true、AABB なら false
-    RC::Vector3 center{0.0f, 0.0f, 0.0f}; ///< ワールド空間での中心
-    RC::Vector3 half{0.0f, 0.0f, 0.0f}; ///< AABB の半サイズ
+    Chaso::Vector3 center{0.0f, 0.0f, 0.0f}; ///< ワールド空間での中心
+    Chaso::Vector3 half{0.0f, 0.0f, 0.0f}; ///< AABB の半サイズ
     float radius = 0.0f;                ///< 球の半径
 };
 
@@ -286,19 +287,19 @@ struct ColliderVolume {
 /// @param shrink 形状を内側に縮める量（m）。各寸法は 0.001 未満にならないようクランプする
 /// @param out 変換結果の形状を受け取る
 /// @return 変換できたら true。エンティティ・Transform・コライダーが無い / 無効なら false
-bool BuildColliderVolume(Entity* e, const RC::Vector3& overridePos, float shrink,
+bool BuildColliderVolume(Entity* e, const Chaso::Vector3& overridePos, float shrink,
                          ColliderVolume& out) {
     if (!e) return false;
     auto* tr = e->GetComponent<TransformComponent>();
     auto* col = e->GetComponent<ColliderComponent>();
     if (!tr || !col || !col->IsEnabled()) return false;
 
-    const RC::Vector3 scaledCenter = {
+    const Chaso::Vector3 scaledCenter = {
         col->center.x * tr->scale.x,
         col->center.y * tr->scale.y,
         col->center.z * tr->scale.z
     };
-    out.center = RC::Add(overridePos, scaledCenter);
+    out.center = Chaso::Add(overridePos, scaledCenter);
 
     if (col->shape == ColliderComponent::Shape::Sphere) {
         out.isSphere = true;
@@ -324,18 +325,18 @@ bool BuildColliderVolume(Entity* e, const RC::Vector3& overridePos, float shrink
 /// @return 重なっていれば true
 bool VolumesOverlap(const ColliderVolume& a, const ColliderVolume& b) {
     if (!a.isSphere && !b.isSphere) {
-        const RC::Vector3 minA = RC::Sub(a.center, a.half), maxA = RC::Add(a.center, a.half);
-        const RC::Vector3 minB = RC::Sub(b.center, b.half), maxB = RC::Add(b.center, b.half);
-        return RC::CheckCollisionAabbAabb(minA, maxA, minB, maxB).hit;
+        const Chaso::Vector3 minA = Chaso::Sub(a.center, a.half), maxA = Chaso::Add(a.center, a.half);
+        const Chaso::Vector3 minB = Chaso::Sub(b.center, b.half), maxB = Chaso::Add(b.center, b.half);
+        return Chaso::CheckCollisionAabbAabb(minA, maxA, minB, maxB).hit;
     }
     if (a.isSphere && b.isSphere) {
-        return RC::CheckCollisionSphereSphere(a.center, a.radius, b.center, b.radius).hit;
+        return Chaso::CheckCollisionSphereSphere(a.center, a.radius, b.center, b.radius).hit;
     }
     // 球 vs AABB
     const ColliderVolume& s = a.isSphere ? a : b;
     const ColliderVolume& box = a.isSphere ? b : a;
-    const RC::Vector3 minB = RC::Sub(box.center, box.half), maxB = RC::Add(box.center, box.half);
-    return RC::CheckCollisionSphereAabb(s.center, s.radius, minB, maxB).hit;
+    const Chaso::Vector3 minB = Chaso::Sub(box.center, box.half), maxB = Chaso::Add(box.center, box.half);
+    return Chaso::CheckCollisionSphereAabb(s.center, s.radius, minB, maxB).hit;
 }
 
 /// @brief ResolveCollisions の距離による粗い除外に足す安全マージン（m）
@@ -351,19 +352,19 @@ inline constexpr float kBroadPhaseDistanceMargin = 3.0f;
 ///          ボール側に設定すれば跳ねる・止まる）。
 ///          両方とも 0（既定）のときは以前と同じく「相手に向かう速度だけを各自で打ち消す」。
 void ApplyContactVelocity(RigidbodyComponent* rb1, bool dyn1, RigidbodyComponent* rb2, bool dyn2,
-                          const RC::Vector3& n) {
+                          const Chaso::Vector3& n) {
     const float e = (std::max)(rb1 ? rb1->restitution : 0.0f, rb2 ? rb2->restitution : 0.0f);
     const float mu = (std::max)(rb1 ? rb1->friction : 0.0f, rb2 ? rb2->friction : 0.0f);
 
     if (!(e > 0.0f) && !(mu > 0.0f)) {
         // 以前の挙動（反発も摩擦も無し）
         if (dyn1) {
-            const float vDotN = RC::Dot(rb1->velocity, n);
-            if (vDotN > 0.0f) rb1->velocity = RC::Sub(rb1->velocity, RC::Mul(n, vDotN)); // e1 が e2 へ向かっている
+            const float vDotN = Chaso::Dot(rb1->velocity, n);
+            if (vDotN > 0.0f) rb1->velocity = Chaso::Sub(rb1->velocity, Chaso::Mul(n, vDotN)); // e1 が e2 へ向かっている
         }
         if (dyn2) {
-            const float vDotN = RC::Dot(rb2->velocity, n);
-            if (vDotN < 0.0f) rb2->velocity = RC::Sub(rb2->velocity, RC::Mul(n, vDotN)); // e2 が e1 へ向かっている
+            const float vDotN = Chaso::Dot(rb2->velocity, n);
+            if (vDotN < 0.0f) rb2->velocity = Chaso::Sub(rb2->velocity, Chaso::Mul(n, vDotN)); // e2 が e1 へ向かっている
         }
         return;
     }
@@ -374,29 +375,29 @@ void ApplyContactVelocity(RigidbodyComponent* rb1, bool dyn1, RigidbodyComponent
     const float invSum = inv1 + inv2;
     if (!(invSum > 0.0f)) return;
 
-    const RC::Vector3 zero{0.0f, 0.0f, 0.0f};
-    RC::Vector3 v1 = dyn1 ? rb1->velocity : zero;
-    RC::Vector3 v2 = dyn2 ? rb2->velocity : zero;
-    const RC::Vector3 vRel = RC::Sub(v2, v1);
-    const float vn = RC::Dot(vRel, n);
+    const Chaso::Vector3 zero{0.0f, 0.0f, 0.0f};
+    Chaso::Vector3 v1 = dyn1 ? rb1->velocity : zero;
+    Chaso::Vector3 v2 = dyn2 ? rb2->velocity : zero;
+    const Chaso::Vector3 vRel = Chaso::Sub(v2, v1);
+    const float vn = Chaso::Dot(vRel, n);
     if (vn >= 0.0f) return; // 離れていく途中なら何もしない
 
     // 遅い衝突は跳ねさせない（床に置いた物が細かく跳ね続けるのを防ぐ）
     const float eUse = (-vn > PhysicsSettings::Get().bounceThreshold) ? std::clamp(e, 0.0f, 1.0f) : 0.0f;
     const float jn = -(1.0f + eUse) * vn / invSum;
-    v1 = RC::Sub(v1, RC::Mul(n, jn * inv1));
-    v2 = RC::Add(v2, RC::Mul(n, jn * inv2));
+    v1 = Chaso::Sub(v1, Chaso::Mul(n, jn * inv1));
+    v2 = Chaso::Add(v2, Chaso::Mul(n, jn * inv2));
 
     // 摩擦（クーロン摩擦。接線方向の力積を「摩擦係数 × 法線方向の力積」までに抑える）
     if (mu > 0.0f) {
-        const RC::Vector3 vRel2 = RC::Sub(v2, v1);
-        const RC::Vector3 vt = RC::Sub(vRel2, RC::Mul(n, RC::Dot(vRel2, n)));
-        const float vtLen = RC::Length(vt);
+        const Chaso::Vector3 vRel2 = Chaso::Sub(v2, v1);
+        const Chaso::Vector3 vt = Chaso::Sub(vRel2, Chaso::Mul(n, Chaso::Dot(vRel2, n)));
+        const float vtLen = Chaso::Length(vt);
         if (vtLen > 1e-6f) {
-            const RC::Vector3 t = RC::Mul(vt, 1.0f / vtLen);
+            const Chaso::Vector3 t = Chaso::Mul(vt, 1.0f / vtLen);
             const float jt = (std::max)(-vtLen / invSum, -mu * jn); // 負の値（滑る向きの逆）
-            v1 = RC::Sub(v1, RC::Mul(t, jt * inv1));
-            v2 = RC::Add(v2, RC::Mul(t, jt * inv2));
+            v1 = Chaso::Sub(v1, Chaso::Mul(t, jt * inv1));
+            v2 = Chaso::Add(v2, Chaso::Mul(t, jt * inv2));
         }
     }
 
@@ -406,7 +407,7 @@ void ApplyContactVelocity(RigidbodyComponent* rb1, bool dyn1, RigidbodyComponent
 
 } // namespace
 
-bool Scene::TestBlockingOverlap(Entity* self, const RC::Vector3& testPos, float skin,
+bool Scene::TestBlockingOverlap(Entity* self, const Chaso::Vector3& testPos, float skin,
                                 Entity** hitOut) {
     if (hitOut) *hitOut = nullptr;
     if (!self) return false;
@@ -425,10 +426,10 @@ bool Scene::TestBlockingOverlap(Entity* self, const RC::Vector3& testPos, float 
     // 粗い判定（Broad-phase）: 自身の形状を包む箱と重なる候補だけを BVH から引く。
     // 以前は全エンティティを走査し「XZ 平面で中心から 3m 以内」で絞っていたが、
     // それだと中心が遠い大きな壁（長い塀など）を取りこぼしていた。
-    const RC::Vector3 selfHalf = selfVol.isSphere
-        ? RC::Vector3{selfVol.radius, selfVol.radius, selfVol.radius}
+    const Chaso::Vector3 selfHalf = selfVol.isSphere
+        ? Chaso::Vector3{selfVol.radius, selfVol.radius, selfVol.radius}
         : selfVol.half;
-    const RC::BoundingBox queryBox = RC::BoundingBox::FromCenterHalf(selfVol.center, selfHalf);
+    const Chaso::BoundingBox queryBox = Chaso::BoundingBox::FromCenterHalf(selfVol.center, selfHalf);
 
     // 重なった相手が複数あるときは、以前と同じく entities_ の並びで最も前のものを返す
     // （MoveWithCollision が「どの障害物にめり込んでいるか」を比べるため、毎回同じ相手を返す必要がある）
@@ -466,18 +467,18 @@ bool Scene::TestBlockingOverlap(Entity* self, const RC::Vector3& testPos, float 
     return false;
 }
 
-RC::Vector3 Scene::MoveWithCollision(Entity* self, const RC::Vector3& delta, float maxStep,
+Chaso::Vector3 Scene::MoveWithCollision(Entity* self, const Chaso::Vector3& delta, float maxStep,
                                      float skin) {
-    RC::Vector3 moved{0.0f, 0.0f, 0.0f};
+    Chaso::Vector3 moved{0.0f, 0.0f, 0.0f};
     if (!self) return moved;
     auto* tr = self->GetComponent<TransformComponent>();
     if (!tr) return moved;
 
-    const RC::Vector3 startPos = tr->position;
+    const Chaso::Vector3 startPos = tr->position;
 
     // コライダーが無い場合は従来通りそのまま移動する
     if (!self->GetComponent<ColliderComponent>()) {
-        tr->position = RC::Add(startPos, delta);
+        tr->position = Chaso::Add(startPos, delta);
         return delta;
     }
 
@@ -493,7 +494,7 @@ RC::Vector3 Scene::MoveWithCollision(Entity* self, const RC::Vector3& delta, flo
     if (steps < 1) steps = 1;
     if (steps > 64) steps = 64; // 極端な delta でのコスト爆発を防ぐ上限
 
-    const RC::Vector3 step = RC::Mul(delta, 1.0f / static_cast<float>(steps));
+    const Chaso::Vector3 step = Chaso::Mul(delta, 1.0f / static_cast<float>(steps));
 
     for (int i = 0; i < steps; ++i) {
         // このステップ開始時点で既にめり込んでいるか
@@ -506,7 +507,7 @@ RC::Vector3 Scene::MoveWithCollision(Entity* self, const RC::Vector3& delta, flo
         for (int axis = 0; axis < 3; ++axis) {
             if (stepAxis[axis] == 0.0f) continue;
 
-            RC::Vector3 candidate = tr->position;
+            Chaso::Vector3 candidate = tr->position;
             if (axis == 0) candidate.x += stepAxis[axis];
             else if (axis == 1) candidate.y += stepAxis[axis];
             else candidate.z += stepAxis[axis];
@@ -547,7 +548,7 @@ RC::Vector3 Scene::MoveWithCollision(Entity* self, const RC::Vector3& delta, flo
         }
     }
 
-    moved = RC::Sub(tr->position, startPos);
+    moved = Chaso::Sub(tr->position, startPos);
     // 動いたぶんを BVH に反映し、同じフレームで後から動く他のキャラクターの判定に使わせる
     if (moved.x != 0.0f || moved.y != 0.0f || moved.z != 0.0f) {
         broadphase_.Refresh(self);
@@ -594,24 +595,24 @@ bool BuildQueryVolume(Entity* e, const QueryFilter& filter, ColliderVolume& out)
 /// @param tOut  当たった距離
 /// @param nOut  当たった面の法線
 /// @return [0, maxT] で当たれば true
-bool RayVsVolume(const RC::Vector3& o, const RC::Vector3& d, float maxT, const ColliderVolume& vol,
-                 float& tOut, RC::Vector3& nOut) {
+bool RayVsVolume(const Chaso::Vector3& o, const Chaso::Vector3& d, float maxT, const ColliderVolume& vol,
+                 float& tOut, Chaso::Vector3& nOut) {
     if (vol.isSphere) {
-        const RC::Vector3 oc = RC::Sub(o, vol.center);
-        const float c = RC::Dot(oc, oc) - vol.radius * vol.radius;
+        const Chaso::Vector3 oc = Chaso::Sub(o, vol.center);
+        const float c = Chaso::Dot(oc, oc) - vol.radius * vol.radius;
         if (c <= 0.0f) { // 起点が球の中
             tOut = 0.0f;
-            nOut = RC::Mul(d, -1.0f);
+            nOut = Chaso::Mul(d, -1.0f);
             return true;
         }
-        const float b = RC::Dot(oc, d);
+        const float b = Chaso::Dot(oc, d);
         if (b > 0.0f) return false; // 球から遠ざかる向き
         const float disc = b * b - c;
         if (disc < 0.0f) return false;
         const float t = -b - std::sqrt(disc);
         if (t < 0.0f || t > maxT) return false;
         tOut = t;
-        nOut = RC::SafeNormalize(RC::Sub(RC::Add(o, RC::Mul(d, t)), vol.center), RC::Mul(d, -1.0f));
+        nOut = Chaso::SafeNormalize(Chaso::Sub(Chaso::Add(o, Chaso::Mul(d, t)), vol.center), Chaso::Mul(d, -1.0f));
         return true;
     }
 
@@ -647,7 +648,7 @@ bool RayVsVolume(const RC::Vector3& o, const RC::Vector3& d, float maxT, const C
     }
     tOut = tEnter;
     if (enterAxis < 0) {
-        nOut = RC::Mul(d, -1.0f); // 起点が箱の中
+        nOut = Chaso::Mul(d, -1.0f); // 起点が箱の中
     } else {
         float n[3] = {0.0f, 0.0f, 0.0f};
         n[enterAxis] = enterSign;
@@ -657,7 +658,7 @@ bool RayVsVolume(const RC::Vector3& o, const RC::Vector3& d, float maxT, const C
 }
 
 /// @brief 点に最も近い AABB 上の点
-RC::Vector3 ClosestPointOnBox(const RC::Vector3& p, const ColliderVolume& box) {
+Chaso::Vector3 ClosestPointOnBox(const Chaso::Vector3& p, const ColliderVolume& box) {
     return {
         std::clamp(p.x, box.center.x - box.half.x, box.center.x + box.half.x),
         std::clamp(p.y, box.center.y - box.half.y, box.center.y + box.half.y),
@@ -674,17 +675,17 @@ RC::Vector3 ClosestPointOnBox(const RC::Vector3& p, const ColliderVolume& box) {
 /// @param pOut   接点（相手の表面上）
 /// @param nOut   接点の法線（相手の外向き）
 /// @return [0, maxT] で接触すれば true
-bool SphereSweepVsVolume(const RC::Vector3& o, float r, const RC::Vector3& d, float maxT,
-                         const ColliderVolume& vol, float& tOut, RC::Vector3& pOut, RC::Vector3& nOut) {
+bool SphereSweepVsVolume(const Chaso::Vector3& o, float r, const Chaso::Vector3& d, float maxT,
+                         const ColliderVolume& vol, float& tOut, Chaso::Vector3& pOut, Chaso::Vector3& nOut) {
     if (vol.isSphere) {
         // 半径を足した球に対するレイと同じ
         ColliderVolume grown = vol;
         grown.radius = vol.radius + r;
         if (!RayVsVolume(o, d, maxT, grown, tOut, nOut)) return false;
-        pOut = RC::Add(vol.center, RC::Mul(nOut, vol.radius));
+        pOut = Chaso::Add(vol.center, Chaso::Mul(nOut, vol.radius));
         if (tOut == 0.0f) { // 起点で重なっている：接点は相手の中心から自分へ向かう方向の表面
-            nOut = RC::SafeNormalize(RC::Sub(o, vol.center), RC::Mul(d, -1.0f));
-            pOut = RC::Add(vol.center, RC::Mul(nOut, vol.radius));
+            nOut = Chaso::SafeNormalize(Chaso::Sub(o, vol.center), Chaso::Mul(d, -1.0f));
+            pOut = Chaso::Add(vol.center, Chaso::Mul(nOut, vol.radius));
         }
         return true;
     }
@@ -694,19 +695,19 @@ bool SphereSweepVsVolume(const RC::Vector3& o, float r, const RC::Vector3& d, fl
     // 点と凸形状の距離は直線上で凸関数なので、隙間が広がり始めたら以後当たらない（早期打ち切り）。
     float t = 0.0f;
     for (int i = 0; i < kSweepMaxIterations; ++i) {
-        const RC::Vector3 p = RC::Add(o, RC::Mul(d, t));
-        const RC::Vector3 q = ClosestPointOnBox(p, vol);
-        const RC::Vector3 diff = RC::Sub(p, q);
-        const float dist = RC::Length(diff);
+        const Chaso::Vector3 p = Chaso::Add(o, Chaso::Mul(d, t));
+        const Chaso::Vector3 q = ClosestPointOnBox(p, vol);
+        const Chaso::Vector3 diff = Chaso::Sub(p, q);
+        const float dist = Chaso::Length(diff);
         if (dist <= r + kSweepContactEpsilon) {
             tOut = t;
             pOut = q;
             // 球の中心が箱の中にある（dist = 0）ときは進行方向の逆を法線にする
-            nOut = (dist > 1e-6f) ? RC::Mul(diff, 1.0f / dist) : RC::Mul(d, -1.0f);
+            nOut = (dist > 1e-6f) ? Chaso::Mul(diff, 1.0f / dist) : Chaso::Mul(d, -1.0f);
             return true;
         }
         // 箱から遠ざかっている（距離の微分 >= 0）なら以後は近づかない
-        if (RC::Dot(d, diff) >= 0.0f) return false;
+        if (Chaso::Dot(d, diff) >= 0.0f) return false;
         t += dist - r;
         if (t > maxT) return false;
     }
@@ -715,10 +716,10 @@ bool SphereSweepVsVolume(const RC::Vector3& o, float r, const RC::Vector3& d, fl
 
 } // namespace
 
-bool Scene::Raycast(const RC::Vector3& origin, const RC::Vector3& direction, float maxDistance,
+bool Scene::Raycast(const Chaso::Vector3& origin, const Chaso::Vector3& direction, float maxDistance,
                     RaycastHit& outHit, const QueryFilter& filter) {
-    if (!(maxDistance > 0.0f) || RC::LengthSq(direction) <= kQueryMinDirLenSq) return false;
-    const RC::Vector3 dir = RC::SafeNormalize(direction);
+    if (!(maxDistance > 0.0f) || Chaso::LengthSq(direction) <= kQueryMinDirLenSq) return false;
+    const Chaso::Vector3 dir = Chaso::SafeNormalize(direction);
     if (broadphase_.IsDirty()) broadphase_.Sync(entities_);
 
     bool found = false;
@@ -729,7 +730,7 @@ bool Scene::Raycast(const RC::Vector3& origin, const RC::Vector3& direction, flo
             ColliderVolume vol;
             if (!e || !BuildQueryVolume(e.get(), filter, vol)) return currentMax;
             float t = 0.0f;
-            RC::Vector3 n{};
+            Chaso::Vector3 n{};
             if (!RayVsVolume(origin, dir, currentMax, vol, t, n)) return currentMax;
             // 同じ距離なら entities_ の並びで前の物（毎回同じ結果になるように）
             if (found && (t > outHit.distance || (t == outHit.distance && en.order > bestOrder))) {
@@ -739,7 +740,7 @@ bool Scene::Raycast(const RC::Vector3& origin, const RC::Vector3& direction, flo
             bestOrder = en.order;
             outHit.entity = e.get(); // entities_ が保持しているので、ここを抜けても生きている
             outHit.distance = t;
-            outHit.point = RC::Add(origin, RC::Mul(dir, t));
+            outHit.point = Chaso::Add(origin, Chaso::Mul(dir, t));
             outHit.normal = n;
             // これより遠い候補は調べなくてよい（t = 0 だと打ち切りになるので少しだけ残す）
             return (std::max)(t, 1e-6f);
@@ -747,11 +748,11 @@ bool Scene::Raycast(const RC::Vector3& origin, const RC::Vector3& direction, flo
     return found;
 }
 
-size_t Scene::RaycastAll(const RC::Vector3& origin, const RC::Vector3& direction, float maxDistance,
+size_t Scene::RaycastAll(const Chaso::Vector3& origin, const Chaso::Vector3& direction, float maxDistance,
                          std::vector<RaycastHit>& outHits, const QueryFilter& filter) {
     outHits.clear();
-    if (!(maxDistance > 0.0f) || RC::LengthSq(direction) <= kQueryMinDirLenSq) return 0;
-    const RC::Vector3 dir = RC::SafeNormalize(direction);
+    if (!(maxDistance > 0.0f) || Chaso::LengthSq(direction) <= kQueryMinDirLenSq) return 0;
+    const Chaso::Vector3 dir = Chaso::SafeNormalize(direction);
     if (broadphase_.IsDirty()) broadphase_.Sync(entities_);
 
     std::vector<std::pair<uint32_t, RaycastHit>> hits; // (entities_ の添え字, 当たり)
@@ -763,7 +764,7 @@ size_t Scene::RaycastAll(const RC::Vector3& origin, const RC::Vector3& direction
             RaycastHit h;
             if (!RayVsVolume(origin, dir, maxDistance, vol, h.distance, h.normal)) return currentMax;
             h.entity = e.get();
-            h.point = RC::Add(origin, RC::Mul(dir, h.distance));
+            h.point = Chaso::Add(origin, Chaso::Mul(dir, h.distance));
             hits.emplace_back(en.order, h);
             return currentMax; // 全部欲しいので範囲は縮めない
         });
@@ -777,11 +778,11 @@ size_t Scene::RaycastAll(const RC::Vector3& origin, const RC::Vector3& direction
     return outHits.size();
 }
 
-bool Scene::SphereCast(const RC::Vector3& origin, float radius, const RC::Vector3& direction,
+bool Scene::SphereCast(const Chaso::Vector3& origin, float radius, const Chaso::Vector3& direction,
                        float maxDistance, RaycastHit& outHit, const QueryFilter& filter) {
     if (!(radius > 0.0f)) return Raycast(origin, direction, maxDistance, outHit, filter);
-    if (!(maxDistance >= 0.0f) || RC::LengthSq(direction) <= kQueryMinDirLenSq) return false;
-    const RC::Vector3 dir = RC::SafeNormalize(direction);
+    if (!(maxDistance >= 0.0f) || Chaso::LengthSq(direction) <= kQueryMinDirLenSq) return false;
+    const Chaso::Vector3 dir = Chaso::SafeNormalize(direction);
     if (broadphase_.IsDirty()) broadphase_.Sync(entities_);
 
     bool found = false;
@@ -794,7 +795,7 @@ bool Scene::SphereCast(const RC::Vector3& origin, float radius, const RC::Vector
             ColliderVolume vol;
             if (!e || !BuildQueryVolume(e.get(), filter, vol)) return currentMax;
             float t = 0.0f;
-            RC::Vector3 p{}, n{};
+            Chaso::Vector3 p{}, n{};
             if (!SphereSweepVsVolume(origin, radius, dir, (std::min)(currentMax, maxDistance), vol, t, p, n)) {
                 return currentMax;
             }
@@ -812,7 +813,7 @@ bool Scene::SphereCast(const RC::Vector3& origin, float radius, const RC::Vector
     return found;
 }
 
-size_t Scene::OverlapSphere(const RC::Vector3& center, float radius, std::vector<Entity*>& out,
+size_t Scene::OverlapSphere(const Chaso::Vector3& center, float radius, std::vector<Entity*>& out,
                             const QueryFilter& filter) {
     out.clear();
     if (!(radius >= 0.0f)) return 0;
@@ -824,7 +825,7 @@ size_t Scene::OverlapSphere(const RC::Vector3& center, float radius, std::vector
     self.radius = radius;
 
     std::vector<std::pair<uint32_t, Entity*>> found;
-    broadphase_.QueryBox(RC::BoundingBox::FromCenterHalf(center, {radius, radius, radius}),
+    broadphase_.QueryBox(Chaso::BoundingBox::FromCenterHalf(center, {radius, radius, radius}),
         [&](const ColliderBroadphase::Entry& en) {
             const std::shared_ptr<Entity> e = en.weak.lock();
             ColliderVolume vol;
@@ -838,7 +839,7 @@ size_t Scene::OverlapSphere(const RC::Vector3& center, float radius, std::vector
     return out.size();
 }
 
-size_t Scene::OverlapBox(const RC::Vector3& center, const RC::Vector3& halfExtents,
+size_t Scene::OverlapBox(const Chaso::Vector3& center, const Chaso::Vector3& halfExtents,
                          std::vector<Entity*>& out, const QueryFilter& filter) {
     out.clear();
     ColliderVolume self;
@@ -848,7 +849,7 @@ size_t Scene::OverlapBox(const RC::Vector3& center, const RC::Vector3& halfExten
     if (broadphase_.IsDirty()) broadphase_.Sync(entities_);
 
     std::vector<std::pair<uint32_t, Entity*>> found;
-    broadphase_.QueryBox(RC::BoundingBox::FromCenterHalf(center, self.half),
+    broadphase_.QueryBox(Chaso::BoundingBox::FromCenterHalf(center, self.half),
         [&](const ColliderBroadphase::Entry& en) {
             const std::shared_ptr<Entity> e = en.weak.lock();
             ColliderVolume vol;
@@ -863,7 +864,7 @@ size_t Scene::OverlapBox(const RC::Vector3& center, const RC::Vector3& halfExten
 }
 
 // ScriptableEntity::Raycast / SphereCast の実体（MoveAndSlide と同じ理由でこの翻訳単位に置く）
-bool ScriptableEntity::Raycast(const RC::Vector3& origin, const RC::Vector3& direction,
+bool ScriptableEntity::Raycast(const Chaso::Vector3& origin, const Chaso::Vector3& direction,
                                float maxDistance, RaycastHit& outHit, const QueryFilter& filter) {
     Scene* scene = GetScene();
     if (!scene) return false;
@@ -872,7 +873,7 @@ bool ScriptableEntity::Raycast(const RC::Vector3& origin, const RC::Vector3& dir
     return scene->Raycast(origin, direction, maxDistance, outHit, f);
 }
 
-bool ScriptableEntity::SphereCast(const RC::Vector3& origin, float radius, const RC::Vector3& direction,
+bool ScriptableEntity::SphereCast(const Chaso::Vector3& origin, float radius, const Chaso::Vector3& direction,
                                   float maxDistance, RaycastHit& outHit, const QueryFilter& filter) {
     Scene* scene = GetScene();
     if (!scene) return false;
@@ -885,14 +886,14 @@ bool ScriptableEntity::SphereCast(const RC::Vector3& origin, float radius, const
 // プレハブの生成
 // ============================================================
 
-std::shared_ptr<Entity> Scene::InstantiatePrefab(const std::string& path, const RC::Vector3* position) {
+std::shared_ptr<Entity> Scene::InstantiatePrefab(const std::string& path, const Chaso::Vector3* position) {
     const nlohmann::json* prefab = Prefab::Load(path);
     if (!prefab) return nullptr;
     return InstantiatePrefabJson(*prefab, position);
 }
 
 std::shared_ptr<Entity> Scene::InstantiatePrefabJson(const nlohmann::json& prefab,
-                                                     const RC::Vector3* position) {
+                                                     const Chaso::Vector3* position) {
     // { "entities": [...] } でも、エンティティの配列そのものでも受け付ける
     const nlohmann::json* arr = nullptr;
     if (prefab.is_array()) {
@@ -916,7 +917,7 @@ std::shared_ptr<Entity> Scene::InstantiatePrefabJson(const nlohmann::json& prefa
 
     std::vector<std::shared_ptr<Entity>> created;
     created.reserve(arr->size());
-    RC::Vector3 offset{0.0f, 0.0f, 0.0f};
+    Chaso::Vector3 offset{0.0f, 0.0f, 0.0f};
     for (const auto& ej : *arr) {
         if (!ej.is_object()) continue;
         auto entity = std::make_shared<Entity>();
@@ -936,9 +937,9 @@ std::shared_ptr<Entity> Scene::InstantiatePrefabJson(const nlohmann::json& prefa
         auto* tr = entity->GetComponent<TransformComponent>();
         if (created.empty() && position && tr) {
             // ルートを position に置き、子孫も同じだけずらす（位置はワールド座標で持っているため）
-            offset = RC::Sub(*position, tr->position);
+            offset = Chaso::Sub(*position, tr->position);
         }
-        if (tr) tr->position = RC::Add(tr->position, offset);
+        if (tr) tr->position = Chaso::Add(tr->position, offset);
 
         if (auto* nsc = entity->GetComponent<NativeScriptComponent>()) {
             nsc->SetScene(this);
@@ -956,7 +957,7 @@ std::shared_ptr<Entity> Scene::InstantiatePrefabJson(const nlohmann::json& prefa
 }
 
 std::shared_ptr<Entity> ScriptableEntity::InstantiatePrefab(const std::string& path,
-                                                            const RC::Vector3& position) {
+                                                            const Chaso::Vector3& position) {
     Scene* scene = GetScene();
     if (!scene) {
         Log::Print("[Script] InstantiatePrefab: シーンが未設定です (" + path + ")");
@@ -968,7 +969,7 @@ std::shared_ptr<Entity> ScriptableEntity::InstantiatePrefab(const std::string& p
 // ScriptableEntity::MoveAndSlide の実体。
 // 宣言は Engine/ECS/ScriptableEntity.h（Scene は前方宣言のみ）にあるため、
 // Scene の完全型が見えるこの翻訳単位で定義する。
-RC::Vector3 ScriptableEntity::MoveAndSlide(const RC::Vector3& delta, float maxStep) {
+Chaso::Vector3 ScriptableEntity::MoveAndSlide(const Chaso::Vector3& delta, float maxStep) {
     Scene* scene = GetScene();
     Entity* e = GetEntity();
     if (!e) return {0.0f, 0.0f, 0.0f};
@@ -976,7 +977,7 @@ RC::Vector3 ScriptableEntity::MoveAndSlide(const RC::Vector3& delta, float maxSt
     if (!scene) {
         // シーン未設定時（単体テスト等）は従来通り直接移動
         if (auto* tr = e->GetComponent<TransformComponent>()) {
-            tr->position = RC::Add(tr->position, delta);
+            tr->position = Chaso::Add(tr->position, delta);
         }
         return delta;
     }
@@ -1004,7 +1005,7 @@ bool ScriptableEntity::RequestSceneChange(const std::string& name,
     // 編集モード（Stopped）や一時停止中は遷移させない。
     // DataDrivenScene::Update は停止中も dt=0 で UpdateEntities を回すため、
     // 入力トリガで遷移を書くとエディタで編集中に飛んで未保存の変更が消える。
-    if (!ctx->isPlaying()) {
+    if (!ctx->IsPlaying()) {
         return false;
     }
 
@@ -1114,19 +1115,19 @@ void Scene::ResolveCollisions() {
         }
 
         // 両者のスケールを反映したコライダー中心のワールド座標を求める
-        RC::Vector3 scaledCenter1 = {
+        Chaso::Vector3 scaledCenter1 = {
             col1->center.x * tr1->scale.x,
             col1->center.y * tr1->scale.y,
             col1->center.z * tr1->scale.z
         };
-        RC::Vector3 center1 = RC::Add(tr1->position, scaledCenter1);
+        Chaso::Vector3 center1 = Chaso::Add(tr1->position, scaledCenter1);
 
-        RC::Vector3 scaledCenter2 = {
+        Chaso::Vector3 scaledCenter2 = {
             col2->center.x * tr2->scale.x,
             col2->center.y * tr2->scale.y,
             col2->center.z * tr2->scale.z
         };
-        RC::Vector3 center2 = RC::Add(tr2->position, scaledCenter2);
+        Chaso::Vector3 center2 = Chaso::Add(tr2->position, scaledCenter2);
 
         // 粗い距離判定（Broad-phase）：互いの最大バウンディング半径＋マージンより離れていれば交差判定をスキップ
         const float approxExtent1 = (col1->shape == ColliderComponent::Shape::Sphere)
@@ -1144,29 +1145,29 @@ void Scene::ResolveCollisions() {
 
         // 形状の組み合わせごとに詳細判定（Narrow-phase）を行う。
         // Capsule を含む組み合わせはどの分岐にも入らず、result.hit は false のまま。
-        RC::CollisionResult result;
+        Chaso::CollisionResult result;
         bool reverseNormal = false;
 
         if (col1->shape == ColliderComponent::Shape::Sphere && col2->shape == ColliderComponent::Shape::Sphere) {
             float r1 = col1->radius * (std::max)((std::max)(std::abs(tr1->scale.x), std::abs(tr1->scale.y)), std::abs(tr1->scale.z));
             float r2 = col2->radius * (std::max)((std::max)(std::abs(tr2->scale.x), std::abs(tr2->scale.y)), std::abs(tr2->scale.z));
-            result = RC::CheckCollisionSphereSphere(center1, r1, center2, r2);
+            result = Chaso::CheckCollisionSphereSphere(center1, r1, center2, r2);
         } else if (col1->shape == ColliderComponent::Shape::AABB && col2->shape == ColliderComponent::Shape::AABB) {
-            RC::Vector3 h1 = { std::abs(col1->size.x * tr1->scale.x * 0.5f), std::abs(col1->size.y * tr1->scale.y * 0.5f), std::abs(col1->size.z * tr1->scale.z * 0.5f) };
-            RC::Vector3 h2 = { std::abs(col2->size.x * tr2->scale.x * 0.5f), std::abs(col2->size.y * tr2->scale.y * 0.5f), std::abs(col2->size.z * tr2->scale.z * 0.5f) };
-            RC::Vector3 min1 = RC::Sub(center1, h1); RC::Vector3 max1 = RC::Add(center1, h1);
-            RC::Vector3 min2 = RC::Sub(center2, h2); RC::Vector3 max2 = RC::Add(center2, h2);
-            result = RC::CheckCollisionAabbAabb(min1, max1, min2, max2);
+            Chaso::Vector3 h1 = { std::abs(col1->size.x * tr1->scale.x * 0.5f), std::abs(col1->size.y * tr1->scale.y * 0.5f), std::abs(col1->size.z * tr1->scale.z * 0.5f) };
+            Chaso::Vector3 h2 = { std::abs(col2->size.x * tr2->scale.x * 0.5f), std::abs(col2->size.y * tr2->scale.y * 0.5f), std::abs(col2->size.z * tr2->scale.z * 0.5f) };
+            Chaso::Vector3 min1 = Chaso::Sub(center1, h1); Chaso::Vector3 max1 = Chaso::Add(center1, h1);
+            Chaso::Vector3 min2 = Chaso::Sub(center2, h2); Chaso::Vector3 max2 = Chaso::Add(center2, h2);
+            result = Chaso::CheckCollisionAabbAabb(min1, max1, min2, max2);
         } else if (col1->shape == ColliderComponent::Shape::Sphere && col2->shape == ColliderComponent::Shape::AABB) {
             float r1 = col1->radius * (std::max)((std::max)(std::abs(tr1->scale.x), std::abs(tr1->scale.y)), std::abs(tr1->scale.z));
-            RC::Vector3 h2 = { std::abs(col2->size.x * tr2->scale.x * 0.5f), std::abs(col2->size.y * tr2->scale.y * 0.5f), std::abs(col2->size.z * tr2->scale.z * 0.5f) };
-            RC::Vector3 min2 = RC::Sub(center2, h2); RC::Vector3 max2 = RC::Add(center2, h2);
-            result = RC::CheckCollisionSphereAabb(center1, r1, min2, max2);
+            Chaso::Vector3 h2 = { std::abs(col2->size.x * tr2->scale.x * 0.5f), std::abs(col2->size.y * tr2->scale.y * 0.5f), std::abs(col2->size.z * tr2->scale.z * 0.5f) };
+            Chaso::Vector3 min2 = Chaso::Sub(center2, h2); Chaso::Vector3 max2 = Chaso::Add(center2, h2);
+            result = Chaso::CheckCollisionSphereAabb(center1, r1, min2, max2);
         } else if (col1->shape == ColliderComponent::Shape::AABB && col2->shape == ColliderComponent::Shape::Sphere) {
             float r2 = col2->radius * (std::max)((std::max)(std::abs(tr2->scale.x), std::abs(tr2->scale.y)), std::abs(tr2->scale.z));
-            RC::Vector3 h1 = { std::abs(col1->size.x * tr1->scale.x * 0.5f), std::abs(col1->size.y * tr1->scale.y * 0.5f), std::abs(col1->size.z * tr1->scale.z * 0.5f) };
-            RC::Vector3 min1 = RC::Sub(center1, h1); RC::Vector3 max1 = RC::Add(center1, h1);
-            result = RC::CheckCollisionSphereAabb(center2, r2, min1, max1);
+            Chaso::Vector3 h1 = { std::abs(col1->size.x * tr1->scale.x * 0.5f), std::abs(col1->size.y * tr1->scale.y * 0.5f), std::abs(col1->size.z * tr1->scale.z * 0.5f) };
+            Chaso::Vector3 min1 = Chaso::Sub(center1, h1); Chaso::Vector3 max1 = Chaso::Add(center1, h1);
+            result = Chaso::CheckCollisionSphereAabb(center2, r2, min1, max1);
             reverseNormal = true; // 球→AABB の法線＝ 2→1 向きなので、後で 1→2 向きに反転する
         }
 
@@ -1185,7 +1186,7 @@ void Scene::ResolveCollisions() {
 
             // 衝突位置のデバッグ描画
             if (showColliderGizmos_) {
-                RC::DrawSphereRings3D(result.contactPoint, 0.5f, {1.0f, 0.0f, 0.0f, 1.0f}, 8, false);
+                Chaso::DrawSphereRings3D(result.contactPoint, 0.5f, {1.0f, 0.0f, 0.0f, 1.0f}, 8, false);
             }
 
             // Trigger の場合は物理的な押し出しを行わない
@@ -1195,7 +1196,7 @@ void Scene::ResolveCollisions() {
             if (!isDynamic1 && !isDynamic2) continue;
 
             // 法線を e1 → e2 向きにそろえる
-            RC::Vector3 normal = reverseNormal ? RC::Mul(result.normal, -1.0f) : result.normal;
+            Chaso::Vector3 normal = reverseNormal ? Chaso::Mul(result.normal, -1.0f) : result.normal;
 
             // めり込み量の押し出し配分を求める。
             // 両方動的なら相手の質量比で分け（軽い方が多く動く）、片方だけ動的ならその側が全量を負う。
@@ -1217,13 +1218,15 @@ void Scene::ResolveCollisions() {
                 ratio1 = 0.0f; ratio2 = 1.0f;
             }
 
-            RC::Vector3 push1 = RC::Mul(normal, -result.depth * ratio1);
-            RC::Vector3 push2 = RC::Mul(normal, result.depth * ratio2);
+            Chaso::Vector3 push1 = Chaso::Mul(normal, -result.depth * ratio1);
+            Chaso::Vector3 push2 = Chaso::Mul(normal, result.depth * ratio2);
 
             // 押し出したうえで、速度を衝突に合わせて直す（反発・摩擦）
-            if (isDynamic1) tr1->position = RC::Add(tr1->position, push1);
-            if (isDynamic2) tr2->position = RC::Add(tr2->position, push2);
+            if (isDynamic1) tr1->position = Chaso::Add(tr1->position, push1);
+            if (isDynamic2) tr2->position = Chaso::Add(tr2->position, push2);
             ApplyContactVelocity(rb1, isDynamic1, rb2, isDynamic2, normal);
         }
     }
 }
+
+} // namespace Chaso

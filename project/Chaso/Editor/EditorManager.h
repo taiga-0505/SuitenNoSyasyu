@@ -11,6 +11,7 @@
 #include "Camera/CameraController.h"
 #include "Scene.h"
 
+namespace Chaso {
 class Dx12Core;
 class Scene;
 class Entity;
@@ -24,7 +25,7 @@ public:
   ~EditorManager() = default;
 
   /// @brief エディタの初期化（アイコン読み込み・テーマ設定・設定ファイルの読み込み）
-  /// @note アイコンのテクスチャを読むため、RC::Init の後に呼ぶこと。
+  /// @note アイコンのテクスチャを読むため、Chaso::Init の後に呼ぶこと。
   void Initialize();
 
   /// @brief エディタの終了処理（Particle Editor のリソースの解放）
@@ -248,5 +249,7 @@ private:
 
   // プレビュー描画用リソース
   RenderTexture peRenderTexture_; ///< プレビュー描画先
-  RC::CameraController peCamera_; ///< プレビュー専用カメラ
+  Chaso::CameraController peCamera_; ///< プレビュー専用カメラ
 };
+
+} // namespace Chaso

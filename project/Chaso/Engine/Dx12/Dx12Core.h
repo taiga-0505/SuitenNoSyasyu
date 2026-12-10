@@ -16,6 +16,7 @@
 #include <memory>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class Dx12Core
 /// @brief DirectX12 の主要コンポーネント（デバイス、コマンド、スワップチェーン、ディスクリプタヒープ等）を統括管理するクラス
 class Dx12Core {
@@ -269,3 +270,5 @@ private:
   float gpuWaitMs_ = 0.0f;           ///< BeginFrame で GPU 完了を待った時間（ms）
   std::chrono::steady_clock::time_point cpuFrameStart_{}; ///< CPU 時間の計測開始点
 };
+
+} // namespace Chaso

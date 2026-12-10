@@ -1,6 +1,7 @@
 #include "DepthStencil.h"
 #include "DescriptorHeap/DescriptorHeap.h"
 
+namespace Chaso {
 void DepthStencil::Init(ID3D12Device *device, UINT width, UINT height,
                         DescriptorHeap &dsvHeap, DXGI_FORMAT texFormat,
                         DXGI_FORMAT dsvFormat) {
@@ -11,8 +12,8 @@ void DepthStencil::Init(ID3D12Device *device, UINT width, UINT height,
   texFormat_ = texFormat;
   dsvFormat_ = dsvFormat;
 
-  createResource();
-  createView(dsvHeap);
+  CreateResource();
+  CreateView(dsvHeap);
 }
 
 void DepthStencil::Resize(UINT width, UINT height, DescriptorHeap &dsvHeap) {
@@ -26,7 +27,7 @@ void DepthStencil::Resize(UINT width, UINT height, DescriptorHeap &dsvHeap) {
   }
   // DSV のスロットは再確保せず、同じ場所を上書きする
   // （別スロットにしたい場合は dsvHeap.AllocateCPU() し直してもよい）
-  createResource();
+  CreateResource();
   // 既存スロットに上書き
   D3D12_DEPTH_STENCIL_VIEW_DESC desc{};
   desc.Format = dsvFormat_;
@@ -49,7 +50,7 @@ void DepthStencil::Clear(ID3D12GraphicsCommandList *list, float depth,
                               depth, stencil, 0, nullptr);
 }
 
-void DepthStencil::createResource() {
+void DepthStencil::CreateResource() {
   D3D12_RESOURCE_DESC desc{};
   desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
   desc.Width = width_;
@@ -72,7 +73,7 @@ void DepthStencil::createResource() {
   assert(SUCCEEDED(hr));
 }
 
-void DepthStencil::createView(DescriptorHeap &dsvHeap) {
+void DepthStencil::CreateView(DescriptorHeap &dsvHeap) {
   // 外部ヒープから 1 スロット確保して DSV を作る
   dsv_ = dsvHeap.AllocateCPU();
 
@@ -82,3 +83,5 @@ void DepthStencil::createView(DescriptorHeap &dsvHeap) {
 
   device_->CreateDepthStencilView(tex_.Get(), &desc, dsv_);
 }
+
+} // namespace Chaso

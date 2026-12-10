@@ -1,11 +1,10 @@
 #include "../FrameResource.h"
 #include "Common/Log/Log.h"
-#include "function/function.h"
+#include "BufferUtil.h"
 #include <cassert>
 #include <format>
 
-namespace RC {
-
+namespace Chaso {
 void FrameResource::Init(ID3D12Device *device, uint32_t frameIndex) {
   device_ = device;
   frameIndex_ = frameIndex;
@@ -101,4 +100,4 @@ bool FrameResource::HasSRVSpace(uint32_t sizeBytes) const {
   return offset + sizeBytes <= srvCapacity_;
 }
 
-} // namespace RC
+} // namespace Chaso

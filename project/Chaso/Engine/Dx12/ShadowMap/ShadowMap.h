@@ -4,6 +4,7 @@
 #include <cstdint>
 #include "../DescriptorHeap/DescriptorHeap.h"
 
+namespace Chaso {
 class Dx12Core;
 
 /// @class ShadowMap
@@ -56,3 +57,5 @@ private:
   uint32_t width_ = 0;        ///< テクスチャ幅
   uint32_t height_ = 0;       ///< テクスチャ高さ
 };
+
+} // namespace Chaso

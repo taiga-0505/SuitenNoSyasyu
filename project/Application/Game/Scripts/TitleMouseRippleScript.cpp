@@ -10,6 +10,8 @@
 #include "Engine/Render/RenderContext.h"
 #include "Framework/App.h"
 #include "Game/Framework/TitleBlackboard.h"
+#include "Game/Framework/UiLayout.h"
+#include "Game/Framework/WaterCameraFx.h"
 #include "Scene.h"
 
 #if RC_ENABLE_IMGUI
@@ -51,7 +53,7 @@
 ///   "maxPerFrame"    : 1 フレームに入れる波源の上限（シミュレーション全体で 64/フレーム）
 ///   "clickEnabled" / "clickRadius" / "clickStrength" : 左クリックの波紋
 ///   "playingOnly"    : true なら再生中だけ（エディタで編集中は出さない）
-class TitleMouseRippleScript : public ScriptableEntity {
+class TitleMouseRippleScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 設定項目を JSON に書き出す
   /// @return 設定項目を格納した JSON
@@ -126,12 +128,12 @@ protected:
     // 無効時・入力が無いとき・再生中限定で非再生時は、軌跡を切って何もしない
     TitleBlackboard::State &bb = TitleBlackboard::Get();
     bb.InvalidateCursor();
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!enabled || !ctx || !ctx->input) {
       prevValid_ = false;
       return;
     }
-    if (playingOnly && !ctx->isPlaying()) {
+    if (playingOnly && !ctx->IsPlaying()) {
       prevValid_ = false;
       return;
     }
@@ -144,11 +146,8 @@ protected:
 
     // 画面サイズはウィンドウから取得し、取れなければ 1280x720 を仮定する
     float screenW = 1280.0f, screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    auto &rc = Chaso::GetRenderContext();
+    UiLayout::GetScreenSize(screenW, screenH);
     // ウィンドウの外（フォーカスが無いときなど）は何もしない。戻ってきたら軌跡を引き直す
     if (mx < 0.0f || my < 0.0f || mx > screenW || my > screenH) {
       prevValid_ = false;
@@ -165,7 +164,7 @@ protected:
 
     // ---- 掲示板へ：水面上の位置となめらかにした速さ・クリック ----
     {
-      RC::Vector3 raw{0.0f, 0.0f, 0.0f};
+      Chaso::Vector3 raw{0.0f, 0.0f, 0.0f};
       if (prevValid_) raw = {(hx - prevX_) / dt, 0.0f, (hz - prevZ_) / dt};
       const float k = (std::min)(1.0f, dt * 12.0f);
       smoothVel_.x += (raw.x - smoothVel_.x) * k;
@@ -176,7 +175,7 @@ protected:
     // ---- クリック：1 発大きめ ----
     if (clickEnabled && ctx->input->IsMouseTrigger(0)) {
       const float s = pushDown ? -clickStrength : clickStrength;
-      if (RC::AddWaveSourceAtWorld(hx, hz, clickRadius, s)) ++lastCount_;
+      if (Chaso::AddWaveSourceAtWorld(hx, hz, clickRadius, s)) ++lastCount_;
     }
 
     // ---- 動き：前フレームの交点からの軌跡に沿って波源を並べる ----
@@ -195,7 +194,7 @@ protected:
                                  (std::max)(maxPerFrame, 1));
         for (int i = 1; i <= n; ++i) {
           const float t = static_cast<float>(i) / static_cast<float>(n);
-          if (RC::AddWaveSourceAtWorld(prevX_ + dx * t, prevZ_ + dz * t, radius, s)) ++lastCount_;
+          if (Chaso::AddWaveSourceAtWorld(prevX_ + dx * t, prevZ_ + dz * t, radius, s)) ++lastCount_;
         }
       }
     } else {
@@ -241,10 +240,10 @@ private:
   /// @param outX 交点のワールド X 座標の出力先
   /// @param outZ 交点のワールド Z 座標の出力先
   /// @return 交点が求まれば true。カメラが水面を向いていない等で交点が無ければ false
-  bool HitWater(float mx, float my, float screenW, float screenH, const RC::Matrix4x4 &view,
-                const RC::Matrix4x4 &proj, float &outX, float &outZ) const {
+  bool HitWater(float mx, float my, float screenW, float screenH, const Chaso::Matrix4x4 &view,
+                const Chaso::Matrix4x4 &proj, float &outX, float &outZ) const {
     const float waterY = FindWaterY();
-    const RC::Ray ray = RC::ScreenPointToRay({mx, my}, screenW, screenH, view, proj);
+    const Chaso::Ray ray = Chaso::ScreenPointToRay({mx, my}, screenW, screenH, view, proj);
     // レイと平面 y = waterY の交点。カメラが水面を向いていなければ無し
     const float dy = ray.direction.y;
     if (std::fabs(dy) < 1e-5f) return false;
@@ -258,18 +257,11 @@ private:
   /// @brief シーン内で最初に見つかった WaterComponent を持つエンティティの水面高さを取得する
   /// @return 水面の Y 座標。WaterComponent または Transform が無ければ 0
   float FindWaterY() const {
-    Scene *scene = GetScene();
-    if (!scene) return 0.0f;
-    for (const auto &e : scene->GetEntities()) {
-      if (!e || !e->GetComponent<WaterComponent>()) continue;
-      if (auto *tr = e->GetComponent<TransformComponent>()) return tr->position.y;
-      return 0.0f;
-    }
-    return 0.0f;
+    return WaterCameraFx::FindWaterY(GetScene());
   }
 
   bool prevValid_ = false;
-  RC::Vector3 smoothVel_{0.0f, 0.0f, 0.0f}; ///< 掲示板へ出すカーソルの速さ（なめらかにしたもの）
+  Chaso::Vector3 smoothVel_{0.0f, 0.0f, 0.0f}; ///< 掲示板へ出すカーソルの速さ（なめらかにしたもの）
   float prevX_ = 0.0f;
   float prevZ_ = 0.0f;
   float lastSpeed_ = 0.0f;

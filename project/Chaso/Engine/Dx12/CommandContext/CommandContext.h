@@ -5,6 +5,7 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class CommandContext
 /// @brief DirectX12 のコマンド発行と同期を管理するクラス
 /// @details コマンドキュー、リスト、アロケータ、およびフェンスによる GPU 同期をラップする。
@@ -100,3 +101,5 @@ private:
   uint32_t frameCount_ = 2;       ///< フレームバッファ数
   uint32_t currentFrameIndex_ = 0; ///< 現在の記録フレームインデックス
 };
+
+} // namespace Chaso

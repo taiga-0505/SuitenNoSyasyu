@@ -1,15 +1,16 @@
 #pragma once
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 #include "ComputeShader/ComputeShader.h"
 #include "GraphicsPipeline/GraphicsPipeline.h"
 #include "SRVManager/SRVManager.h"
-#include "struct.h"
+#include "EngineTypes.h"
 #include <array>
 #include <cstdint>
 #include <string>
 #include <d3d12.h>
 #include <wrl/client.h>
 
+namespace Chaso {
 struct SceneContext;
 class PipelineManager;
 class DeferredReleaseQueue;
@@ -54,7 +55,7 @@ public:
   /// @param view      ビュー行列
   /// @param proj      プロジェクション行列
   /// @param deltaTime 経過時間（秒）
-  void Update(const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj, float deltaTime);
+  void Update(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj, float deltaTime);
 
   /// @brief 射出・更新の CS を実行し、描画コマンドを積む
   /// @param ctx シーンコンテキスト（再生中でなければ CS は実行しない）
@@ -137,20 +138,20 @@ public:
   float minScale_ = 0.3f;        ///< 最小スケール
   float maxScale_ = 0.6f;        ///< 最大スケール
   float gravity_ = 0.0f;         ///< 重力
-  RC::Vector3 baseVelocity_ = {0.0f, 0.02f, 0.0f}; ///< 基本速度
+  Chaso::Vector3 baseVelocity_ = {0.0f, 0.02f, 0.0f}; ///< 基本速度
   float velocityVariance_ = 0.02f; ///< 速度の分散
   EmitterShape emitterShape_ = EmitterShape::Point; ///< エミッタ形状
   float shapeRadius_ = 2.0f;     ///< 形状の半径
   float coneAngle_ = 0.5f;       ///< コーンの半角（rad）
-  RC::Vector3 shapeBoxSize_ = {4.0f, 4.0f, 4.0f}; ///< Box 形状のサイズ
-  RC::Vector4 startColor_ = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 開始色
-  RC::Vector4 endColor_ = {1.0f, 1.0f, 1.0f, 0.0f};   ///< 終了色
-  RC::Vector3 emitterPosition_ = {0.0f, 0.0f, 0.0f};  ///< エミッタ位置
+  Chaso::Vector3 shapeBoxSize_ = {4.0f, 4.0f, 4.0f}; ///< Box 形状のサイズ
+  Chaso::Vector4 startColor_ = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 開始色
+  Chaso::Vector4 endColor_ = {1.0f, 1.0f, 1.0f, 0.0f};   ///< 終了色
+  Chaso::Vector3 emitterPosition_ = {0.0f, 0.0f, 0.0f};  ///< エミッタ位置
   /// @brief エミッタ位置に足すオフセット（ワールド座標）
   /// @details シーン側は毎フレーム emitterPosition_ をエンティティの Transform で上書きするため、
   ///          「足元ピボットのモデルの胸の高さから出したい」といった調整はここで行う。
   ///          GPU に渡す位置は emitterPosition_ + emitterOffset_。
-  RC::Vector3 emitterOffset_ = {0.0f, 0.0f, 0.0f};
+  Chaso::Vector3 emitterOffset_ = {0.0f, 0.0f, 0.0f};
 
   // --- 殻（ParticleType::Electric 専用。CB では shapePad.xy / shapeBoxPad の枠を使う）---
   /// @brief 殻の角の丸み（0 = 角のある箱、1 = 最短辺いっぱいまで丸める → カプセル／球）。Box 形状のときだけ有効
@@ -191,7 +192,7 @@ private:
 
   // PerView 定数バッファ（UPLOAD ヒープ）
   /// @details 値は CPU 側。バインド時に今フレームの領域へ送る（CPU と GPU を並行させるため）
-  RC::DynamicCB<GPUParticlePerView> perViewCB_;
+  Chaso::DynamicCB<GPUParticlePerView> perViewCB_;
   GPUParticlePerView *perViewMapped_ = nullptr; ///< 書き込み先（= perViewCB_.Ptr()）
 
   // 板ポリ頂点バッファ
@@ -211,7 +212,7 @@ private:
 
   // PerFrame 定数バッファ（deltaTime 用、UPLOAD ヒープ）
   /// @details 値は CPU 側。バインド時に今フレームの領域へ送る（CPU と GPU を並行させるため）
-  RC::DynamicCB<GPUParticlePerFrame> perFrameCB_;
+  Chaso::DynamicCB<GPUParticlePerFrame> perFrameCB_;
   GPUParticlePerFrame *perFrameMapped_ = nullptr; ///< 書き込み先（= perFrameCB_.Ptr()）
 
   // ブレンドモード
@@ -235,5 +236,7 @@ private:
 
   /// @brief パーティクルバッファ・FreeList と UAV / SRV を作り直す（最大数の変更時）
   /// @note 古いリソースとディスクリプタは GPU が使い終わってから解放する。
-  void rebuildBuffers_();
+  void RebuildBuffers_();
 };
+
+} // namespace Chaso

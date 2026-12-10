@@ -14,6 +14,7 @@
 #include "Framework/App.h"
 #include "Game/Framework/StateMachine.h"
 #include "Game/Framework/WaterCameraFx.h"
+#include "Game/Framework/UiLayout.h"
 #include "Scene.h"
 
 #if RC_ENABLE_IMGUI
@@ -41,7 +42,7 @@
 //   - 雨・雪の粒は CPU で 3D 位置を動かし、毎フレーム画面へ投影して DrawLine / DrawCircle で描く。
 //     真上から見下ろすカメラなので、雨は画面中央（消失点）へ向かう短い筋になる（透視として正しい）。
 //     粒は「画面上のランダムな点 × 奥行き（d² 分布）」で生まれるので、全部が画面内に収まり無駄が無い。
-//   - 雨粒が水面に届いたら RC::AddWaveSourceAtWorld で波紋を立てる（全体で 64/フレームの共有枠なので
+//   - 雨粒が水面に届いたら Chaso::AddWaveSourceAtWorld で波紋を立てる（全体で 64/フレームの共有枠なので
 //     rippleMaxPerFrame で上限を絞っている）。
 //   - 雷：雷雨の強さが lightning.minLevel を超えているあいだ、ランダムな間隔で 2〜3 回の明滅
 //     （画面全体の白い DrawBox ＋ 平行光源の一時的な増光）。thunderSoundPath があれば遅れて鳴らす。
@@ -65,14 +66,14 @@ namespace {
 /// @param y Y 成分
 /// @param z Z 成分
 /// @return 作ったベクトル
-RC::Vector3 V3(float x, float y, float z) { return RC::Vector3{x, y, z}; }
+Chaso::Vector3 V3(float x, float y, float z) { return Chaso::Vector3{x, y, z}; }
 /// @brief Vector4 を作る
 /// @param x X 成分
 /// @param y Y 成分
 /// @param z Z 成分
 /// @param w W 成分
 /// @return 作ったベクトル
-RC::Vector4 V4(float x, float y, float z, float w) { return RC::Vector4{x, y, z, w}; }
+Chaso::Vector4 V4(float x, float y, float z, float w) { return Chaso::Vector4{x, y, z, w}; }
 
 /// @brief スカラーの線形補間
 /// @param a t = 0 のときの値
@@ -85,7 +86,7 @@ float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 /// @param b t = 1 のときの値
 /// @param t 補間係数
 /// @return 補間したベクトル
-RC::Vector3 Lerp3(const RC::Vector3 &a, const RC::Vector3 &b, float t) {
+Chaso::Vector3 Lerp3(const Chaso::Vector3 &a, const Chaso::Vector3 &b, float t) {
   return V3(Lerp(a.x, b.x, t), Lerp(a.y, b.y, t), Lerp(a.z, b.z, t));
 }
 /// @brief Vector4 の成分ごとの線形補間
@@ -93,7 +94,7 @@ RC::Vector3 Lerp3(const RC::Vector3 &a, const RC::Vector3 &b, float t) {
 /// @param b t = 1 のときの値
 /// @param t 補間係数
 /// @return 補間したベクトル
-RC::Vector4 Lerp4(const RC::Vector4 &a, const RC::Vector4 &b, float t) {
+Chaso::Vector4 Lerp4(const Chaso::Vector4 &a, const Chaso::Vector4 &b, float t) {
   return V4(Lerp(a.x, b.x, t), Lerp(a.y, b.y, t), Lerp(a.z, b.z, t), Lerp(a.w, b.w, t));
 }
 /// @brief 0〜1 にクランプしてから smoothstep（3t² - 2t³）を掛ける
@@ -107,7 +108,7 @@ float Smooth01(float t) {
 /// @param v 正規化するベクトル
 /// @param fallback 長さがほぼ 0 のときに返す値
 /// @return 正規化したベクトル（または fallback）
-RC::Vector3 Normalize3(const RC::Vector3 &v, const RC::Vector3 &fallback) {
+Chaso::Vector3 Normalize3(const Chaso::Vector3 &v, const Chaso::Vector3 &fallback) {
   const float len = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
   if (len < 1e-6f) return fallback;
   return V3(v.x / len, v.y / len, v.z / len);
@@ -116,7 +117,7 @@ RC::Vector3 Normalize3(const RC::Vector3 &v, const RC::Vector3 &fallback) {
 /// @param c 元の色（rgb）
 /// @param amount 灰色へ寄せる量（0〜1 にクランプ）
 /// @return 寄せた色
-RC::Vector3 Desaturate(const RC::Vector3 &c, float amount) {
+Chaso::Vector3 Desaturate(const Chaso::Vector3 &c, float amount) {
   const float l = c.x * 0.299f + c.y * 0.587f + c.z * 0.114f;
   return Lerp3(c, V3(l, l, l), std::clamp(amount, 0.0f, 1.0f));
 }
@@ -124,11 +125,11 @@ RC::Vector3 Desaturate(const RC::Vector3 &c, float amount) {
 /// @brief Vector3 を JSON 配列 [x, y, z] にする
 /// @param v 変換するベクトル
 /// @return JSON 配列
-nlohmann::json J3(const RC::Vector3 &v) { return {v.x, v.y, v.z}; }
+nlohmann::json J3(const Chaso::Vector3 &v) { return {v.x, v.y, v.z}; }
 /// @brief Vector4 を JSON 配列 [x, y, z, w] にする
 /// @param v 変換するベクトル
 /// @return JSON 配列
-nlohmann::json J4(const RC::Vector4 &v) { return {v.x, v.y, v.z, v.w}; }
+nlohmann::json J4(const Chaso::Vector4 &v) { return {v.x, v.y, v.z, v.w}; }
 
 /// @brief j[key] が数値なら float として読み込む（無い・型違いなら out はそのまま）
 /// @param j 読み込み元の JSON
@@ -162,7 +163,7 @@ void ReadS(const nlohmann::json &j, const char *key, std::string &out) {
 /// @param j 読み込み元の JSON
 /// @param key キー名
 /// @param out 読み込み先
-void ReadV3(const nlohmann::json &j, const char *key, RC::Vector3 &out) {
+void ReadV3(const nlohmann::json &j, const char *key, Chaso::Vector3 &out) {
   if (!j.contains(key) || !j[key].is_array() || j[key].size() < 3) return;
   const auto &a = j[key];
   out = V3(a[0].get<float>(), a[1].get<float>(), a[2].get<float>());
@@ -171,7 +172,7 @@ void ReadV3(const nlohmann::json &j, const char *key, RC::Vector3 &out) {
 /// @param j 読み込み元の JSON
 /// @param key キー名
 /// @param out 読み込み先
-void ReadV4(const nlohmann::json &j, const char *key, RC::Vector4 &out) {
+void ReadV4(const nlohmann::json &j, const char *key, Chaso::Vector4 &out) {
   if (!j.contains(key) || !j[key].is_array() || j[key].size() < 4) return;
   const auto &a = j[key];
   out = V4(a[0].get<float>(), a[1].get<float>(), a[2].get<float>(), a[3].get<float>());
@@ -184,7 +185,7 @@ void ReadV4(const nlohmann::json &j, const char *key, RC::Vector4 &out) {
 /// @param y 変換後の y
 /// @param z 変換後の z
 /// @param w 変換後の w
-void TransformPoint(const RC::Vector3 &p, const RC::Matrix4x4 &m, float &x, float &y, float &z, float &w) {
+void TransformPoint(const Chaso::Vector3 &p, const Chaso::Matrix4x4 &m, float &x, float &y, float &z, float &w) {
   x = p.x * m.m[0][0] + p.y * m.m[1][0] + p.z * m.m[2][0] + m.m[3][0];
   y = p.x * m.m[0][1] + p.y * m.m[1][1] + p.z * m.m[2][1] + m.m[3][1];
   z = p.x * m.m[0][2] + p.y * m.m[1][2] + p.z * m.m[2][2] + m.m[3][2];
@@ -195,7 +196,7 @@ void TransformPoint(const RC::Vector3 &p, const RC::Matrix4x4 &m, float &x, floa
 
 /// @class TitleWeatherScript
 /// @brief タイトル画面の時間帯サイクルとランダムな天候（雨・雪・雷雨）
-class TitleWeatherScript : public ScriptableEntity {
+class TitleWeatherScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 天候を「晴れ」で始める（OnCreate 前にインスペクタへ出しても状態名が出るように）
   TitleWeatherScript();
@@ -207,17 +208,17 @@ private:
 
   /// @brief 時間帯 1 つぶんの見た目
   struct Look {
-    RC::Vector4 lightColor{1.0f, 1.0f, 1.0f, 1.0f};
-    RC::Vector3 lightDirection{0.0f, -1.0f, 0.0f};
+    Chaso::Vector4 lightColor{1.0f, 1.0f, 1.0f, 1.0f};
+    Chaso::Vector3 lightDirection{0.0f, -1.0f, 0.0f};
     float lightIntensity = 1.0f;
-    RC::Vector3 ambientColor{1.0f, 1.0f, 1.0f};
+    Chaso::Vector3 ambientColor{1.0f, 1.0f, 1.0f};
     float ambientIntensity = 0.0f;
-    RC::Vector4 waterShallow{0.10f, 0.66f, 0.56f, 0.90f};
-    RC::Vector4 waterDeep{0.02f, 0.26f, 0.36f, 0.96f};
-    RC::Vector4 waterSss{0.10f, 0.62f, 0.52f, 0.9f};
+    Chaso::Vector4 waterShallow{0.10f, 0.66f, 0.56f, 0.90f};
+    Chaso::Vector4 waterDeep{0.02f, 0.26f, 0.36f, 0.96f};
+    Chaso::Vector4 waterSss{0.10f, 0.62f, 0.52f, 0.9f};
     float waterEnvironment = 0.35f;
     float waterCrestTint = 0.55f;
-    RC::Vector4 skyColor{1.0f, 1.0f, 1.0f, 1.0f};
+    Chaso::Vector4 skyColor{1.0f, 1.0f, 1.0f, 1.0f};
     float gradeExposure = 0.1f;
     float gradeContrast = 1.05f;
     float gradeSaturation = 1.12f;
@@ -305,7 +306,7 @@ private:
     float skyScale = 1.0f;        ///< 空の乗算色（rgb）に掛ける
     float waveScale = 1.0f;       ///< 波の高さに掛ける（シーン初期値に対して）
     float whitecapAdd = 0.0f;     ///< 白波の量に足す
-    RC::Vector4 haze{1.0f, 1.0f, 1.0f, 0.0f}; ///< 画面全体に薄く掛ける空気の色（a = 濃さ）。雪の白い霞など
+    Chaso::Vector4 haze{1.0f, 1.0f, 1.0f, 0.0f}; ///< 画面全体に薄く掛ける空気の色（a = 濃さ）。雪の白い霞など
 
     /// @brief 天候補正を JSON にする
     /// @return JSON オブジェクト
@@ -345,11 +346,11 @@ private:
     /// 真上視点では雨筋は「落下方向の消失点」= 画面中心 + f*(wind.x, wind.z)/speed へ向かって収束して見える。
     /// 横風が弱いと消失点が画面内（タイトル文字やメニューの上）に来て「そこへ雨が落ちている」ように見えるので、
     /// |wind.z| / speed を 0.5 以上にして消失点を画面の下側の外へ追い出している（画面上方向 = +z）。
-    RC::Vector3 wind{-2.0f, 0.0f, -9.0f};
+    Chaso::Vector3 wind{-2.0f, 0.0f, -9.0f};
     float stormWindScale = 1.35f;
     float streakTime = 0.035f;    ///< 筋の長さ（何秒ぶんの移動量を線にするか）
     float nearDepth = 3.0f;       ///< カメラからこの距離より手前には生まない
-    RC::Vector4 color{0.78f, 0.86f, 0.95f, 0.38f};
+    Chaso::Vector4 color{0.78f, 0.86f, 0.95f, 0.38f};
     float thickness = 1.3f;       ///< 筋の太さ（px）。3D 描画でも奥行きから m に換算してこの px 幅に揃える
     /// 雨筋を 3D（深度テストあり）で描く。true ならロゴ・メニュー・船の後ろの雨は正しく隠れる。
     /// false なら従来どおり 2D の線で画面の一番手前に描く
@@ -365,7 +366,7 @@ private:
     int ringMax = 48;
     float ringSize = 0.35f;       ///< 輪の最大半径 m
     float ringLife = 0.35f;
-    RC::Vector4 ringColor{0.85f, 0.92f, 1.0f, 0.45f};
+    Chaso::Vector4 ringColor{0.85f, 0.92f, 1.0f, 0.45f};
 
     /// @brief 雨の設定を JSON にする
     /// @return JSON オブジェクト
@@ -418,7 +419,7 @@ private:
     int maxFlakes = 200;
     float fallSpeedMin = 0.9f;    ///< m/s
     float fallSpeedMax = 1.6f;
-    RC::Vector3 wind{-0.15f, 0.0f, -0.55f}; ///< 雨と同じく消失点を画面の下側の外へ
+    Chaso::Vector3 wind{-0.15f, 0.0f, -0.55f}; ///< 雨と同じく消失点を画面の下側の外へ
     float swayAmplitude = 0.5f;   ///< 左右の揺れ m/s
     float swayPeriodMin = 2.0f;
     float swayPeriodMax = 4.0f;
@@ -432,7 +433,7 @@ private:
     float haloAlpha = 0.0f;       ///< 雪片のまわりの淡い光の濃さ（0 で無し）
     float bokehMaxPixel = 8.0f;   ///< カメラ直近のぼけ玉の最大半径 px
     float bokehAlpha = 0.18f;     ///< ぼけ玉の濃さ
-    RC::Vector4 color{1.0f, 1.0f, 1.0f, 0.9f};
+    Chaso::Vector4 color{1.0f, 1.0f, 1.0f, 0.9f};
 
     /// @brief 雪の設定を JSON にする
     /// @return JSON オブジェクト
@@ -481,7 +482,7 @@ private:
     float intervalMin = 4.0f;
     float intervalMax = 11.0f;
     float screenAlpha = 0.55f;    ///< 画面全体を白くする量
-    RC::Vector4 flashColor{0.86f, 0.90f, 1.0f, 1.0f};
+    Chaso::Vector4 flashColor{0.86f, 0.90f, 1.0f, 1.0f};
     float lightBoost = 2.2f;      ///< 平行光源の強さに足す量
     float ambientBoost = 0.7f;    ///< 環境光に足す量
     float thunderDelayMin = 0.5f; ///< 光ってから雷鳴までの遅れ
@@ -972,19 +973,19 @@ protected:
     flakes_.clear();
     rings_.clear();
     // 3D の雨筋は白い単位立方体を細長く伸ばしてまとめて描く
-    rainModel_ = RC::LoadModel(kRainModelPath);
-    rainTex_ = RC::LoadTex(kWhiteTexPath);
+    rainModel_ = Chaso::LoadModel(kRainModelPath);
+    rainTex_ = Chaso::LoadTex(kWhiteTexPath);
     rainModelLit_ = false;
-    if (!rainSoundPath.empty()) rainClip_ = AudioEngine::Get().LoadClip(rainSoundPath);
-    if (!thunderSoundPath.empty()) thunderClip_ = AudioEngine::Get().LoadClip(thunderSoundPath);
+    if (!rainSoundPath.empty()) rainClip_ = Chaso::AudioEngine::Get().LoadClip(rainSoundPath);
+    if (!thunderSoundPath.empty()) thunderClip_ = Chaso::AudioEngine::Get().LoadClip(thunderSoundPath);
   }
 
   /// @brief 再生中だけ、時間帯と天候を進めて雨・雪を動かし、平行光源／水面／空／カラーグレードへ反映する
   /// @param deltaTime 前フレームからの経過秒
   /// @note 再生していない・無効のときは書き換えた値を元に戻す
   void OnUpdate(float deltaTime) override {
-    SceneContext *ctx = GetSceneContext();
-    if (!ctx || !ctx->isPlaying() || !enabled) {
+    Chaso::SceneContext *ctx = GetSceneContext();
+    if (!ctx || !ctx->IsPlaying() || !enabled) {
       // 再生を止めた／無効にした：書き換えた値を元に戻す（編集中の保存に焼き付けない）
       RestoreScene();
       StopRainSound();
@@ -1014,9 +1015,9 @@ protected:
   /// @brief 霞・雨・雪・稲光の順に画面へ描く（カメラが水中なら描かない）
   void OnRender() override {
     if (!enabled || !viewValid_ || camVisible_ <= 0.001f) return;
-    const auto &rc = RC::GetRenderContext();
-    const RC::Matrix4x4 &view = rc.View();
-    const RC::Matrix4x4 viewProj = ::Multiply(view, rc.Proj());
+    const auto &rc = Chaso::GetRenderContext();
+    const Chaso::Matrix4x4 &view = rc.View();
+    const Chaso::Matrix4x4 viewProj = ::Chaso::Multiply(view, rc.Proj());
     DrawHaze();
     DrawRain(view, viewProj);
     DrawSnow(view, viewProj);
@@ -1033,10 +1034,10 @@ protected:
   void OnDestroy() override {
     RestoreScene();
     StopRainSound();
-    if (rainClip_ >= 0) AudioEngine::Get().UnloadClip(rainClip_);
-    if (thunderClip_ >= 0) AudioEngine::Get().UnloadClip(thunderClip_);
+    if (rainClip_ >= 0) Chaso::AudioEngine::Get().UnloadClip(rainClip_);
+    if (thunderClip_ >= 0) Chaso::AudioEngine::Get().UnloadClip(thunderClip_);
     rainClip_ = thunderClip_ = -1;
-    if (rainModel_ >= 0) RC::UnloadModel(rainModel_);
+    if (rainModel_ >= 0) Chaso::UnloadModel(rainModel_);
     rainModel_ = -1;
   }
 
@@ -1045,14 +1046,14 @@ private:
 
   /// @brief 雨粒 1 つ（ワールド座標で動かす）
   struct Drop {
-    RC::Vector3 pos{};
-    RC::Vector3 vel{};
+    Chaso::Vector3 pos{};
+    Chaso::Vector3 vel{};
     float age = 0.0f;
     bool alive = false;
   };
   /// @brief 雪片 1 つ（ワールド座標で動かす）
   struct Flake {
-    RC::Vector3 pos{};
+    Chaso::Vector3 pos{};
     float fall = 1.0f;
     float size = 0.08f;
     float swayPhase = 0.0f;
@@ -1066,7 +1067,7 @@ private:
   };
   /// @brief 着水点に広がる 2D の輪 1 つ
   struct Ring {
-    RC::Vector3 pos{};
+    Chaso::Vector3 pos{};
     float age = 0.0f;
   };
 
@@ -1467,7 +1468,7 @@ private:
     if (thunderTimer_ > 0.0f && dt > 0.0f) {
       thunderTimer_ -= dt;
       if (thunderTimer_ <= 0.0f && thunderClip_ >= 0) {
-        AudioEngine::Get().PlaySe(thunderClip_, thunderVolume * camVisible_);
+        Chaso::AudioEngine::Get().PlaySe(thunderClip_, thunderVolume * camVisible_);
       }
     }
     if (dt <= 0.0f) return;
@@ -1488,10 +1489,10 @@ private:
   /// @note カメラが見つからない・前方が求まらなければ viewValid_ = false
   void UpdateView() {
     viewValid_ = false;
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     auto cam = WaterCameraFx::FindMainCamera(scene);
     if (!cam) return;
-    const auto *tr = cam->GetComponent<TransformComponent>();
+    const auto *tr = cam->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
     camPos_ = tr->position;
     waterY_ = WaterCameraFx::FindWaterY(scene);
@@ -1499,15 +1500,12 @@ private:
     // 画面サイズ（取れなければ 1280x720）
     screenW_ = 1280.0f;
     screenH_ = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app && rc.Ctx()->app->width > 0 && rc.Ctx()->app->height > 0) {
-      screenW_ = static_cast<float>(rc.Ctx()->app->width);
-      screenH_ = static_cast<float>(rc.Ctx()->app->height);
-    }
+    auto &rc = Chaso::GetRenderContext();
+    UiLayout::GetScreenSize(screenW_, screenH_);
     view_ = rc.View();
     proj_ = rc.Proj();
     // 画面中央を通るレイの向きをカメラの前方とする
-    const RC::Ray center = RC::ScreenPointToRay({screenW_ * 0.5f, screenH_ * 0.5f}, screenW_, screenH_, view_, proj_);
+    const Chaso::Ray center = Chaso::ScreenPointToRay({screenW_ * 0.5f, screenH_ * 0.5f}, screenW_, screenH_, view_, proj_);
     camFwd_ = Normalize3(center.direction, V3(0.0f, -1.0f, 0.0f));
     // カメラが水面の下（飛び込み演出）なら雨・雪は描かない。水面のすぐ上で徐々に消す
     camVisible_ = Smooth01((camPos_.y - waterY_ - 0.3f) / 1.5f);
@@ -1519,13 +1517,13 @@ private:
   /// @param margin 画面外へはみ出してよい量（px）
   /// @param out 作ったワールド座標
   /// @return 作れたら true（レイが前を向かない・奥行きの範囲が無い・非有限なら false）
-  bool RandomPointInView(float nearDepth, float margin, RC::Vector3 &out) {
+  bool RandomPointInView(float nearDepth, float margin, Chaso::Vector3 &out) {
     const float sx = RandRange(-margin, screenW_ + margin);
     const float sy = RandRange(-margin, screenH_ + margin);
-    const RC::Ray ray = RC::ScreenPointToRay({sx, sy}, screenW_, screenH_, view_, proj_);
+    const Chaso::Ray ray = Chaso::ScreenPointToRay({sx, sy}, screenW_, screenH_, view_, proj_);
     const float dirFwd = ray.direction.x * camFwd_.x + ray.direction.y * camFwd_.y + ray.direction.z * camFwd_.z;
     if (dirFwd < 1e-4f) return false;
-    const RC::Vector3 rel = V3(ray.origin.x - camPos_.x, ray.origin.y - camPos_.y, ray.origin.z - camPos_.z);
+    const Chaso::Vector3 rel = V3(ray.origin.x - camPos_.x, ray.origin.y - camPos_.y, ray.origin.z - camPos_.z);
     const float originFwd = rel.x * camFwd_.x + rel.y * camFwd_.y + rel.z * camFwd_.z;
     // このレイが水面に届く奥行き（届かなければ 60m で打ち切り）
     float dMax = 60.0f;
@@ -1552,8 +1550,8 @@ private:
   /// @param outScreen 画面座標（px、左上原点）
   /// @param outDepth ビュー空間の奥行き
   /// @return 投影できたら true
-  bool Project(const RC::Vector3 &p, const RC::Matrix4x4 &view, const RC::Matrix4x4 &viewProj, float nearDepth,
-               RC::Vector2 &outScreen, float &outDepth) const {
+  bool Project(const Chaso::Vector3 &p, const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &viewProj, float nearDepth,
+               Chaso::Vector2 &outScreen, float &outDepth) const {
     float vx, vy, vz, vw;
     TransformPoint(p, view, vx, vy, vz, vw);
     if (vz < nearDepth) return false;
@@ -1577,8 +1575,8 @@ private:
   /// @param pos 粒のワールド座標（巡回したら書き換える）
   /// @param viewProj ビュー × 射影行列
   /// @return 範囲内のまま／巡回できたら true。巡回先が水面の下などで置けなければ false（生み直す）
-  bool WrapInView(RC::Vector3 &pos, const RC::Matrix4x4 &viewProj) const {
-    RC::Vector2 s;
+  bool WrapInView(Chaso::Vector3 &pos, const Chaso::Matrix4x4 &viewProj) const {
+    Chaso::Vector2 s;
     float depth;
     if (!Project(pos, view_, viewProj, 0.05f, s, depth)) return pos.y <= camPos_.y; // カメラ直近・背後
     const float m = SpawnMargin();
@@ -1587,7 +1585,7 @@ private:
     if (x >= 0.0f && y >= 0.0f && x <= w && y <= h) return true;
     x -= std::floor(x / w) * w;
     y -= std::floor(y / h) * h;
-    RC::Vector3 p;
+    Chaso::Vector3 p;
     if (!ScreenToWorldAtDepth(x - m, y - m, depth, p) || p.y <= waterY_) return false;
     pos = p;
     return true;
@@ -1599,8 +1597,8 @@ private:
   /// @param depth ビュー空間の奥行き
   /// @param out 求めたワールド座標
   /// @return 求まったら true（レイが前を向かない・非有限なら false）
-  bool ScreenToWorldAtDepth(float sx, float sy, float depth, RC::Vector3 &out) const {
-    const RC::Ray ray = RC::ScreenPointToRay({sx, sy}, screenW_, screenH_, view_, proj_);
+  bool ScreenToWorldAtDepth(float sx, float sy, float depth, Chaso::Vector3 &out) const {
+    const Chaso::Ray ray = Chaso::ScreenPointToRay({sx, sy}, screenW_, screenH_, view_, proj_);
     const float dirFwd = ray.direction.x * camFwd_.x + ray.direction.y * camFwd_.y + ray.direction.z * camFwd_.z;
     if (dirFwd < 1e-4f) return false;
     const float originFwd = (ray.origin.x - camPos_.x) * camFwd_.x + (ray.origin.y - camPos_.y) * camFwd_.y +
@@ -1615,7 +1613,7 @@ private:
   /// @param s 画面座標（px）
   /// @param margin 画面外へのはみ出しを許す量（px）
   /// @return 内側なら true
-  bool OnScreen(const RC::Vector2 &s, float margin) const {
+  bool OnScreen(const Chaso::Vector2 &s, float margin) const {
     return s.x >= -margin && s.y >= -margin && s.x <= screenW_ + margin && s.y <= screenH_ + margin;
   }
 
@@ -1625,7 +1623,7 @@ private:
 
   /// @brief 雨の横風（雷雨では stormWindScale 倍。倍率は天候の種類が決める）
   /// @return 風速 m/s
-  RC::Vector3 RainWind() const {
+  Chaso::Vector3 RainWind() const {
     const float s = weather_->RainWindScale(*this);
     return V3(rain.wind.x * s, rain.wind.y * s, rain.wind.z * s);
   }
@@ -1633,10 +1631,10 @@ private:
   /// @brief 画面内のランダムな位置に雨粒を生む（落下速度は ±15% ばらつかせる）
   /// @param d 生成先の粒（生めなければ alive = false のまま）
   void SpawnDrop(Drop &d) {
-    RC::Vector3 p;
+    Chaso::Vector3 p;
     d.alive = false;
     if (!viewValid_ || !RandomPointInView(rain.nearDepth, SpawnMargin(), p)) return;
-    const RC::Vector3 w = RainWind();
+    const Chaso::Vector3 w = RainWind();
     const float jitter = RandRange(0.85f, 1.15f);
     d.pos = p;
     d.vel = V3(w.x, -rain.speed * jitter + w.y, w.z);
@@ -1654,7 +1652,7 @@ private:
     // 波紋は 1 フレームあたり rippleMaxPerFrame 個まで（カメラが水中なら立てない）
     int ripplesLeft = (rain.ripples && camVisible_ > 0.0f) ? rain.rippleMaxPerFrame : 0;
     activeDrops_ = 0;
-    const RC::Matrix4x4 viewProj = ::Multiply(view_, proj_);
+    const Chaso::Matrix4x4 viewProj = ::Chaso::Multiply(view_, proj_);
     for (int i = 0; i < static_cast<int>(drops_.size()); ++i) {
       Drop &d = drops_[i];
       if (i >= target) {
@@ -1671,7 +1669,7 @@ private:
       if (d.pos.y <= waterY_) {
         // 着水：波紋と輪
         if (ripplesLeft > 0 && Rand01() < rain.rippleChance) {
-          if (RC::AddWaveSourceAtWorld(d.pos.x, d.pos.z, rain.rippleRadius, -rain.rippleStrength)) --ripplesLeft;
+          if (Chaso::AddWaveSourceAtWorld(d.pos.x, d.pos.z, rain.rippleRadius, -rain.rippleStrength)) --ripplesLeft;
         }
         if (rain.rings && static_cast<int>(rings_.size()) < rain.ringMax) rings_.push_back({V3(d.pos.x, waterY_, d.pos.z), 0.0f});
         d.alive = false;
@@ -1700,7 +1698,7 @@ private:
   /// @brief 雨粒を「streakTime 秒前の位置 → 現在位置」の筋として描き、着水の輪も描く
   /// @param view ビュー行列
   /// @param viewProj ビュー × 射影行列
-  void DrawRain(const RC::Matrix4x4 &view, const RC::Matrix4x4 &viewProj) {
+  void DrawRain(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &viewProj) {
     if (activeDrops_ <= 0 && rings_.empty()) return;
     const float vis = camVisible_;
     // 3D で描くときは筋は OnRender3D 側。ここでは着水の輪だけ
@@ -1708,33 +1706,33 @@ private:
     for (const Drop &d : drops_) {
       if (!lines2D) break;
       if (!d.alive) continue;
-      const RC::Vector3 tail =
+      const Chaso::Vector3 tail =
           V3(d.pos.x - d.vel.x * rain.streakTime, d.pos.y - d.vel.y * rain.streakTime, d.pos.z - d.vel.z * rain.streakTime);
-      RC::Vector2 a, b;
+      Chaso::Vector2 a, b;
       float da, db;
       if (!Project(d.pos, view, viewProj, rain.nearDepth * 0.5f, a, da)) continue;
       if (!Project(tail, view, viewProj, rain.nearDepth * 0.5f, b, db)) continue;
       // 生まれた直後はふわっと出す。手前ほど少し薄く（大きくぼけた粒の代わり）
       const float fadeIn = Smooth01(d.age / 0.12f);
       const float nearFade = Smooth01((da - rain.nearDepth * 0.5f) / (rain.nearDepth * 1.5f));
-      RC::Vector4 c = rain.color;
+      Chaso::Vector4 c = rain.color;
       c.w *= vis * fadeIn * (0.4f + 0.6f * nearFade);
       if (c.w <= 0.003f) continue;
-      RC::DrawLine(b, a, c, rain.thickness, 1.0f);
+      Chaso::DrawLine(b, a, c, rain.thickness, 1.0f);
     }
     // 着水の輪：半径（m）を奥行きで px に換算し、広がりながら薄れる
     for (const Ring &r : rings_) {
       const float t = std::clamp(r.age / (std::max)(rain.ringLife, 0.01f), 0.0f, 1.0f);
-      RC::Vector2 s;
+      Chaso::Vector2 s;
       float depth;
       if (!Project(r.pos, view, viewProj, 0.1f, s, depth)) continue;
       // 焦点距離（px）= proj[1][1] × 画面の高さ / 2
       const float focal = proj_.m[1][1] * screenH_ * 0.5f;
       const float px = (std::max)(1.0f, rain.ringSize * t * focal / (std::max)(depth, 0.1f));
-      RC::Vector4 c = rain.ringColor;
+      Chaso::Vector4 c = rain.ringColor;
       c.w *= vis * (1.0f - t);
       if (c.w <= 0.003f) continue;
-      RC::DrawCircle(s, px, c, kWire, 1.0f);
+      Chaso::DrawCircle(s, px, c, Chaso::kWire, 1.0f);
     }
   }
 
@@ -1755,10 +1753,10 @@ private:
   ///          不透明度は粒ごとに変えられない（1 回のインスタンス描画で色は 1 つ）ので、
   ///          kAlphaBins 段階に振り分けてまとめて描く。
   void DrawRain3D() {
-    if (activeDrops_ <= 0 || rainModel_ < 0 || !RC::IsModelReady(rainModel_)) return;
+    if (activeDrops_ <= 0 || rainModel_ < 0 || !Chaso::IsModelReady(rainModel_)) return;
     if (!rainModelLit_) {
       // 雨筋は光の向きで暗くならないようにライティングを切る
-      RC::SetModelLightingMode(rainModel_, LightingMode::None);
+      Chaso::SetModelLightingMode(rainModel_, Chaso::LightingMode::None);
       rainModelLit_ = true;
     }
     for (auto &bin : rainBins_) bin.clear();
@@ -1766,21 +1764,21 @@ private:
     const float pxPerDepth = 2.0f / (std::max)(proj_.m[1][1] * screenH_, 1.0f);
     for (const Drop &d : drops_) {
       if (!d.alive) continue;
-      const RC::Vector3 tail =
+      const Chaso::Vector3 tail =
           V3(d.pos.x - d.vel.x * rain.streakTime, d.pos.y - d.vel.y * rain.streakTime, d.pos.z - d.vel.z * rain.streakTime);
       float vx, vy, vz, vw;
       TransformPoint(d.pos, view_, vx, vy, vz, vw);
       if (vz < rain.nearDepth * 0.5f) continue;
       const float a = RainDropAlpha(d, vz);
       if (a <= 0.01f) continue;
-      const RC::Vector3 dir = V3(d.pos.x - tail.x, d.pos.y - tail.y, d.pos.z - tail.z);
+      const Chaso::Vector3 dir = V3(d.pos.x - tail.x, d.pos.y - tail.y, d.pos.z - tail.z);
       const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
       if (len < 1e-4f) continue;
       // 単位立方体のローカル Y 軸を筋の向き n に合わせる（MakeAffineMatrix は X→Y→Z の順に回す）
       //   Y 軸の行き先 = (-cos(rx)·sin(rz), cos(rx)·cos(rz), sin(rx)) なので
       //   rx = asin(n.z), rz = atan2(-n.x, n.y)
-      const RC::Vector3 n = V3(dir.x / len, dir.y / len, dir.z / len);
-      Transform t{};
+      const Chaso::Vector3 n = V3(dir.x / len, dir.y / len, dir.z / len);
+      Chaso::Transform t{};
       const float w = (std::max)(rain.thickness, 0.3f) * pxPerDepth * vz;
       t.scale = V3(w, len, w);
       t.rotation = V3(std::asin(std::clamp(n.z, -1.0f, 1.0f)), 0.0f, std::atan2(-n.x, n.y));
@@ -1790,11 +1788,11 @@ private:
     }
     for (int i = 0; i < kAlphaBins; ++i) {
       if (rainBins_[i].empty()) continue;
-      RC::Vector4 c = rain.color;
+      Chaso::Vector4 c = rain.color;
       c.w *= (static_cast<float>(i) + 0.5f) / static_cast<float>(kAlphaBins);
       // 不透明扱い（α = 1）になると Opaque の PSO で描かれて半透明にならないので上限を付ける
       c.w = (std::min)(c.w, 0.99f);
-      RC::DrawModelBatchColored(rainModel_, rainBins_[i], c, rainTex_, true);
+      Chaso::DrawModelBatchColored(rainModel_, rainBins_[i], c, rainTex_, true);
     }
   }
 
@@ -1805,7 +1803,7 @@ private:
   /// @brief 画面内のランダムな位置に雪片を生み、大きさ・落下速度・揺れ・明るさをばらつかせる
   /// @param f 生成先の雪片（生めなければ alive = false のまま）
   void SpawnFlake(Flake &f) {
-    RC::Vector3 p;
+    Chaso::Vector3 p;
     f.alive = false;
     if (!viewValid_ || !RandomPointInView(snow.nearDepth, SpawnMargin(), p)) return;
     f.pos = p;
@@ -1829,7 +1827,7 @@ private:
     const int target = static_cast<int>(static_cast<float>(snow.maxFlakes) * lv + 0.5f);
     if (static_cast<int>(flakes_.size()) < snow.maxFlakes) flakes_.resize(snow.maxFlakes);
     activeFlakes_ = 0;
-    const RC::Matrix4x4 viewProj = ::Multiply(view_, proj_);
+    const Chaso::Matrix4x4 viewProj = ::Chaso::Multiply(view_, proj_);
     for (int i = 0; i < static_cast<int>(flakes_.size()); ++i) {
       Flake &f = flakes_[i];
       // target 以降の雪片は新しく生まず、残っているものは落とし切る（雨と同じ）
@@ -1879,14 +1877,14 @@ private:
   /// @brief 雪片を奥行きに応じた大きさの丸で描く（カメラ直近の大きく映るものはぼけ玉にする）
   /// @param view ビュー行列
   /// @param viewProj ビュー × 射影行列
-  void DrawSnow(const RC::Matrix4x4 &view, const RC::Matrix4x4 &viewProj) {
+  void DrawSnow(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &viewProj) {
     if (activeFlakes_ <= 0) return;
     // 焦点距離（px）。雪片の半径（m）を px に換算する。濃さの遠近はカメラ〜水面の高さを基準にする
     const float focal = proj_.m[1][1] * screenH_ * 0.5f;
     const float maxDepth = (std::max)(camPos_.y - waterY_, snow.nearDepth + 1.0f);
     for (const Flake &f : flakes_) {
       if (!f.alive) continue;
-      RC::Vector2 s;
+      Chaso::Vector2 s;
       float depth;
       if (!Project(f.pos, view, viewProj, snow.nearDepth * 0.5f, s, depth)) continue;
       const float px = f.size * focal / (std::max)(depth, 0.1f);
@@ -1897,41 +1895,41 @@ private:
       a *= camVisible_ * Smooth01(f.age / 0.4f);
       if (f.melt >= 0.0f) a *= 1.0f - std::clamp(f.melt / (std::max)(snow.meltTime, 0.01f), 0.0f, 1.0f);
       if (a <= 0.003f) continue;
-      RC::Vector4 c = snow.color;
+      Chaso::Vector4 c = snow.color;
 
       if (px > snow.maxPixelRadius) {
         // カメラ直近：ピントの合わない大きなぼけ玉（輪郭をすべてぼかす）
         const float r = (std::min)(px, snow.bokehMaxPixel);
         c.w = a * snow.bokehAlpha;
-        RC::DrawCircle(s, r, c, kFill, r * 0.9f);
+        Chaso::DrawCircle(s, r, c, Chaso::kFill, r * 0.9f);
         continue;
       }
       const float r = (std::max)(px, 0.7f);
       // まわりの淡い光（大きめの雪片だけ。ふわっとした柔らかさを出す）
       if (snow.haloAlpha > 0.0f && r >= 2.0f) {
         c.w = a * snow.haloAlpha;
-        RC::DrawCircle(s, r * 2.4f, c, kFill, r * 1.8f);
+        Chaso::DrawCircle(s, r * 2.4f, c, Chaso::kFill, r * 1.8f);
       }
       // 芯：輪郭を半径の 6 割ほどぼかして、くっきりした丸（泡・粒っぽさ）を避ける
       c.w = a;
-      RC::DrawCircle(s, r, c, kFill, (std::max)(1.0f, r * 0.6f));
+      Chaso::DrawCircle(s, r, c, Chaso::kFill, (std::max)(1.0f, r * 0.6f));
     }
   }
 
   /// @brief 天候の霞（空気の色）を画面全体に薄く重ねる
   void DrawHaze() {
     if (haze_.w <= 0.002f) return;
-    RC::Vector4 c = haze_;
+    Chaso::Vector4 c = haze_;
     c.w = std::clamp(haze_.w * camVisible_, 0.0f, 1.0f);
-    RC::DrawBox({0.0f, 0.0f}, {screenW_, screenH_}, c, kFill, 0.0f);
+    Chaso::DrawBox({0.0f, 0.0f}, {screenW_, screenH_}, c, Chaso::kFill, 0.0f);
   }
 
   /// @brief 稲光の明滅を画面全体の矩形で描く
   void DrawFlash() {
     if (flash_ <= 0.002f || lightning.screenAlpha <= 0.0f) return;
-    RC::Vector4 c = lightning.flashColor;
+    Chaso::Vector4 c = lightning.flashColor;
     c.w = std::clamp(flash_ * lightning.screenAlpha * camVisible_, 0.0f, 1.0f);
-    RC::DrawBox({0.0f, 0.0f}, {screenW_, screenH_}, c, kFill, 0.0f);
+    Chaso::DrawBox({0.0f, 0.0f}, {screenW_, screenH_}, c, Chaso::kFill, 0.0f);
   }
 
   // ------------------------------------------------------------------
@@ -1951,13 +1949,13 @@ private:
     /// @brief 書き換える前の平行光源・水面・空の値を控える（控え済みなら何もしない）
     /// @param scene 対象のシーン（nullptr なら何もしない）
     /// @note それぞれシーン内で最初に見つかったエンティティを対象にする
-    void Capture(Scene *scene) {
+    void Capture(Chaso::Scene *scene) {
       if (valid_) return;
       if (!scene) return;
       for (const auto &e : scene->GetEntities()) {
         if (!e) continue;
         if (lightEntity_.expired()) {
-          if (auto *l = e->GetComponent<DirectionalLightComponent>()) {
+          if (auto *l = e->GetComponent<Chaso::DirectionalLightComponent>()) {
             lightEntity_ = e;
             lightColor_ = l->color;
             lightDirection_ = l->direction;
@@ -1967,7 +1965,7 @@ private:
           }
         }
         if (waterEntity_.expired()) {
-          if (auto *w = e->GetComponent<WaterComponent>()) {
+          if (auto *w = e->GetComponent<Chaso::WaterComponent>()) {
             waterEntity_ = e;
             waterShallow_ = w->shallowColor;
             waterDeep_ = w->deepColor;
@@ -1980,7 +1978,7 @@ private:
           }
         }
         if (skyEntity_.expired()) {
-          if (auto *s = e->GetComponent<SkyboxComponent>()) {
+          if (auto *s = e->GetComponent<Chaso::SkyboxComponent>()) {
             skyEntity_ = e;
             skyColor_ = s->color;
           }
@@ -1993,7 +1991,7 @@ private:
     void Restore() {
       if (!valid_) return;
       if (auto e = lightEntity_.lock()) {
-        if (auto *l = e->GetComponent<DirectionalLightComponent>()) {
+        if (auto *l = e->GetComponent<Chaso::DirectionalLightComponent>()) {
           l->color = lightColor_;
           l->direction = lightDirection_;
           l->intensity = lightIntensity_;
@@ -2002,7 +2000,7 @@ private:
         }
       }
       if (auto e = waterEntity_.lock()) {
-        if (auto *w = e->GetComponent<WaterComponent>()) {
+        if (auto *w = e->GetComponent<Chaso::WaterComponent>()) {
           w->shallowColor = waterShallow_;
           w->deepColor = waterDeep_;
           w->sssColor = waterSss_;
@@ -2014,20 +2012,20 @@ private:
         }
       }
       if (auto e = skyEntity_.lock()) {
-        if (auto *s = e->GetComponent<SkyboxComponent>()) s->color = skyColor_;
+        if (auto *s = e->GetComponent<Chaso::SkyboxComponent>()) s->color = skyColor_;
       }
       *this = SceneSnapshot{};
     }
 
     /// @brief 控えた平行光源のエンティティ
     /// @return エンティティ（無い・破棄済みなら nullptr）
-    std::shared_ptr<Entity> LightEntity() const { return lightEntity_.lock(); }
+    std::shared_ptr<Chaso::Entity> LightEntity() const { return lightEntity_.lock(); }
     /// @brief 控えた水面のエンティティ
     /// @return エンティティ（無い・破棄済みなら nullptr）
-    std::shared_ptr<Entity> WaterEntity() const { return waterEntity_.lock(); }
+    std::shared_ptr<Chaso::Entity> WaterEntity() const { return waterEntity_.lock(); }
     /// @brief 控えた空のエンティティ
     /// @return エンティティ（無い・破棄済みなら nullptr）
-    std::shared_ptr<Entity> SkyEntity() const { return skyEntity_.lock(); }
+    std::shared_ptr<Chaso::Entity> SkyEntity() const { return skyEntity_.lock(); }
     /// @brief 控えた波の高さ（天候の補正の基準）
     /// @return 波の高さ
     float WaveHeight() const { return waveHeight_; }
@@ -2040,16 +2038,16 @@ private:
 
   private:
     bool valid_ = false;
-    std::weak_ptr<Entity> lightEntity_, waterEntity_, skyEntity_;
-    RC::Vector4 lightColor_{};
-    RC::Vector3 lightDirection_{};
+    std::weak_ptr<Chaso::Entity> lightEntity_, waterEntity_, skyEntity_;
+    Chaso::Vector4 lightColor_{};
+    Chaso::Vector3 lightDirection_{};
     float lightIntensity_ = 1.0f;
-    RC::Vector3 ambientColor_{};
+    Chaso::Vector3 ambientColor_{};
     float ambientIntensity_ = 0.0f;
-    RC::Vector4 waterShallow_{}, waterDeep_{}, waterSss_{};
+    Chaso::Vector4 waterShallow_{}, waterDeep_{}, waterSss_{};
     float waterEnvironment_ = 0.0f, waterCrestTint_ = 0.0f;
     float waveHeight_ = 0.0f, waveHeight2_ = 0.0f, whitecapCoverage_ = 0.0f;
-    RC::Vector4 skyColor_{};
+    Chaso::Vector4 skyColor_{};
   };
 
   /// @brief 書き換える前の平行光源・水面・空の値を控える（控え済みなら何もしない）
@@ -2076,11 +2074,11 @@ private:
 
     // 平行光源：天候で灰色へ寄せて減光し、稲光の色と強さを重ねる
     if (auto e = saved_.LightEntity()) {
-      if (auto *l = e->GetComponent<DirectionalLightComponent>()) {
-        const RC::Vector3 lc = Desaturate(V3(look.lightColor.x, look.lightColor.y, look.lightColor.z), mod.lightDesaturate);
-        const RC::Vector3 fc = V3(lightning.flashColor.x, lightning.flashColor.y, lightning.flashColor.z);
+      if (auto *l = e->GetComponent<Chaso::DirectionalLightComponent>()) {
+        const Chaso::Vector3 lc = Desaturate(V3(look.lightColor.x, look.lightColor.y, look.lightColor.z), mod.lightDesaturate);
+        const Chaso::Vector3 fc = V3(lightning.flashColor.x, lightning.flashColor.y, lightning.flashColor.z);
         const float f = std::clamp(flash_, 0.0f, 1.0f);
-        const RC::Vector3 c = Lerp3(lc, fc, f);
+        const Chaso::Vector3 c = Lerp3(lc, fc, f);
         l->color = V4(c.x, c.y, c.z, look.lightColor.w);
         l->direction = look.lightDirection;
         l->intensity = look.lightIntensity * mod.lightScale + flash_ * lightning.lightBoost;
@@ -2090,8 +2088,8 @@ private:
     }
     // 水面：色は天候で暗くし、波の高さ・白波はシーン初期値を基準に補正する
     if (auto e = saved_.WaterEntity()) {
-      if (auto *w = e->GetComponent<WaterComponent>()) {
-        auto scaleRgb = [](const RC::Vector4 &c, float s) { return V4(c.x * s, c.y * s, c.z * s, c.w); };
+      if (auto *w = e->GetComponent<Chaso::WaterComponent>()) {
+        auto scaleRgb = [](const Chaso::Vector4 &c, float s) { return V4(c.x * s, c.y * s, c.z * s, c.w); };
         w->shallowColor = scaleRgb(look.waterShallow, mod.waterScale);
         w->deepColor = scaleRgb(look.waterDeep, mod.waterScale);
         w->sssColor = look.waterSss;
@@ -2104,15 +2102,15 @@ private:
     }
     // 空の乗算色
     if (auto e = saved_.SkyEntity()) {
-      if (auto *s = e->GetComponent<SkyboxComponent>()) {
+      if (auto *s = e->GetComponent<Chaso::SkyboxComponent>()) {
         s->color = V4(look.skyColor.x * mod.skyScale, look.skyColor.y * mod.skyScale, look.skyColor.z * mod.skyScale,
                       look.skyColor.w);
       }
     }
     // カラーグレード：TitleScreenScript が積んだもの（積むときに 1 回だけ値を書く）を毎フレーム上書きする。
     // 自分では積まない（遷移の Dissolve より後ろに積まれるのを避けるため）
-    if (PostProcess *pp = RC::GetRenderContext().GetPostProcess()) {
-      if (pp->HasEffect(PostEffectType::ColorGrade)) {
+    if (Chaso::PostProcess *pp = Chaso::GetRenderContext().GetPostProcess()) {
+      if (pp->HasEffect(Chaso::PostEffectType::ColorGrade)) {
         pp->SetGradeExposure(look.gradeExposure + mod.exposureAdd);
         pp->SetGradeContrast((std::max)(0.0f, look.gradeContrast + mod.contrastAdd));
         pp->SetGradeSaturation((std::max)(0.0f, look.gradeSaturation * mod.saturationScale));
@@ -2131,10 +2129,10 @@ private:
     if (rainClip_ < 0) return;
     const float vol = (std::max)(RainLevel(), 0.0f) * rainVolume * camVisible_;
     if (vol > 0.005f) {
-      if (rainVoice_ < 0 || !AudioEngine::Get().IsVoicePlaying(rainVoice_)) {
-        rainVoice_ = AudioEngine::Get().PlaySe(rainClip_, vol, true);
+      if (rainVoice_ < 0 || !Chaso::AudioEngine::Get().IsVoicePlaying(rainVoice_)) {
+        rainVoice_ = Chaso::AudioEngine::Get().PlaySe(rainClip_, vol, true);
       } else {
-        AudioEngine::Get().SetVoiceVolume(rainVoice_, vol);
+        Chaso::AudioEngine::Get().SetVoiceVolume(rainVoice_, vol);
       }
     } else {
       StopRainSound();
@@ -2143,7 +2141,7 @@ private:
 
   /// @brief 雨音のループを止める
   void StopRainSound() {
-    if (rainVoice_ >= 0) AudioEngine::Get().StopVoice(rainVoice_);
+    if (rainVoice_ >= 0) Chaso::AudioEngine::Get().StopVoice(rainVoice_);
     rainVoice_ = -1;
   }
 
@@ -2164,7 +2162,7 @@ private:
   bool flashActive_ = false;
   float flashTime_ = 0.0f;
   float flash_ = 0.0f;
-  RC::Vector4 haze_{1.0f, 1.0f, 1.0f, 0.0f};
+  Chaso::Vector4 haze_{1.0f, 1.0f, 1.0f, 0.0f};
   int pulseCount_ = 0;
   float pulseT_[3] = {0.0f, 0.0f, 0.0f};
   float pulseA_[3] = {0.0f, 0.0f, 0.0f};
@@ -2173,13 +2171,13 @@ private:
 
   // 画面
   bool viewValid_ = false;
-  RC::Vector3 camPos_{};
-  RC::Vector3 camFwd_{0.0f, -1.0f, 0.0f};
+  Chaso::Vector3 camPos_{};
+  Chaso::Vector3 camFwd_{0.0f, -1.0f, 0.0f};
   float waterY_ = 0.0f;
   float camVisible_ = 1.0f;
   float screenW_ = 1280.0f, screenH_ = 720.0f;
-  RC::Matrix4x4 view_{};
-  RC::Matrix4x4 proj_{};
+  Chaso::Matrix4x4 view_{};
+  Chaso::Matrix4x4 proj_{};
 
   // 3D の雨筋
   static constexpr const char *kRainModelPath = "Resources/model/cube/cube.obj"; ///< 単位立方体（±0.5）
@@ -2188,7 +2186,7 @@ private:
   int rainModel_ = -1;
   int rainTex_ = -1;
   bool rainModelLit_ = false; ///< ライティングを切る設定を済ませたか（モデルの非同期ロード完了後に 1 回）
-  std::array<std::vector<Transform>, kAlphaBins> rainBins_;
+  std::array<std::vector<Chaso::Transform>, kAlphaBins> rainBins_;
 
   // 粒
   std::vector<Drop> drops_;

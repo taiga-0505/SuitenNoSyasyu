@@ -12,6 +12,7 @@
 #include "Game/Framework/TransitionDemo.h"
 #include "Game/Framework/UnderwaterLook.h"
 #include "Game/Framework/WaterCameraFx.h"
+#include "Game/Framework/UiLayout.h"
 #include "Scene.h"
 #include "SceneFlow.h"
 #include "Common/Tween/Easing.h"
@@ -93,7 +94,7 @@
 ///     - State パターン: ボタンを選んでいる / 決定後の退出演出（UI フェード → 飛び込み）/ 遷移待ち、の
 ///       3 状態を StateMachine<ResultScreenScript> の状態クラスにした。以前は decided_ / leaving_ の
 ///       bool 2 つの組み合わせで表しており、退出演出だけが使う経過時間や遷移先も本体に散らばっていた。
-class ResultScreenScript : public ScriptableEntity {
+class ResultScreenScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 退出演出の状態・ボタンのコマンドを片付ける
   /// @note 状態クラス・コマンドはクラス定義の後ろで定義するので、デストラクタも後ろで定義する
@@ -115,7 +116,7 @@ public:
   /// @brief 文言・フォント・表示切り替え・色の設定項目を JSON にする
   /// @return 演出パラメータを除いた設定項目の JSON
   nlohmann::json SerializeBase() const {
-    auto v4 = [](const RC::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
+    auto v4 = [](const Chaso::Vector4 &c) { return nlohmann::json{c.x, c.y, c.z, c.w}; };
     return {
         {"titleText", titleText_},
         {"subtitleText", subtitleText_},
@@ -150,7 +151,7 @@ public:
     auto readS = [&](const char *key, std::string &out) {
       if (j.contains(key) && j[key].is_string()) out = j[key].get<std::string>();
     };
-    auto readVec4 = [&](const char *key, RC::Vector4 &out) {
+    auto readVec4 = [&](const char *key, Chaso::Vector4 &out) {
       if (!j.contains(key)) return;
       const auto &c = j[key];
       if (c.is_array() && c.size() >= 4) {
@@ -187,12 +188,12 @@ protected:
   void OnCreate() override {
     // 前のシーン（Game）の障害物が水面の定数バッファに残っていると、
     // ここの水面にも岩の反射波が出てしまう。障害物は無いので空にする。
-    RC::SetWaterObstacles(nullptr, 0);
+    Chaso::SetWaterObstacles(nullptr, 0);
 
     // 表示に使う値をログへ残す（ImGui を使わないので、Release でもここで突き合わせられる）
     {
       const GameSession &s = GameSession::Get();
-      Log::Print("[ResultScreenScript] " + std::string(s.IsCleared() ? "cleared" : "game over") +
+      Chaso::Log::Print("[ResultScreenScript] " + std::string(s.IsCleared() ? "cleared" : "game over") +
                  "  waypoints " + std::to_string(s.WaypointsReached()) + "/" +
                  std::to_string(s.WaypointsTotal()) + "  defeated " +
                  std::to_string(s.EnemiesDefeated()) + "  chests " +
@@ -204,7 +205,7 @@ protected:
     // フォントは基準解像度（1280x720）のサイズ × 実解像度のスケールでロードする。
     // DrawString の scale で拡大するとにじむので、最初から実寸で作る。
     float w = 1280.0f, h = 720.0f;
-    if (SceneContext *ctx = GetSceneContext()) {
+    if (Chaso::SceneContext *ctx = GetSceneContext()) {
       if (ctx->app && ctx->app->width > 0 && ctx->app->height > 0) {
         w = static_cast<float>(ctx->app->width);
         h = static_cast<float>(ctx->app->height);
@@ -214,9 +215,9 @@ protected:
     if (fontScale_ <= 0.0f) fontScale_ = 1.0f;
 
     auto load = [&](const std::string &path, float designPx, uint32_t atlas) {
-      const int handle = RC::LoadFont(path, std::round(designPx * fontScale_), atlas);
+      const int handle = Chaso::LoadFont(path, std::round(designPx * fontScale_), atlas);
       if (handle < 0) {
-        Log::Print("[ResultScreenScript] failed to load font: " + path);
+        Chaso::Log::Print("[ResultScreenScript] failed to load font: " + path);
       }
       return handle;
     };
@@ -235,7 +236,7 @@ protected:
     // ボタンを選ぶ状態から始める
     EnterChoosing();
 
-    if (Input *in = Input::GetInstance()) {
+    if (Chaso::Input *in = Chaso::Input::GetInstance()) {
       in->GetGameMousePosition(lastMouseX_, lastMouseY_);
     }
 
@@ -247,9 +248,9 @@ protected:
 
     // 力尽きて沈んだ（Dive 遷移で入ってきた）ときは、深海から浮上してからパネルを出す。
     // 編集モードでもスクリプトは作られるので、再生中だけ
-    if (SceneContext *ctx = GetSceneContext()) {
-      if (riseParams_.enabled && ctx->isPlaying() && ctx->lastTransition == SceneTransition::Dive) {
-        Scene *scene = GetScene();
+    if (Chaso::SceneContext *ctx = GetSceneContext()) {
+      if (riseParams_.enabled && ctx->IsPlaying() && ctx->lastTransition == Chaso::SceneTransition::Dive) {
+        Chaso::Scene *scene = GetScene();
         if (rise_.Begin(WaterCameraFx::FindMainCamera(scene), WaterCameraFx::FindWaterY(scene), riseParams_,
                         look_, &bubbles_)) {
           uiAlpha_ = 0.0f;
@@ -258,7 +259,7 @@ protected:
       }
       // ステージクリアで空へ抜けた（Ascend 遷移で入ってきた）ときは、白から開けて
       // 空から真上視点へ降りてきてからパネルを出す
-      if (descendParams_.enabled && ctx->isPlaying() && ctx->lastTransition == SceneTransition::Ascend) {
+      if (descendParams_.enabled && ctx->IsPlaying() && ctx->lastTransition == Chaso::SceneTransition::Ascend) {
         if (descend_.Begin(WaterCameraFx::FindMainCamera(GetScene()), descendParams_)) {
           uiAlpha_ = 0.0f;
           uiFadeIn_ = 0.0f;
@@ -298,7 +299,7 @@ protected:
     bubbles_.Destroy();
     auto unload = [](int &handle) {
       if (handle >= 0) {
-        RC::UnloadFont(handle);
+        Chaso::UnloadFont(handle);
         handle = -1;
       }
     };
@@ -314,18 +315,9 @@ protected:
     if (uiAlpha_ <= 0.0f) return; // 飛び込みに入ったら UI は描かない
     float screenW = 1280.0f;
     float screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(screenW, screenH);
     // 1280x720 基準のレイアウトを等倍スケールして中央に置く
-    L_.s = (std::min)(screenW / kDesignW, screenH / kDesignH);
-    if (L_.s <= 0.0f) L_.s = 1.0f;
-    L_.ox = (screenW - kDesignW * L_.s) * 0.5f;
-    L_.oy = (screenH - kDesignH * L_.s) * 0.5f;
-    // フォントはロード時のスケールで作ってあるので、差分だけ DrawString の scale で吸収する
-    L_.fs = (fontScale_ > 0.0f) ? (L_.s / fontScale_) : 1.0f;
+    L_ = UiLayout::Layout::Fit(screenW, screenH, fontScale_);
 
     const GameSession &session = GameSession::Get();
 
@@ -424,19 +416,14 @@ private:
   static constexpr float kBumpTime = 0.16f;      ///< 選択切替時の弾み
 
   // 色
-  static constexpr RC::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};     ///< 生成り（文字）
-  static constexpr RC::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};   ///< 鼠（補足文字）
-  static constexpr RC::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};     ///< 未到達・非選択
-  static constexpr RC::Vector4 kShu = {0.80f, 0.19f, 0.13f, 1.0f};     ///< 朱（被弾・未クリアの一言）
-  static constexpr RC::Vector4 kGold = {0.88f, 0.74f, 0.38f, 1.0f};    ///< 金（終点到達の芯）
+  static constexpr Chaso::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};     ///< 生成り（文字）
+  static constexpr Chaso::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};   ///< 鼠（補足文字）
+  static constexpr Chaso::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};     ///< 未到達・非選択
+  static constexpr Chaso::Vector4 kShu = {0.80f, 0.19f, 0.13f, 1.0f};     ///< 朱（被弾・未クリアの一言）
+  static constexpr Chaso::Vector4 kGold = {0.88f, 0.74f, 0.38f, 1.0f};    ///< 金（終点到達の芯）
 
-  /// @brief 1280x720 基準座標を実画面座標へ変換するための倍率とオフセット
-  struct Layout {
-    float s = 1.0f;  ///< 基準 → 実ピクセルの倍率
-    float ox = 0.0f; ///< 左右の余白（レターボックス）
-    float oy = 0.0f; ///< 上下の余白
-    float fs = 1.0f; ///< DrawString に渡す補正スケール
-  };
+  /// @brief 基準座標を実画面座標へ変換するための倍率とオフセット（UiLayout.h）
+  using Layout = UiLayout::Layout;
   Layout L_;
 
   /// @brief 基準座標の X / Y を実画面座標へ変換する
@@ -452,13 +439,8 @@ private:
   /// @param x 基準座標の X
   /// @param y 基準座標の Y
   /// @return 実画面座標の点
-  RC::Vector2 P(float x, float y) const { return {X(x), Y(y)}; }
+  Chaso::Vector2 P(float x, float y) const { return {X(x), Y(y)}; }
 
-  /// @brief 色の不透明度に係数を掛けた色を作る
-  /// @param c 元の色
-  /// @param a 不透明度に掛ける係数
-  /// @return 不透明度を変えた色
-  static RC::Vector4 WithAlpha(const RC::Vector4 &c, float a) { return {c.x, c.y, c.z, c.w * a}; }
   /// @brief 値を 0〜1 に丸める
   /// @param v 元の値
   /// @return 0〜1 に収めた値
@@ -483,8 +465,8 @@ private:
   /// @param color 文字色（影の濃さもこの不透明度に比例する）
   /// @param align 横方向のそろえ
   /// @param scale ロードしたサイズに対する倍率
-  void Text(int font, const std::string &text, float x, float y, const RC::Vector4 &color,
-            TextAlign align = TextAlign::Left, float scale = 1.0f) const {
+  void Text(int font, const std::string &text, float x, float y, const Chaso::Vector4 &color,
+            Chaso::TextAlign align = Chaso::TextAlign::Left, float scale = 1.0f) const {
     if (font < 0 || text.empty()) return;
     const float sc = scale * L_.fs;
     const float sh = (std::max)(1.0f, S(1.0f));
@@ -496,7 +478,7 @@ private:
   /// @param scale ロードしたサイズに対する倍率
   /// @return 行の高さ。フォントが無ければ kLabelPx を基準にした概算値
   float LineH(int font, float scale = 1.0f) const {
-    return (font >= 0) ? RC::GetFontLineHeight(font, scale * L_.fs) : S(kLabelPx) * scale;
+    return (font >= 0) ? Chaso::GetFontLineHeight(font, scale * L_.fs) : S(kLabelPx) * scale;
   }
   /// @brief 文字列の描画幅（実画面座標）を求める
   /// @param font フォントハンドル
@@ -504,7 +486,7 @@ private:
   /// @param scale ロードしたサイズに対する倍率
   /// @return 描画幅。フォントが無ければ 0
   float TextW(int font, const std::string &text, float scale = 1.0f) const {
-    return (font >= 0) ? RC::MeasureString(font, text, scale * L_.fs).x : 0.0f;
+    return (font >= 0) ? Chaso::MeasureString(font, text, scale * L_.fs).x : 0.0f;
   }
 
   // ------------------------------------------------------------------
@@ -513,19 +495,19 @@ private:
 
   /// @brief 墨のパネル（二重の細枠 ＋ 四隅の飾り）を描く
   void DrawPanel() const {
-    const RC::Vector2 tl = P(kPanelL, kPanelT);
-    const RC::Vector2 br = P(kPanelR, PanelBottom());
+    const Chaso::Vector2 tl = P(kPanelL, kPanelT);
+    const Chaso::Vector2 br = P(kPanelR, PanelBottom());
     UiBox(tl, br, panelColor_);
 
     // 内側と外側の細い枠。和綴じの表紙のように 2 本引く
     const float in1 = S(6.0f), in2 = S(11.0f);
-    UiBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, WithAlpha(kInk, 0.55f), kWire);
-    UiBox({tl.x + in2, tl.y + in2}, {br.x - in2, br.y - in2}, WithAlpha(kInk, 0.22f), kWire);
+    UiBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, UiLayout::WithAlpha(kInk, 0.55f), Chaso::kWire);
+    UiBox({tl.x + in2, tl.y + in2}, {br.x - in2, br.y - in2}, UiLayout::WithAlpha(kInk, 0.22f), Chaso::kWire);
 
     // 四隅の飾り（L 字）
     const float arm = S(22.0f);
     const float th = (std::max)(1.0f, S(2.0f));
-    const RC::Vector4 c = WithAlpha(accentColor_, 0.9f);
+    const Chaso::Vector4 c = UiLayout::WithAlpha(accentColor_, 0.9f);
     const float o = S(2.0f);
     UiLine({tl.x + o, tl.y + o}, {tl.x + o + arm, tl.y + o}, c, th);
     UiLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
@@ -545,24 +527,24 @@ private:
     // 見出し：左右に細い罫を伸ばす
     const float headTop = Y(58.0f);
     const float headH = LineH(headingFont_);
-    Text(headingFont_, titleText_, cx, headTop, kInk, TextAlign::Center);
+    Text(headingFont_, titleText_, cx, headTop, kInk, Chaso::TextAlign::Center);
     const float halfW = TextW(headingFont_, titleText_) * 0.5f + S(28.0f);
     const float ruleY = headTop + headH * 0.56f;
     const float ruleLen = S(150.0f);
-    UiLine({cx - halfW - ruleLen, ruleY}, {cx - halfW, ruleY}, WithAlpha(kInk, 0.5f),
+    UiLine({cx - halfW - ruleLen, ruleY}, {cx - halfW, ruleY}, UiLayout::WithAlpha(kInk, 0.5f),
                  (std::max)(1.0f, S(1.0f)));
-    UiLine({cx + halfW, ruleY}, {cx + halfW + ruleLen, ruleY}, WithAlpha(kInk, 0.5f),
+    UiLine({cx + halfW, ruleY}, {cx + halfW + ruleLen, ruleY}, UiLayout::WithAlpha(kInk, 0.5f),
                  (std::max)(1.0f, S(1.0f)));
     // 罫の外端に小さな点
-    UiCircle({cx - halfW - ruleLen, ruleY}, S(2.5f), WithAlpha(kInk, 0.6f));
-    UiCircle({cx + halfW + ruleLen, ruleY}, S(2.5f), WithAlpha(kInk, 0.6f));
+    UiCircle({cx - halfW - ruleLen, ruleY}, S(2.5f), UiLayout::WithAlpha(kInk, 0.6f));
+    UiCircle({cx + halfW + ruleLen, ruleY}, S(2.5f), UiLayout::WithAlpha(kInk, 0.6f));
 
     // 欧文（小さく、控えめに）。ゲームオーバー時は GAME OVER に差し替える
     const bool cleared = session.IsCleared();
     const std::string &subtitle = cleared ? subtitleText_ : failSubtitleText_;
     if (!subtitle.empty()) {
       Text(labelFont_, subtitle, cx, headTop + headH - S(2.0f),
-           cleared ? WithAlpha(kMuted, 0.85f) : WithAlpha(kShu, 0.95f), TextAlign::Center, 0.75f);
+           cleared ? UiLayout::WithAlpha(kMuted, 0.85f) : UiLayout::WithAlpha(kShu, 0.95f), Chaso::TextAlign::Center, 0.75f);
     }
 
     // クリア／未クリアの一言（パネル内の最上段）。ステージから来たときは面の名前を前に添える
@@ -570,8 +552,8 @@ private:
     if (const int stage = StageProgress::Get().Current(); stage >= 0) {
       line = "第" + std::to_string(stage + 1) + "面 " + StageProgress::Info(stage).title + "　" + line;
     }
-    const RC::Vector4 col = cleared ? accentColor_ : WithAlpha(kShu, 0.9f);
-    Text(labelFont_, line, cx, Y(kPanelT + 22.0f), col, TextAlign::Center, 1.05f);
+    const Chaso::Vector4 col = cleared ? accentColor_ : UiLayout::WithAlpha(kShu, 0.9f);
+    Text(labelFont_, line, cx, Y(kPanelT + 22.0f), col, Chaso::TextAlign::Center, 1.05f);
   }
 
   /// @brief ウェイポイント達成率（ラベル・大きな％・通過数・航路ゲージ）を、カウントアップしながら描く
@@ -589,7 +571,7 @@ private:
     const float labelY = Y(kPanelT + 62.0f);
     Text(labelFont_, "航路達成率", left, labelY, accentColor_);
     Text(labelFont_, "WAYPOINT", left + TextW(labelFont_, "航路達成率") + S(14.0f),
-         labelY + S(4.0f), WithAlpha(kMuted, 0.7f), TextAlign::Left, 0.7f);
+         labelY + S(4.0f), UiLayout::WithAlpha(kMuted, 0.7f), Chaso::TextAlign::Left, 0.7f);
 
     // 大きな％（カウントアップ）
     const int shown = static_cast<int>(std::floor(rate * 100.0f * t + 0.5f));
@@ -599,7 +581,7 @@ private:
     const float numW = TextW(numberFont_, num);
     const float numH = LineH(numberFont_);
     Text(headingFont_, "%", left + numW + S(6.0f), numY + numH - LineH(headingFont_) - S(10.0f),
-         WithAlpha(kInk, 0.9f));
+         UiLayout::WithAlpha(kInk, 0.9f));
 
     // 通過数（％の右に添える）
     {
@@ -620,7 +602,7 @@ private:
     const float gx1 = right - S(8.0f);
     const float thin = (std::max)(1.0f, S(3.0f));
     const float thick = (std::max)(1.0f, S(4.0f));
-    UiLine({gx0, gy}, {gx1, gy}, WithAlpha(kDim, 0.55f), thin);
+    UiLine({gx0, gy}, {gx1, gy}, UiLayout::WithAlpha(kDim, 0.55f), thin);
 
     // 塗る割合は通過数 / 総数（総数が無ければ達成率）に演出の進行度を掛けたもの
     const float fill = (total > 0) ? (static_cast<float>(reached) / static_cast<float>(total)) * t
@@ -630,7 +612,7 @@ private:
     }
 
     // 出発点（小さな中空の丸）
-    UiCircle({gx0, gy}, S(5.0f), WithAlpha(kInk, 0.9f));
+    UiCircle({gx0, gy}, S(5.0f), UiLayout::WithAlpha(kInk, 0.9f));
     UiCircle({gx0, gy}, S(2.5f), panelColorOpaque());
 
     // 地点。多すぎるときは丸を間引く（線の塗りだけで割合は分かる）
@@ -645,18 +627,18 @@ private:
         const bool lit = (i < reached) && (pos <= fill + 1e-4f);
         if (last) {
           // 終点：ひと回り大きく、到達していれば金色の芯を入れる
-          UiCircle({dx, gy}, S(9.0f), lit ? kInk : WithAlpha(kDim, 0.9f));
-          UiCircle({dx, gy}, S(5.5f), lit ? WithAlpha(selectedColor_, 1.0f) : panelColorOpaque());
+          UiCircle({dx, gy}, S(9.0f), lit ? kInk : UiLayout::WithAlpha(kDim, 0.9f));
+          UiCircle({dx, gy}, S(5.5f), lit ? UiLayout::WithAlpha(selectedColor_, 1.0f) : panelColorOpaque());
           if (lit) UiCircle({dx, gy}, S(2.5f), kGold);
         } else {
-          UiCircle({dx, gy}, S(6.0f), lit ? kInk : WithAlpha(kDim, 0.8f));
-          UiCircle({dx, gy}, S(3.0f), lit ? WithAlpha(selectedColor_, 1.0f) : panelColorOpaque());
+          UiCircle({dx, gy}, S(6.0f), lit ? kInk : UiLayout::WithAlpha(kDim, 0.8f));
+          UiCircle({dx, gy}, S(3.0f), lit ? UiLayout::WithAlpha(selectedColor_, 1.0f) : panelColorOpaque());
         }
       }
     }
     // 到達点のいちばん先に、いま塗っている先端の光
     if (fill > 0.0f && fill < 1.0f) {
-      UiCircle({gx0 + (gx1 - gx0) * fill, gy}, S(4.0f), WithAlpha(kInk, 0.9f));
+      UiCircle({gx0 + (gx1 - gx0) * fill, gy}, S(4.0f), UiLayout::WithAlpha(kInk, 0.9f));
     }
   }
 
@@ -676,20 +658,20 @@ private:
 
     // 行の下の薄い罫線
     auto drawRule = [&](float y, float a) {
-      UiLine({left, y}, {right, y}, WithAlpha(kInk, 0.18f * a), (std::max)(1.0f, S(1.0f)));
+      UiLine({left, y}, {right, y}, UiLayout::WithAlpha(kInk, 0.18f * a), (std::max)(1.0f, S(1.0f)));
     };
 
     // 行のラベル（和文 ＋ 小さな欧文）を左に置く
     auto drawLabel = [&](const std::string &jp, const std::string &en, float y, float a) {
-      Text(labelFont_, jp, left, y, WithAlpha(kInk, a));
+      Text(labelFont_, jp, left, y, UiLayout::WithAlpha(kInk, a));
       Text(labelFont_, en, left + TextW(labelFont_, jp) + S(14.0f), y + S(4.0f),
-           WithAlpha(kMuted, 0.7f * a), TextAlign::Left, 0.7f);
+           UiLayout::WithAlpha(kMuted, 0.7f * a), Chaso::TextAlign::Left, 0.7f);
     };
     // 行の数値を右端に置き、その左端の x を返す（単位やコマを続けて置くため）
     const float valueY = (rowH - LineH(valueFont_)) * 0.5f;
-    auto drawValue = [&](const std::string &value, float rightX, float y, const RC::Vector4 &color,
+    auto drawValue = [&](const std::string &value, float rightX, float y, const Chaso::Vector4 &color,
                          float a) {
-      Text(valueFont_, value, rightX, y + valueY, WithAlpha(color, a), TextAlign::Right);
+      Text(valueFont_, value, rightX, y + valueY, UiLayout::WithAlpha(color, a), Chaso::TextAlign::Right);
       return rightX - TextW(valueFont_, value);
     };
 
@@ -700,7 +682,7 @@ private:
       drawLabel("撃破数", "DEFEATED", ty, a);
       const std::string unit = "体";
       const float unitW = TextW(labelFont_, unit);
-      Text(labelFont_, unit, right, ty, WithAlpha(kMuted, a), TextAlign::Right);
+      Text(labelFont_, unit, right, ty, UiLayout::WithAlpha(kMuted, a), Chaso::TextAlign::Right);
       drawValue(std::to_string(session.EnemiesDefeated()), right - unitW - S(8.0f), rowY, kInk, a);
       drawRule(rowY + rowH, a);
       rowY += rowH;
@@ -714,7 +696,7 @@ private:
       drawLabel("宝箱", "TREASURE", ty, a);
       const std::string unit = "個";
       const float unitW = TextW(labelFont_, unit);
-      Text(labelFont_, unit, right, ty, WithAlpha(kMuted, a), TextAlign::Right);
+      Text(labelFont_, unit, right, ty, UiLayout::WithAlpha(kMuted, a), Chaso::TextAlign::Right);
       const int chests = session.ChestsCollected();
       drawValue(std::to_string(chests), right - unitW - S(8.0f), rowY, chests > 0 ? kInk : kMuted, a);
       drawRule(rowY + rowH, a);
@@ -742,12 +724,12 @@ private:
         const float py = rowY + (rowH - pipH) * 0.5f;
         for (int i = 0; i < maxHp; ++i) {
           const bool remain = i < (maxHp - lost);
-          const RC::Vector4 c = remain ? WithAlpha(accentColor_, 0.95f * a) : WithAlpha(kShu, 0.95f * a);
+          const Chaso::Vector4 c = remain ? UiLayout::WithAlpha(accentColor_, 0.95f * a) : UiLayout::WithAlpha(kShu, 0.95f * a);
           UiBox({px, py}, {px + pipW, py + pipH}, c);
           if (!remain) {
             // 削られたコマは中を抜いて「欠け」に見せる
             UiBox({px + S(3.0f), py + S(3.0f)}, {px + pipW - S(3.0f), py + pipH - S(3.0f)},
-                        WithAlpha(panelColorOpaque(), a));
+                        UiLayout::WithAlpha(panelColorOpaque(), a));
           }
           px += pipW + gap;
         }
@@ -809,31 +791,31 @@ private:
         t = cy + (t - cy) * k;
         b = cy + (b - cy) * k;
       }
-      const RC::Vector2 tl = P(l, t);
-      const RC::Vector2 br = P(r, b);
+      const Chaso::Vector2 tl = P(l, t);
+      const Chaso::Vector2 br = P(r, b);
 
       // 選択中は藍の塗り・明滅する枠・外側の浅葱の枠・左の三角マーカー、非選択は墨の塗りと鼠の枠
       if (sel) {
-        UiBox(tl, br, WithAlpha(selectedColor_, a));
+        UiBox(tl, br, UiLayout::WithAlpha(selectedColor_, a));
         const float borderA = (0.6f + 0.4f * pulse) * a;
-        UiBox(tl, br, WithAlpha(kInk, borderA), kWire);
+        UiBox(tl, br, UiLayout::WithAlpha(kInk, borderA), Chaso::kWire);
         const float o = S(4.0f);
-        UiBox({tl.x - o, tl.y - o}, {br.x + o, br.y + o}, WithAlpha(accentColor_, 0.5f * borderA),
-                    kWire);
+        UiBox({tl.x - o, tl.y - o}, {br.x + o, br.y + o}, UiLayout::WithAlpha(accentColor_, 0.5f * borderA),
+                    Chaso::kWire);
         // 左端の三角マーカー
         const float mx = tl.x - S(18.0f);
         const float my = (tl.y + br.y) * 0.5f;
         UiTriangle({mx - S(6.0f), my - S(7.0f)}, {mx + S(6.0f), my}, {mx - S(6.0f), my + S(7.0f)},
-                         WithAlpha(accentColor_, a));
+                         UiLayout::WithAlpha(accentColor_, a));
       } else {
-        UiBox(tl, br, WithAlpha(panelColor_, a));
-        UiBox(tl, br, WithAlpha(kDim, 0.8f * a), kWire);
+        UiBox(tl, br, UiLayout::WithAlpha(panelColor_, a));
+        UiBox(tl, br, UiLayout::WithAlpha(kDim, 0.8f * a), Chaso::kWire);
       }
 
       const std::string &label = ChoiceLabel(i);
       const float lh = LineH(buttonFont_);
       Text(buttonFont_, label, (tl.x + br.x) * 0.5f, (tl.y + br.y) * 0.5f - lh * 0.5f,
-           WithAlpha(sel ? kInk : kMuted, a), TextAlign::Center);
+           UiLayout::WithAlpha(sel ? kInk : kMuted, a), Chaso::TextAlign::Center);
     }
   }
 
@@ -847,16 +829,16 @@ private:
     if (unlocked >= 0 && GameSession::Get().IsCleared()) {
       const std::string notice = "第" + std::to_string(unlocked + 1) + "面「" +
                                  StageProgress::Info(unlocked).title + "」が解放された";
-      Text(labelFont_, notice, X(kDesignW * 0.5f), Y(PanelBottom() + 14.0f), WithAlpha(kGold, a),
-           TextAlign::Center, 0.9f);
+      Text(labelFont_, notice, X(kDesignW * 0.5f), Y(PanelBottom() + 14.0f), UiLayout::WithAlpha(kGold, a),
+           Chaso::TextAlign::Center, 0.9f);
     }
     Text(labelFont_, text, X(kDesignW * 0.5f), Y(PanelBottom() + kButtonGap + 54.0f),
-         WithAlpha(kMuted, 0.8f * a), TextAlign::Center, 0.85f);
+         UiLayout::WithAlpha(kMuted, 0.8f * a), Chaso::TextAlign::Center, 0.85f);
   }
 
   /// @brief パネル色を不透明にした色を返す（丸やコマの中を「抜いた」ように見せるのに使う）
   /// @return 不透明度 1 のパネル色
-  RC::Vector4 panelColorOpaque() const { return {panelColor_.x, panelColor_.y, panelColor_.z, 1.0f}; }
+  Chaso::Vector4 panelColorOpaque() const { return {panelColor_.x, panelColor_.y, panelColor_.z, 1.0f}; }
 
   // ------------------------------------------------------------------
   // 入力
@@ -865,9 +847,9 @@ private:
   /// @brief キーボード・ゲームパッド・マウスの入力から、演出のスキップ・ボタンの選択・決定を処理する
   /// @param machine 遷移を予約するステートマシン（決定したボタンのコマンドに渡す）
   void HandleInput(StateMachine<ResultScreenScript> &machine) {
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!ctx || !ctx->input) return;
-    Input *in = ctx->input;
+    Chaso::Input *in = ctx->input;
 
     // 決定系の入力をまとめる（演出中はスキップに使う）
     bool confirm = GameInput::Triggered(GameInput::kConfirm);
@@ -925,8 +907,8 @@ private:
 
     // 決定: 選んだボタンのコマンドを実行する（素の遷移か、飛び込みを挟むかはコマンドの種類が決める）
     if (!confirm || choices_.empty()) return;
-    SceneContext *sc = GetSceneContext();
-    if (sc && !sc->isPlaying()) return; // 編集モードでは飛ばない（RequestSceneChange と同じ）
+    Chaso::SceneContext *sc = GetSceneContext();
+    if (sc && !sc->IsPlaying()) return; // 編集モードでは飛ばない（RequestSceneChange と同じ）
     ExecuteChoice(std::clamp(selected_, 0, ChoiceCount() - 1), machine);
   }
 
@@ -958,28 +940,28 @@ private:
   /// @brief 色の不透明度に UI 全体のフェード量（uiAlpha_）を掛ける
   /// @param c 元の色
   /// @return フェードを反映した色
-  RC::Vector4 Ui(const RC::Vector4 &c) const { return {c.x, c.y, c.z, c.w * uiAlpha_}; }
-  /// @brief UI のフェードを反映して RC::DrawString / DrawBox / DrawLine / DrawCircle / DrawTriangle を呼ぶラッパー群
-  /// @note 引数は各 RC::Draw* と同じ（color だけ Ui() で不透明度を下げてから渡す）
-  void UiString(int font, const std::string &text, const RC::Vector2 &pos, const RC::Vector4 &color,
-                float scale = 1.0f, TextAlign align = TextAlign::Left) const {
-    RC::DrawString(font, text, pos, Ui(color), scale, align);
+  Chaso::Vector4 Ui(const Chaso::Vector4 &c) const { return {c.x, c.y, c.z, c.w * uiAlpha_}; }
+  /// @brief UI のフェードを反映して Chaso::DrawString / DrawBox / DrawLine / DrawCircle / DrawTriangle を呼ぶラッパー群
+  /// @note 引数は各 Chaso::Draw* と同じ（color だけ Ui() で不透明度を下げてから渡す）
+  void UiString(int font, const std::string &text, const Chaso::Vector2 &pos, const Chaso::Vector4 &color,
+                float scale = 1.0f, Chaso::TextAlign align = Chaso::TextAlign::Left) const {
+    Chaso::DrawString(font, text, pos, Ui(color), scale, align);
   }
-  void UiBox(const RC::Vector2 &a, const RC::Vector2 &b, const RC::Vector4 &color,
-             kFillMode mode = kFill, float feather = 1.0f) const {
-    RC::DrawBox(a, b, Ui(color), mode, feather);
+  void UiBox(const Chaso::Vector2 &a, const Chaso::Vector2 &b, const Chaso::Vector4 &color,
+             Chaso::FillMode mode = Chaso::kFill, float feather = 1.0f) const {
+    Chaso::DrawBox(a, b, Ui(color), mode, feather);
   }
-  void UiLine(const RC::Vector2 &a, const RC::Vector2 &b, const RC::Vector4 &color,
+  void UiLine(const Chaso::Vector2 &a, const Chaso::Vector2 &b, const Chaso::Vector4 &color,
               float thickness = 1.0f, float feather = 1.0f) const {
-    RC::DrawLine(a, b, Ui(color), thickness, feather);
+    Chaso::DrawLine(a, b, Ui(color), thickness, feather);
   }
-  void UiCircle(const RC::Vector2 &c, float r, const RC::Vector4 &color, kFillMode mode = kFill,
+  void UiCircle(const Chaso::Vector2 &c, float r, const Chaso::Vector4 &color, Chaso::FillMode mode = Chaso::kFill,
                 float feather = 1.0f) const {
-    RC::DrawCircle(c, r, Ui(color), mode, feather);
+    Chaso::DrawCircle(c, r, Ui(color), mode, feather);
   }
-  void UiTriangle(const RC::Vector2 &a, const RC::Vector2 &b, const RC::Vector2 &c,
-                  const RC::Vector4 &color, kFillMode mode = kFill, float feather = 1.0f) const {
-    RC::DrawTriangle(a, b, c, Ui(color), mode, feather);
+  void UiTriangle(const Chaso::Vector2 &a, const Chaso::Vector2 &b, const Chaso::Vector2 &c,
+                  const Chaso::Vector4 &color, Chaso::FillMode mode = Chaso::kFill, float feather = 1.0f) const {
+    Chaso::DrawTriangle(a, b, c, Ui(color), mode, feather);
   }
 
   /// @brief 選択中のボタンを変え、変わったときは明滅をやり直して弾ませる
@@ -1028,9 +1010,9 @@ private:
 
   // ---- 色（藍と墨）----
   float dimAlpha_ = 0.22f;
-  RC::Vector4 panelColor_ = {0.05f, 0.06f, 0.09f, 0.74f};    ///< 墨
-  RC::Vector4 accentColor_ = {0.42f, 0.76f, 0.88f, 1.0f};    ///< 浅葱
-  RC::Vector4 selectedColor_ = {0.12f, 0.27f, 0.50f, 0.96f}; ///< 藍
+  Chaso::Vector4 panelColor_ = {0.05f, 0.06f, 0.09f, 0.74f};    ///< 墨
+  Chaso::Vector4 accentColor_ = {0.42f, 0.76f, 0.88f, 1.0f};    ///< 浅葱
+  Chaso::Vector4 selectedColor_ = {0.12f, 0.27f, 0.50f, 0.96f}; ///< 藍
 
   // ---- 決定後：UI を消してから水へ飛び込む ----
   float uiFadeTime_ = 0.35f;
@@ -1216,7 +1198,7 @@ std::unique_ptr<ResultScreenScript::ChoiceCommand> ResultScreenScript::MakeChoic
   std::string target;
   std::string transition;
   if (!LookupTransition(trigger, target, transition) || target.empty()) return nullptr;
-  if (transition == SceneTransitions::kDive) return std::make_unique<DiveChoiceCommand>(label, trigger, target);
+  if (transition == Chaso::SceneTransitions::kDive) return std::make_unique<DiveChoiceCommand>(label, trigger, target);
   return std::make_unique<DirectChoiceCommand>(label, trigger, target);
 }
 
@@ -1259,11 +1241,11 @@ void ResultScreenScript::LeavingState::OnUpdate(ResultScreenScript &owner, State
     owner.uiAlpha_ = 1.0f - WaterCameraFx::Smooth01(time_ / (std::max)(owner.uiFadeTime_, 1e-3f));
     if (owner.uiAlpha_ > 0.0f) return;
     owner.uiAlpha_ = 0.0f;
-    Scene *scene = owner.GetScene();
+    Chaso::Scene *scene = owner.GetScene();
     if (!owner.dive_.Begin(WaterCameraFx::FindMainCamera(scene), WaterCameraFx::FindWaterY(scene),
                            owner.diveParams_, owner.look_, &owner.bubbles_)) {
       // カメラが無い等。演出なしで遷移する
-      Log::Print("[ResultScreenScript] dive could not start, changing scene directly");
+      Chaso::Log::Print("[ResultScreenScript] dive could not start, changing scene directly");
       owner.LeaveDirectly(target_, machine);
       return;
     }
@@ -1277,9 +1259,9 @@ void ResultScreenScript::LeavingState::OnUpdate(ResultScreenScript &owner, State
     return;
   }
   if (!owner.dive_.IsDone() || requested_) return;
-  requested_ = owner.RequestSceneChange(target_, SceneTransitions::kDive);
+  requested_ = owner.RequestSceneChange(target_, Chaso::SceneTransitions::kDive);
   if (!requested_ && owner.dive_.DoneTime() > kLeaveRetrySeconds) {
-    Log::Print("[ResultScreenScript] scene change kept failing, giving up: " + target_);
+    Chaso::Log::Print("[ResultScreenScript] scene change kept failing, giving up: " + target_);
     owner.dive_.End(/*restoreCamera=*/true);
     owner.CancelLeave(machine);
   }
@@ -1289,9 +1271,9 @@ void ResultScreenScript::DirectChoiceCommand::Execute(ResultScreenScript &owner,
                                                       StateMachine<ResultScreenScript> &machine) const {
   if (owner.RequestSceneChange(Target())) {
     machine.ChangeState<DecidedState>();
-    Log::Print("[ResultScreenScript] " + std::string(Trigger()) + " -> " + Target());
+    Chaso::Log::Print("[ResultScreenScript] " + std::string(Trigger()) + " -> " + Target());
   } else {
-    Log::Print("[ResultScreenScript] scene change refused: " + Target());
+    Chaso::Log::Print("[ResultScreenScript] scene change refused: " + Target());
   }
 }
 
@@ -1303,7 +1285,7 @@ void ResultScreenScript::DiveChoiceCommand::Execute(ResultScreenScript &owner,
   }
   // UI を消してから飛び込む。遷移の要求は暗くなりきったあと LeavingState が出す
   machine.ChangeState<LeavingState>(Target());
-  Log::Print("[ResultScreenScript] " + std::string(Trigger()) + " -> dive -> " + Target());
+  Chaso::Log::Print("[ResultScreenScript] " + std::string(Trigger()) + " -> dive -> " + Target());
 }
 
 REGISTER_SCRIPT(ResultScreenScript)

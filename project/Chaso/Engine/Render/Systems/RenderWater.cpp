@@ -2,7 +2,7 @@
 #include "RenderContext.h"
 #include "Mesh/PrimitiveMesh.h"
 #include "Mesh/MeshGenerator.h"
-#include "function/function.h"
+#include "BufferUtil.h"
 #include "RenderInteractiveWater.h"
 #include "RenderFFTOcean.h"
 #include "RenderWaterSurface.h"
@@ -13,8 +13,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace RC {
-
+namespace Chaso {
 // ============================================================================
 // 水面パラメータ用 定数バッファ（GPU b6）
 // ============================================================================
@@ -91,7 +90,7 @@ static_assert(sizeof(WaterParamsCB) % 16 == 0, "WaterParamsCB は 16 バイト�
 // 定数バッファはファイル内の静的変数としてシングルトン的に持つ
 /// @brief 水面パラメータの CB。値は CPU 側に持ち、バインド時に今フレームの領域へ送る
 /// @details 以前は Map しっぱなしの固定 CB だった（CPU と GPU を並行させると上書き競合が起きる）。
-static RC::DynamicCB<WaterParamsCB> s_waterCB;
+static Chaso::DynamicCB<WaterParamsCB> s_waterCB;
 static WaterParamsCB* s_waterCBMapped = nullptr; ///< 書き込み先（= s_waterCB.Ptr()）
 static bool s_waterCBInitialized = false;        ///< EnsureWaterCB 済みか
 
@@ -148,7 +147,7 @@ static D3D12_GPU_DESCRIPTOR_HANDLE CaptureSceneColor(ID3D12GraphicsCommandList *
       s_sceneCopy.Reset();
       return {};
     }
-    s_sceneCopy->SetName(L"RC::WaterSceneColorCopy");
+    s_sceneCopy->SetName(L"Chaso::WaterSceneColorCopy");
     s_sceneCopySrv = core->SRVMan().CreateTexture2D(s_sceneCopy.Get(), desc.Format, 1);
   }
   if (!s_sceneCopySrv.IsValid()) return {};
@@ -599,4 +598,4 @@ void TermWaterResources() {
   SetWaterObstacles(nullptr, 0);
 }
 
-} // namespace RC
+} // namespace Chaso

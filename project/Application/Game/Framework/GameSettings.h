@@ -113,10 +113,10 @@ public:
   ///          音量だけはエンジン側に状態があるので、変更のたびに呼ぶ。
   void Apply() {
     Clamp();
-    auto &audio = AudioEngine::Get();
+    auto &audio = Chaso::AudioEngine::Get();
     audio.SetMasterVolume(masterVolume_);
-    audio.SetBusVolume(AudioBus::BGM, bgmVolume_);
-    audio.SetBusVolume(AudioBus::SE, seVolume_);
+    audio.SetBusVolume(Chaso::AudioBus::BGM, bgmVolume_);
+    audio.SetBusVolume(Chaso::AudioBus::SE, seVolume_);
   }
 
   /// @brief 既定値に戻す（保存はしない）
@@ -145,9 +145,9 @@ public:
       ifs >> j;
       FromJson(j);
       Clamp();
-      Log::Print(std::string("[GameSettings] loaded ") + kPath);
+      Chaso::Log::Print(std::string("[GameSettings] loaded ") + kPath);
     } catch (...) {
-      Log::Print(std::string("[GameSettings] failed to parse ") + kPath + " (using defaults)");
+      Chaso::Log::Print(std::string("[GameSettings] failed to parse ") + kPath + " (using defaults)");
       ResetToDefault();
     }
     loaded_ = true;
@@ -167,7 +167,7 @@ public:
   bool Save() const {
     std::ofstream ofs(Chaso::PrepareSettingPath(kPath));
     if (!ofs.is_open()) {
-      Log::Print(std::string("[GameSettings] failed to open for write: ") + kPath);
+      Chaso::Log::Print(std::string("[GameSettings] failed to open for write: ") + kPath);
       return false;
     }
     ofs << ToJson().dump(2);

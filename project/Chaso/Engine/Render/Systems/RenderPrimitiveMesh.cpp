@@ -5,8 +5,7 @@
 #include "Math/BoundingBox.h"
 #include <algorithm>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 /// @brief アクティブな DirectionalLight のライティングモードをメッシュに同期する
@@ -514,4 +513,4 @@ void SetPrimitiveMeshRoughnessMap(int meshHandle, int texHandle) {
   }
 }
 
-} // namespace RC
+} // namespace Chaso

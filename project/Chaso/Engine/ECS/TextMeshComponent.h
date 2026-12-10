@@ -3,10 +3,11 @@
 #include "IComponent.h"
 #include "Font/TextMeshGenerator.h"
 #include "Math/MathTypes.h"
-#include "struct.h" // TextAlign
+#include "EngineTypes.h" // TextAlign
 #include <nlohmann/json.hpp>
 #include <string>
 
+namespace Chaso {
 /// @class TextMeshComponent
 /// @brief 3D 空間に押し出し文字（3D 文字メッシュ）を描画するコンポーネント
 /// @details
@@ -30,12 +31,12 @@ public:
 
   // ---- 見た目（シリアライズ対象、マテリアルへ反映） ----
   bool visible = true;                          ///< 表示フラグ
-  RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
+  Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
   int lightingMode = -1;                        ///< -1: DirectionalLight に追従 / 0: なし 1: Lambert 2: Half Lambert
   float shininess = 32.0f;                      ///< 光沢
   float environmentCoeff = 0.0f;                ///< 環境マップ映り込み係数
-  RC::Vector2 uvTiling = {1.0f, 1.0f};          ///< UV タイリング
-  RC::Vector2 uvOffset = {0.0f, 0.0f};          ///< UV オフセット
+  Chaso::Vector2 uvTiling = {1.0f, 1.0f};          ///< UV タイリング
+  Chaso::Vector2 uvOffset = {0.0f, 0.0f};          ///< UV オフセット
   std::string texturePath;                      ///< テクスチャ
   std::string normalMapPath;                    ///< 法線マップ
   std::string roughnessMapPath;                 ///< 粗さマップ
@@ -43,7 +44,7 @@ public:
   // ---- 縁取り（アウトライン）。有効/太さの変更でシェルメッシュ再生成、色は即時反映 ----
   bool outlineEnabled = false;                        ///< 縁取りを描くか
   float outlineWidth = 0.05f;                         ///< 縁取りの太さ（em 比。0.05 = 1em の 5%）
-  RC::Vector4 outlineColor = {0.0f, 0.0f, 0.0f, 1.0f}; ///< 縁取り色
+  Chaso::Vector4 outlineColor = {0.0f, 0.0f, 0.0f, 1.0f}; ///< 縁取り色
   bool outlineUnlit = true;                           ///< true: 単色（ライティングなし）/ false: 本体と同じライティング
 
   // ---- ランタイム（保存しない） ----
@@ -53,11 +54,11 @@ public:
   int normalMapOverride = -1;    ///< 法線マップハンドル
   int roughnessMapOverride = -1; ///< 粗さマップハンドル
   bool built = false;            ///< 一度でも生成を試みたか
-  RC::TextMeshDesc builtDesc;    ///< 現在のメッシュを生成したときのパラメータ
+  Chaso::TextMeshDesc builtDesc;    ///< 現在のメッシュを生成したときのパラメータ
   bool builtOutlineEnabled = false; ///< 生成時の outlineEnabled
   float builtOutlineWidth = 0.0f;   ///< 生成時の outlineWidth
-  RC::TextMeshInfo info;         ///< 生成されたメッシュのローカル AABB・頂点数（Inspector 表示用）
-  RC::TextMeshInfo outlineInfo;  ///< 縁取りシェルの AABB・頂点数
+  Chaso::TextMeshInfo info;         ///< 生成されたメッシュのローカル AABB・頂点数（Inspector 表示用）
+  Chaso::TextMeshInfo outlineInfo;  ///< 縁取りシェルの AABB・頂点数
 
   /// @brief 本体メッシュが生成済みかを返す
   /// @return meshHandle が 0 以上なら true
@@ -69,8 +70,8 @@ public:
 
   /// @brief 現在の設定から生成パラメータを組み立てる
   /// @return 形状パラメータを詰めた TextMeshDesc
-  RC::TextMeshDesc MakeDesc() const {
-    RC::TextMeshDesc d;
+  Chaso::TextMeshDesc MakeDesc() const {
+    Chaso::TextMeshDesc d;
     d.text = text;
     d.fontPath = fontPath;
     d.size = size;
@@ -165,3 +166,5 @@ public:
     if (j.contains("outlineUnlit")) outlineUnlit = j["outlineUnlit"].get<bool>();
   }
 };
+
+} // namespace Chaso

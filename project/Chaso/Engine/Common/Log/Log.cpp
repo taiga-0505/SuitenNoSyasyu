@@ -15,6 +15,7 @@
 
 #pragma comment(lib, "dbghelp.lib")
 
+namespace Chaso {
 namespace {
   /// @brief 配布 exe で残すログファイルの最大数（古いものから削除）
   constexpr size_t kMaxPackagedLogFiles = 20;
@@ -197,26 +198,26 @@ namespace {
 }
 
 // 静的メンバの定義
-std::ofstream Log::sLogFile_;
-std::vector<std::string> Log::sHistory_;
-std::mutex Log::sHistoryMutex_;
+std::ofstream Log::logFile_;
+std::vector<std::string> Log::history_;
+std::mutex Log::historyMutex_;
 
 void Log::AddHistory(const std::string& message) {
-  std::lock_guard<std::mutex> lock(sHistoryMutex_);
+  std::lock_guard<std::mutex> lock(historyMutex_);
   // メモリを食い続けないよう最大 1000 件に制限し、古いものから捨てる
-  if (sHistory_.size() >= 1000) {
-    sHistory_.erase(sHistory_.begin());
+  if (history_.size() >= 1000) {
+    history_.erase(history_.begin());
   }
-  sHistory_.push_back(message);
+  history_.push_back(message);
 }
 
 const std::vector<std::string>& Log::GetHistory() {
-  return sHistory_;
+  return history_;
 }
 
 void Log::ClearHistory() {
-  std::lock_guard<std::mutex> lock(sHistoryMutex_);
-  sHistory_.clear();
+  std::lock_guard<std::mutex> lock(historyMutex_);
+  history_.clear();
 }
 
 void Log::Initialize() {
@@ -261,16 +262,16 @@ void Log::Initialize() {
   // 時間を使ってファイル名を決定
   const std::filesystem::path logFilePath = logDir / (dateString + ".log");
   // ファイルを開いて保持する（path で渡すので日本語フォルダ名でも開ける）
-  sLogFile_.open(logFilePath, std::ios::out | std::ios::trunc);
+  logFile_.open(logFilePath, std::ios::out | std::ios::trunc);
 
   const std::u8string u8path = logFilePath.generic_u8string();
   Print("[Log] Log file: " + std::string(u8path.begin(), u8path.end()));
 }
 
 void Log::Finalize() {
-  if (sLogFile_.is_open()) {
-    sLogFile_.flush();
-    sLogFile_.close();
+  if (logFile_.is_open()) {
+    logFile_.flush();
+    logFile_.close();
   }
 }
 
@@ -282,8 +283,8 @@ void Log::WriteLog(std::ostream &os, const std::string &message) {
   AddHistory(fullMsg);
 
   // ファイルにも書き込む
-  if (sLogFile_.is_open()) {
-    sLogFile_ << fullMsg;
+  if (logFile_.is_open()) {
+    logFile_ << fullMsg;
   }
 }
 
@@ -294,8 +295,8 @@ void Log::WriteLog(const std::string &message) {
   AddHistory(fullMsg);
 
   // ファイルにも書き込む
-  if (sLogFile_.is_open()) {
-    sLogFile_ << fullMsg;
+  if (logFile_.is_open()) {
+    logFile_ << fullMsg;
   }
 }
 
@@ -321,8 +322,8 @@ void Log::Print(const std::string &message) {
   AddHistory(msg);
 
   // ファイルにも書き込む（UTF-8 のまま）
-  if (sLogFile_.is_open()) {
-    sLogFile_ << msg << std::flush;
+  if (logFile_.is_open()) {
+    logFile_ << msg << std::flush;
   }
 }
 
@@ -376,3 +377,5 @@ std::string Log::NormalizePath(const std::string &path) {
   std::replace(ret.begin(), ret.end(), '\\', '/');
   return ret;
 }
+
+} // namespace Chaso

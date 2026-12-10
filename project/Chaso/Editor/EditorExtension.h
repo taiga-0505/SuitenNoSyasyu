@@ -28,6 +28,7 @@
 #include <string>
 #include <vector>
 
+namespace Chaso {
 class Scene;
 
 namespace EditorExtension {
@@ -66,3 +67,5 @@ std::vector<Panel> &Panels();
   ChasoEditorExtensionRegistrar_##Name g_chasoEditorExtension_##Name;  \
   }                                                                    \
   static void ChasoEditorExtension_##Name()
+
+} // namespace Chaso

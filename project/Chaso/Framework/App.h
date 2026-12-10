@@ -17,6 +17,7 @@
 #include <string>
 #include <unordered_map>
 
+namespace Chaso {
 class TitleScene;
 class SelectScene;
 class GameScene;
@@ -117,3 +118,5 @@ private:
   // Win32 メッセージ
   MSG msg_{}; ///< Win32 メッセージ構造体
 };
+
+} // namespace Chaso

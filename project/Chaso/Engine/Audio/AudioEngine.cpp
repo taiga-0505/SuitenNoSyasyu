@@ -16,6 +16,7 @@
 #include <xapofx.h>      // CreateFX（マスターのリミッター）。xaudio2.lib に含まれる
 #include <xaudio2fx.h>   // XAudio2CreateReverb / I3DL2 プリセット（部屋の響き）
 
+namespace Chaso {
 static_assert(X3DAUDIO_HANDLE_BYTESIZE == 20, "AudioEngine::x3dInstance_ のサイズを X3DAUDIO_HANDLE に合わせてください");
 
 #ifndef X3DAUDIO_PI
@@ -40,7 +41,7 @@ constexpr float kMaxUpdateDt = 0.25f;     ///< フェード等の 1 フレーム
 const CLSID kClsidFXMasteringLimiter = {0xc4137916, 0x2be1, 0x46fd, {0x85, 0x99, 0x44, 0x15, 0x36, 0xf4, 0x98, 0x56}};
 
 /// @brief FXMASTERINGLIMITER_PARAMETERS と同じレイアウト（SDK 差を避けるため自前で定義）
-struct LimiterParams_ {
+struct LimiterParams {
   UINT32 Release;  ///< 1〜20
   UINT32 Loudness; ///< 1〜1800
 };
@@ -49,23 +50,23 @@ struct LimiterParams_ {
 const PROPERTYKEY kPkeyAudioEndpointFormFactor = {
     {0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0};
 
-// ベクトルの小物。Math.h（グローバル）と MathUtils.h（RC::）の両方に同名関数があり、
+// ベクトルの小物。Math.h（グローバル）と MathUtils.h（Chaso::）の両方に同名関数があり、
 // 両方を include する翻訳単位では ADL で曖昧になるため、ここで閉じた実装を使う。
-RC::Vector3 Sub_(const RC::Vector3 &a, const RC::Vector3 &b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-RC::Vector3 Scale_(const RC::Vector3 &v, float s) { return {v.x * s, v.y * s, v.z * s}; }
-float Dot_(const RC::Vector3 &a, const RC::Vector3 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-RC::Vector3 Cross_(const RC::Vector3 &a, const RC::Vector3 &b) {
+Chaso::Vector3 Sub_(const Chaso::Vector3 &a, const Chaso::Vector3 &b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+Chaso::Vector3 Scale_(const Chaso::Vector3 &v, float s) { return {v.x * s, v.y * s, v.z * s}; }
+float Dot_(const Chaso::Vector3 &a, const Chaso::Vector3 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+Chaso::Vector3 Cross_(const Chaso::Vector3 &a, const Chaso::Vector3 &b) {
   return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
-float LengthSq_(const RC::Vector3 &v) { return Dot_(v, v); }
-float Length_(const RC::Vector3 &v) { return std::sqrt(LengthSq_(v)); }
-bool IsFinite_(const RC::Vector3 &v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+float LengthSq_(const Chaso::Vector3 &v) { return Dot_(v, v); }
+float Length_(const Chaso::Vector3 &v) { return std::sqrt(LengthSq_(v)); }
+bool IsFinite_(const Chaso::Vector3 &v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 
 /// @brief 正規化する（長さがほぼ 0 か NaN なら fallback を返す）
 /// @param v        正規化するベクトル
 /// @param fallback 正規化できないときに返すベクトル
 /// @return 正規化したベクトル、または fallback
-RC::Vector3 Normalize_(const RC::Vector3 &v, const RC::Vector3 &fallback) {
+Chaso::Vector3 Normalize_(const Chaso::Vector3 &v, const Chaso::Vector3 &fallback) {
   const float len = Length_(v);
   if (!(len > 1e-6f) || !std::isfinite(len)) {
     return fallback;
@@ -76,13 +77,13 @@ RC::Vector3 Normalize_(const RC::Vector3 &v, const RC::Vector3 &fallback) {
 /// @brief forward / up を正規直交にする（X3DAudio は OrientFront / OrientTop が正規直交であることを要求する）
 /// @param forward 正面方向（入出力）
 /// @param up      上方向（入出力。forward と平行なら別の軸から作り直す）
-void Orthonormalize_(RC::Vector3 &forward, RC::Vector3 &up) {
+void Orthonormalize_(Chaso::Vector3 &forward, Chaso::Vector3 &up) {
   forward = Normalize_(forward, {0.0f, 0.0f, 1.0f});
   // up から forward 成分を取り除く
-  RC::Vector3 u = Sub_(up, Scale_(forward, Dot_(up, forward)));
+  Chaso::Vector3 u = Sub_(up, Scale_(forward, Dot_(up, forward)));
   if (LengthSq_(u) < 1e-8f) {
     // up が forward と平行（真上・真下を見ている）→ 別の軸から作り直す
-    const RC::Vector3 ref = (std::fabs(forward.y) < 0.99f) ? RC::Vector3{0.0f, 1.0f, 0.0f} : RC::Vector3{0.0f, 0.0f, 1.0f};
+    const Chaso::Vector3 ref = (std::fabs(forward.y) < 0.99f) ? Chaso::Vector3{0.0f, 1.0f, 0.0f} : Chaso::Vector3{0.0f, 0.0f, 1.0f};
     u = Sub_(ref, Scale_(forward, Dot_(ref, forward)));
   }
   up = Normalize_(u, {0.0f, 1.0f, 0.0f});
@@ -96,21 +97,21 @@ void Orthonormalize_(RC::Vector3 &forward, RC::Vector3 &up) {
 /// @param dt       経過時間（秒。0 以下なら速度 0）
 /// @param maxSpeed これを超える速さはテレポートとみなす上限（ワールド単位/秒）
 /// @return 推定した速度（ワールド単位/秒）
-RC::Vector3 EstimateVelocity_(const RC::Vector3 &prev, const RC::Vector3 &cur, float dt, float maxSpeed) {
+Chaso::Vector3 EstimateVelocity_(const Chaso::Vector3 &prev, const Chaso::Vector3 &cur, float dt, float maxSpeed) {
   if (!(dt > 0.0f)) {
     return {0.0f, 0.0f, 0.0f};
   }
-  const RC::Vector3 v = Scale_(Sub_(cur, prev), 1.0f / dt);
+  const Chaso::Vector3 v = Scale_(Sub_(cur, prev), 1.0f / dt);
   if (!IsFinite_(v) || Length_(v) > maxSpeed) {
     return {0.0f, 0.0f, 0.0f};
   }
   return v;
 }
 
-/// @brief RC::Vector3 を X3DAudio のベクトル型に変換する
+/// @brief Chaso::Vector3 を X3DAudio のベクトル型に変換する
 /// @param v 変換元のベクトル
 /// @return 同じ値の X3DAUDIO_VECTOR
-X3DAUDIO_VECTOR ToX3D_(const RC::Vector3 &v) {
+X3DAUDIO_VECTOR ToX3D_(const Chaso::Vector3 &v) {
   X3DAUDIO_VECTOR r{};
   r.x = v.x;
   r.y = v.y;
@@ -1910,21 +1911,21 @@ void AudioEngine::SetListener(const AudioListenerPose &pose) {
   listenerHasPrev_ = true;
 }
 
-void AudioEngine::SetListenerPose(const RC::Vector3 &position, const RC::Vector3 &forward, const RC::Vector3 &up,
+void AudioEngine::SetListenerPose(const Chaso::Vector3 &position, const Chaso::Vector3 &forward, const Chaso::Vector3 &up,
                                   float dt) {
   AudioListenerPose p;
-  p.position = IsFinite_(position) ? position : RC::Vector3{0.0f, 0.0f, 0.0f};
+  p.position = IsFinite_(position) ? position : Chaso::Vector3{0.0f, 0.0f, 0.0f};
   p.forward = forward;
   p.up = up;
   Orthonormalize_(p.forward, p.up);
   p.velocity = listenerHasPrev_ ? EstimateVelocity_(listenerPrevPos_, p.position, dt, speedOfSound_ * 0.5f)
-                                : RC::Vector3{0.0f, 0.0f, 0.0f};
+                                : Chaso::Vector3{0.0f, 0.0f, 0.0f};
   listener_ = p;
   listenerPrevPos_ = p.position;
   listenerHasPrev_ = true;
 }
 
-void AudioEngine::SetListenerFromView(const RC::Matrix4x4 &view, float dt) {
+void AudioEngine::SetListenerFromView(const Chaso::Matrix4x4 &view, float dt) {
   const AudioListenerPose p = PoseFromViewMatrix(view);
   SetListenerPose(p.position, p.forward, p.up, dt);
 }
@@ -1940,7 +1941,7 @@ void AudioEngine::SetSpeedOfSound(float unitsPerSecond) {
   }
 }
 
-AudioListenerPose AudioEngine::PoseFromWorldMatrix(const RC::Matrix4x4 &world) {
+AudioListenerPose AudioEngine::PoseFromWorldMatrix(const Chaso::Matrix4x4 &world) {
   // 行ベクトル規約（v * M）: 行 0..2 がローカル軸のワールド方向、行 3 が位置
   AudioListenerPose p;
   p.position = {world.m[3][0], world.m[3][1], world.m[3][2]};
@@ -1953,9 +1954,9 @@ AudioListenerPose AudioEngine::PoseFromWorldMatrix(const RC::Matrix4x4 &world) {
   return p;
 }
 
-AudioListenerPose AudioEngine::PoseFromViewMatrix(const RC::Matrix4x4 &view) {
+AudioListenerPose AudioEngine::PoseFromViewMatrix(const Chaso::Matrix4x4 &view) {
   // ビュー行列（ワールド → カメラ）の逆行列がカメラのワールド行列
-  return PoseFromWorldMatrix(::Inverse(view));
+  return PoseFromWorldMatrix(::Chaso::Inverse(view));
 }
 
 float AudioEngine::ComputeRolloff(float distance, float minDistance, float maxDistance, AudioRolloff rolloff) {
@@ -2022,12 +2023,12 @@ void AudioEngine::ResetSpatial_(Voice &v) {
 /// @param distance その長さ
 /// @param blend    2D/3D ブレンド
 static void ApplyNearField_(std::vector<float> &m, uint32_t src, uint32_t dst, const AudioEmitter &em,
-                            const AudioListenerPose &l, const RC::Vector3 &rel, float distance, float blend) {
+                            const AudioListenerPose &l, const Chaso::Vector3 &rel, float distance, float blend) {
   const float nearDist = em.nearFieldDistance;
   if (dst != 2 || !(nearDist > 0.0f) || !(em.nearFieldIldDb > 0.0f) || !(distance > 1e-5f) || distance >= nearDist) {
     return;
   }
-  const RC::Vector3 right = Cross_(l.up, l.forward); // 左手系: up × forward = 右
+  const Chaso::Vector3 right = Cross_(l.up, l.forward); // 左手系: up × forward = 右
   const float lateral = std::clamp(Dot_(rel, right) / distance, -1.0f, 1.0f);
   float closeness = 1.0f - distance / nearDist;
   closeness = closeness * closeness * (3.0f - 2.0f * closeness); // smoothstep
@@ -2059,11 +2060,11 @@ void AudioEngine::ApplySpatial_(Voice &v) {
   // --- HRTF（Steam Audio）---
   // 方向は XAPO に渡して HRTF で立体化し、距離減衰と近接効果だけを出力行列で掛ける。ドップラーは使わない
   if (v.hrtf) {
-    const RC::Vector3 rel = Sub_(v.emitter.position, listener_.position);
+    const Chaso::Vector3 rel = Sub_(v.emitter.position, listener_.position);
     const float distance = Length_(rel);
     const float atten = ComputeRolloff(distance, v.emitter.minDistance, v.emitter.maxDistance, v.emitter.rolloff);
-    const RC::Vector3 right = Cross_(listener_.up, listener_.forward);
-    const RC::Vector3 local =
+    const Chaso::Vector3 right = Cross_(listener_.up, listener_.forward);
+    const Chaso::Vector3 local =
         Normalize_({Dot_(rel, right), Dot_(rel, listener_.up), Dot_(rel, listener_.forward)}, {0.0f, 0.0f, 1.0f});
     // innerRadius の内側では立体感を弱める（頭の中を通過しても定位が暴れない）
     float hrtfBlend = blend;
@@ -2172,7 +2173,7 @@ void AudioEngine::ApplySpatial_(Voice &v) {
     norm = (std::min)(static_cast<float>(std::sqrt(flatEnergy / panEnergy)), 4.0f);
   }
 
-  const RC::Vector3 rel = Sub_(v.emitter.position, listener_.position);
+  const Chaso::Vector3 rel = Sub_(v.emitter.position, listener_.position);
   const float distance = Length_(rel);
   const float atten = ComputeRolloff(distance, v.emitter.minDistance, v.emitter.maxDistance, v.emitter.rolloff);
   const float gain3d = norm * atten * blend;
@@ -2263,7 +2264,7 @@ void AudioEngine::SetLimiter(const AudioLimiterSettings &settings) {
   if (!limiterReady_ || !master_) {
     return;
   }
-  LimiterParams_ p{limiter_.release, limiter_.loudness};
+  LimiterParams p{limiter_.release, limiter_.loudness};
   master_->SetEffectParameters(0, &p, sizeof(p));
   if (limiter_.enabled) {
     master_->EnableEffect(0);
@@ -2408,3 +2409,5 @@ void AudioEngine::StopAll() {
   bgmVoiceId_ = -1;
   bgmKeepAlive_ = 0;
 }
+
+} // namespace Chaso

@@ -10,6 +10,7 @@
 #include "Dx12/Dx12Core.h"
 #include "Input/Input.h"
 
+namespace Chaso {
 namespace {
 
 // 撮影モードに入っているか / シーンを再生状態にしてほしいか。
@@ -155,3 +156,5 @@ void CaptureMode::Draw(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core *core,
   (void)deltaTime;
 #endif
 }
+
+} // namespace Chaso

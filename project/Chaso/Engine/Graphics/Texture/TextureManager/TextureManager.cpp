@@ -9,6 +9,7 @@
 #include <future>
 #include "RenderCommon.h"
 
+namespace Chaso {
 void TextureManager::Init(SRVManager *srv) {
   srv_ = srv;
   // テクスチャ転送用に独自のコマンドリスト（DirectQueue、バッファ数 1）を作る
@@ -231,7 +232,7 @@ TextureManager::TextureID TextureManager::LoadID(const std::string &path,
   });
 
   // RenderContext にタスク追加
-  RC::AddLoadingTask(std::move(task));
+  Chaso::AddLoadingTask(std::move(task));
 
   return id;
 }
@@ -328,3 +329,5 @@ TextureManager::GetPathBySrv(D3D12_GPU_DESCRIPTOR_HANDLE srv) const {
   }
   return {};
 }
+
+} // namespace Chaso

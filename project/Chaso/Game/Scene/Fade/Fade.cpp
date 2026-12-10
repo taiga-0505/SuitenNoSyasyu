@@ -2,8 +2,7 @@
 #include "RenderCommon.h"
 #include <algorithm>
 
-using namespace RC;
-
+namespace Chaso {
 void Fade::Init(SceneContext &ctx, float width, float height) {
   width_ = width;
   height_ = height;
@@ -12,7 +11,7 @@ void Fade::Init(SceneContext &ctx, float width, float height) {
   Term();
 
   // RenderCommon 管理の Sprite を使う（白 1x1 を黒に乗算してフェード）
-  fadeSpriteHandle_ = RC::LoadSprite("Resources/white1x1.png", ctx, true);
+  fadeSpriteHandle_ = Chaso::LoadSprite("Resources/white1x1.png", ctx, true);
   if (fadeSpriteHandle_ < 0) {
     status_ = Status::None;
     return;
@@ -24,13 +23,13 @@ void Fade::Init(SceneContext &ctx, float width, float height) {
   t.rotation = {0.0f, 0.0f, 0.0f};
   t.translation = {0.0f, 0.0f, 0.0f};
 
-  RC::SetSpriteTransform(fadeSpriteHandle_, t);
-  RC::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, 0));
+  Chaso::SetSpriteTransform(fadeSpriteHandle_, t);
+  Chaso::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, 0));
 }
 
 void Fade::Term() {
   if (fadeSpriteHandle_ >= 0) {
-    RC::UnloadSprite(fadeSpriteHandle_);
+    Chaso::UnloadSprite(fadeSpriteHandle_);
     fadeSpriteHandle_ = -1;
   }
 }
@@ -47,13 +46,13 @@ void Fade::Start(Status status, float duration, float alpha) {
   // 開始時点の不透明度をフェードの種類に合わせて設定する
   switch (status_) {
   case Status::FadeIn:
-    RC::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, 1));
+    Chaso::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, 1));
     break;
   case Status::FadeOut:
-    RC::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, 0));
+    Chaso::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, 0));
     break;
   case Status::kOverlay:
-    RC::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, overlayAlpha_));
+    Chaso::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, overlayAlpha_));
     break;
   default:
     break;
@@ -80,7 +79,7 @@ void Fade::Update() {
       counter_ = dur;
 
     // 1 -> 0 に落ちていく（黒が薄くなる）
-    RC::SetSpriteColor(
+    Chaso::SetSpriteColor(
         fadeSpriteHandle_,
         Vector4(0, 0, 0, std::clamp(1.0f - counter_ / dur, 0.0f, 1.0f)));
     break;
@@ -91,13 +90,13 @@ void Fade::Update() {
       counter_ = dur;
 
     // 0 -> 1 に上がる（黒が濃くなる）
-    RC::SetSpriteColor(
+    Chaso::SetSpriteColor(
         fadeSpriteHandle_,
         Vector4(0, 0, 0, std::clamp(counter_ / dur, 0.0f, 1.0f)));
     break;
 
   case Status::kOverlay:
-    RC::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, overlayAlpha_));
+    Chaso::SetSpriteColor(fadeSpriteHandle_, Vector4(0, 0, 0, overlayAlpha_));
     break;
   }
 }
@@ -109,7 +108,7 @@ void Fade::Draw(ID3D12GraphicsCommandList *cl) {
     return;
 
   // ※ PreDraw2D が呼ばれて gCL がセットされている前提
-  RC::DrawSprite(fadeSpriteHandle_);
+  Chaso::DrawSprite(fadeSpriteHandle_);
 }
 
 bool Fade::IsFinished() const {
@@ -121,3 +120,5 @@ bool Fade::IsFinished() const {
     return true;
   }
 }
+
+} // namespace Chaso

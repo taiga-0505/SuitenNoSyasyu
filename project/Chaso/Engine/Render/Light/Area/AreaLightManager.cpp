@@ -1,10 +1,9 @@
 #include "Light/Area/AreaLightManager.h"
 #include "Dx12/Dx12Core.h" // CreateBufferResource
 #include <algorithm>
-#include "function/function.h"
+#include "BufferUtil.h"
 
-namespace RC {
-
+namespace Chaso {
 /// @brief 256 バイト境界に切り上げる
 /// @param size 元のサイズ（バイト）
 /// @return 256 の倍数に切り上げたサイズ
@@ -178,7 +177,7 @@ void AreaLightManager::EnsureCB_() {
   if (mapped_) {
     // アップロードヒープは 0 初期化されないので、一度だけ全体をクリアしておく。
     // 以降の SyncCB_ は count と使用中エントリだけを書く（シェーダは count でループを打ち切る）
-    *mapped_ = ::AreaLightsCB{};
+    *mapped_ = ::Chaso::AreaLightsCB{};
   }
 }
 
@@ -223,4 +222,4 @@ D3D12_GPU_VIRTUAL_ADDRESS AreaLightManager::GetCBAddress() {
   return hasCB_ ? dyn_.AddressCached() : 0;
 }
 
-} // namespace RC
+} // namespace Chaso

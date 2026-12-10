@@ -44,6 +44,7 @@
 #include "Graphics/Light/Area/AreaLightSource.h"
 #include "ECS/GPUParticleComponent.h"
 
+namespace Chaso {
 /// @class DataDrivenScene
 /// @brief JSON ファイルからエンティティを構築して動かす汎用シーンクラス
 /// @details エディタからの作成・保存・読み込み・削除に対応する。
@@ -145,9 +146,9 @@ public:
     entities_.clear();
     pendingEntities_.clear();
     broadphase_.Clear(); // 弱参照だけになった登録を捨てる
-    RC::ClearEffectParticles();
+    Chaso::ClearEffectParticles();
     // 波紋ハイトマップの窓はシーン共通。次のシーンが原点中心を前提にしていても困らないよう戻す
-    RC::SetInteractiveWaterCenter(0.0f, 0.0f);
+    Chaso::SetInteractiveWaterCenter(0.0f, 0.0f);
   }
 
   /// @brief 毎フレームの更新。アニメーション・Transform 同期・ライト・パーティクル・スクリプト・衝突・決着判定を行う
@@ -185,7 +186,7 @@ public:
       if (!e->IsVisible() || IsStaticMapCollider(*e)) continue;
       auto* ren = e->GetComponent<ModelRendererComponent>();
       auto* anim = e->GetComponent<AnimationComponent>();
-      if (ren && anim && ren->HasModel() && RC::IsModelReady(ren->modelHandle)) {
+      if (ren && anim && ren->HasModel() && Chaso::IsModelReady(ren->modelHandle)) {
         // クリップを登録しているのに何も再生していなければ、既定クリップから始める
         if (!anim->clips.empty() && anim->currentClip.empty() &&
             !anim->defaultClip.empty() && !anim->pendingRequested_) {
@@ -199,13 +200,13 @@ public:
           // --- パス / クリップ番号の直接指定（Inspector での変更）---
           if (anim->animationPath.empty() && anim->animIndex <= 0) {
             // モデル内蔵の先頭アニメーション
-            RC::AttachModelAnimation(ren->modelHandle);
+            Chaso::AttachModelAnimation(ren->modelHandle);
           } else {
             // 外部ファイル、または内蔵の 2 本目以降（glTF の複数クリップ）
             const std::string& srcPath =
                 anim->animationPath.empty() ? ren->modelPath : anim->animationPath;
             if (!srcPath.empty()) {
-              RC::AttachModelAnimation(ren->modelHandle, srcPath, anim->animIndex);
+              Chaso::AttachModelAnimation(ren->modelHandle, srcPath, anim->animIndex);
             }
           }
           anim->MarkAttached();
@@ -220,16 +221,16 @@ public:
         }
 
         // ゲーム時間（タイムスケール・ヒットストップ・スロー込み）で進める
-        const float dt = (ctx.isSimulating() && anim->playing)
+        const float dt = (ctx.IsSimulating() && anim->playing)
             ? Chaso::Time::Get().DeltaTime() * anim->speed * clipSpeed : 0.0f;
-        RC::UpdateModelAnimation(ren->modelHandle, dt);
+        Chaso::UpdateModelAnimation(ren->modelHandle, dt);
 
         // ワンショット（loop = false）の終了判定。
         // エンジン側の再生は常にループする（ModelObject.cpp の fmod）ため、
         // 尺を超えた時点でこちらから既定クリップへ戻す。
         if (dt > 0.0f && !clipLoop) {
           anim->clipElapsed_ += dt;
-          const float duration = RC::GetModelAnimationDuration(ren->modelHandle);
+          const float duration = Chaso::GetModelAnimationDuration(ren->modelHandle);
           if (duration > 0.0f && anim->clipElapsed_ >= duration) {
             if (!anim->defaultClip.empty() && anim->defaultClip != anim->currentClip) {
               anim->PlayClip(anim->defaultClip);
@@ -246,10 +247,10 @@ public:
         if (IsStaticMapCollider(*e)) continue;
         if (auto* tr = e->GetComponent<TransformComponent>()) {
             if (auto* ren = e->GetComponent<ModelRendererComponent>()) {
-                if (ren->HasModel() && RC::IsModelReady(ren->modelHandle)) {
-                    if (auto* modelTr = RC::GetModelTransformPtr(ren->modelHandle)) {
+                if (ren->HasModel() && Chaso::IsModelReady(ren->modelHandle)) {
+                    if (auto* modelTr = Chaso::GetModelTransformPtr(ren->modelHandle)) {
                         auto* anim = e->GetComponent<AnimationComponent>();
-                        if (anim && anim->attached_ && !RC::HasModelSkinData(ren->modelHandle) && !RC::HasModelSkeleton(ren->modelHandle) && !e->GetComponent<NativeScriptComponent>()) {
+                        if (anim && anim->attached_ && !Chaso::HasModelSkinData(ren->modelHandle) && !Chaso::HasModelSkeleton(ren->modelHandle) && !e->GetComponent<NativeScriptComponent>()) {
                             // ノードアニメーションの場合はアニメーションがルートの Transform を動かす。
                             // アニメーションのフレームを上書きしないよう、modelTr から
                             // TransformComponent へ読み戻して同期する。
@@ -261,43 +262,43 @@ public:
                     }
                     // ライティングモードの個別設定 (-1 は DirectionalLight に追従)
                     if (ren->lightingMode >= 0) {
-                        RC::SetModelLightingMode(ren->modelHandle, static_cast<LightingMode>(ren->lightingMode));
+                        Chaso::SetModelLightingMode(ren->modelHandle, static_cast<LightingMode>(ren->lightingMode));
                     }
-                    RC::SetModelColor(ren->modelHandle, ren->color);
-                    RC::SetModelEnvironmentCoefficient(ren->modelHandle, ren->environmentCoeff);
-                    RC::SetModelNormalMap(ren->modelHandle, ren->normalMapOverride);
-                    RC::SetModelRoughnessMap(ren->modelHandle, ren->roughnessMapOverride);
+                    Chaso::SetModelColor(ren->modelHandle, ren->color);
+                    Chaso::SetModelEnvironmentCoefficient(ren->modelHandle, ren->environmentCoeff);
+                    Chaso::SetModelNormalMap(ren->modelHandle, ren->normalMapOverride);
+                    Chaso::SetModelRoughnessMap(ren->modelHandle, ren->roughnessMapOverride);
                 }
             }
             if (auto* skybox = e->GetComponent<SkyboxComponent>()) {
                 if (skybox->HasSkybox()) {
-                    if (auto* sTr = RC::GetSkyBoxTransformPtr(skybox->skyboxHandle)) {
+                    if (auto* sTr = Chaso::GetSkyBoxTransformPtr(skybox->skyboxHandle)) {
                         *sTr = tr->ToTransform();
                     }
-                    RC::SetSkyBoxColor(skybox->skyboxHandle, skybox->color);
+                    Chaso::SetSkyBoxColor(skybox->skyboxHandle, skybox->color);
                     // プロシージャル空なら見た目の設定を渡す（キューブマップは描画時に必要な分だけ描き直す）
                     if (skybox->procedural && skybox->visible && skybox->IsEnabled() && e->IsVisible()) {
-                        RC::SetProceduralSky(skybox->sky);
+                        Chaso::SetProceduralSky(skybox->sky);
                     }
                 }
             }
             if (auto* dirLight = e->GetComponent<DirectionalLightComponent>()) {
                 if (dirLight->lightHandle == -1) {
-                    dirLight->lightHandle = RC::CreateDirectionalLight(RC::LightActivateMode::Add);
+                    dirLight->lightHandle = Chaso::CreateDirectionalLight(Chaso::LightActivateMode::Add);
                 }
-                if (auto* l = RC::GetDirectionalLightPtr(dirLight->lightHandle)) {
+                if (auto* l = Chaso::GetDirectionalLightPtr(dirLight->lightHandle)) {
                     l->SetColor(dirLight->color);
                     l->SetDirection(dirLight->direction);
                     l->SetIntensity(dirLight->intensity);
                     l->SetAmbient(dirLight->ambientColor, dirLight->ambientIntensity);
-                    RC::SetDirectionalLightEnabled(dirLight->lightHandle, e->IsVisible() && dirLight->visible && dirLight->IsEnabled());
+                    Chaso::SetDirectionalLightEnabled(dirLight->lightHandle, e->IsVisible() && dirLight->visible && dirLight->IsEnabled());
                 }
             }
             if (auto* ptLight = e->GetComponent<PointLightComponent>()) {
                 if (ptLight->lightHandle == -1) {
-                    ptLight->lightHandle = RC::CreatePointLight(RC::LightActivateMode::Add);
+                    ptLight->lightHandle = Chaso::CreatePointLight(Chaso::LightActivateMode::Add);
                 }
-                if (auto* l = RC::GetPointLightPtr(ptLight->lightHandle)) {
+                if (auto* l = Chaso::GetPointLightPtr(ptLight->lightHandle)) {
                     l->SetColor(ptLight->color);
                     l->SetPosition(tr->position);
                     l->SetIntensity(ptLight->intensity);
@@ -307,14 +308,14 @@ public:
                     l->SetShadowNear(ptLight->shadowNear);
                     l->SetShadowExcludeOwnerId(ptLight->shadowExcludeSelf ? e->GetId() : 0u);
                     l->SetShadowPriority(ptLight->shadowPriority);
-                    RC::SetPointLightEnabled(ptLight->lightHandle, e->IsVisible() && ptLight->visible && ptLight->IsEnabled());
+                    Chaso::SetPointLightEnabled(ptLight->lightHandle, e->IsVisible() && ptLight->visible && ptLight->IsEnabled());
                 }
             }
             if (auto* spLight = e->GetComponent<SpotLightComponent>()) {
                 if (spLight->lightHandle == -1) {
-                    spLight->lightHandle = RC::CreateSpotLight(RC::LightActivateMode::Add);
+                    spLight->lightHandle = Chaso::CreateSpotLight(Chaso::LightActivateMode::Add);
                 }
-                if (auto* l = RC::GetSpotLightPtr(spLight->lightHandle)) {
+                if (auto* l = Chaso::GetSpotLightPtr(spLight->lightHandle)) {
                     l->SetColor(spLight->color);
                     l->SetPosition(spLight->ResolvePosition(tr->position, tr->rotation));
                     l->SetDirection(spLight->direction);
@@ -326,14 +327,14 @@ public:
                     l->SetShadowNear(spLight->shadowNear);
                     l->SetShadowExcludeOwnerId(spLight->shadowExcludeSelf ? e->GetId() : 0u);
                     l->SetShadowPriority(spLight->shadowPriority);
-                    RC::SetSpotLightEnabled(spLight->lightHandle, e->IsVisible() && spLight->visible && spLight->IsEnabled());
+                    Chaso::SetSpotLightEnabled(spLight->lightHandle, e->IsVisible() && spLight->visible && spLight->IsEnabled());
                 }
             }
             if (auto* arLight = e->GetComponent<AreaLightComponent>()) {
                 if (arLight->lightHandle == -1) {
-                    arLight->lightHandle = RC::CreateAreaLight(RC::LightActivateMode::Add);
+                    arLight->lightHandle = Chaso::CreateAreaLight(Chaso::LightActivateMode::Add);
                 }
-                if (auto* l = RC::GetAreaLightPtr(arLight->lightHandle)) {
+                if (auto* l = Chaso::GetAreaLightPtr(arLight->lightHandle)) {
                     l->SetColor(arLight->color);
                     l->SetPosition(tr->position);
                     l->SetIntensity(arLight->intensity);
@@ -346,50 +347,50 @@ public:
                     l->SetShadowNear(arLight->shadowNear);
                     l->SetShadowExcludeOwnerId(arLight->shadowExcludeSelf ? e->GetId() : 0u);
                     l->SetShadowPriority(arLight->shadowPriority);
-                    RC::SetAreaLightEnabled(arLight->lightHandle, e->IsVisible() && arLight->visible && arLight->IsEnabled());
+                    Chaso::SetAreaLightEnabled(arLight->lightHandle, e->IsVisible() && arLight->visible && arLight->IsEnabled());
                 }
             }
             if (auto* skydome = e->GetComponent<SkydomeComponent>()) {
                 if (skydome->HasSkydome()) {
-                    if (auto* sTr = RC::GetSkydomeTransformPtr(skydome->skydomeHandle)) {
+                    if (auto* sTr = Chaso::GetSkydomeTransformPtr(skydome->skydomeHandle)) {
                         *sTr = tr->ToTransform();
                     }
                     // 乗算カラーを毎フレーム同期する。
                     // Skydome 側のマテリアルは生成時に白で初期化されるため、
                     // ここで押し込まないとシーンから復元した色（特に黒）が反映されない。
-                    RC::SetSkydomeColor(skydome->skydomeHandle, skydome->color);
+                    Chaso::SetSkydomeColor(skydome->skydomeHandle, skydome->color);
                 }
             }
             if (auto* pm = e->GetComponent<PrimitiveMeshComponent>()) {
                 if (pm->HasMesh()) {
-                    if (auto* pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
+                    if (auto* pmTr = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
                         *pmTr = tr->ToTransform();
                     }
                     // ライティングモードの個別設定 (-1 は DirectionalLight に追従)
                     if (pm->lightingMode >= 0) {
-                        RC::SetPrimitiveMeshLightingMode(pm->meshHandle, static_cast<LightingMode>(pm->lightingMode));
+                        Chaso::SetPrimitiveMeshLightingMode(pm->meshHandle, static_cast<LightingMode>(pm->lightingMode));
                     }
-                    RC::SetPrimitiveMeshEnvironmentCoefficient(pm->meshHandle, pm->environmentCoeff);
-                    RC::SetPrimitiveMeshNormalMap(pm->meshHandle, pm->normalMapOverride);
-                    RC::SetPrimitiveMeshRoughnessMap(pm->meshHandle, pm->roughnessMapOverride);
+                    Chaso::SetPrimitiveMeshEnvironmentCoefficient(pm->meshHandle, pm->environmentCoeff);
+                    Chaso::SetPrimitiveMeshNormalMap(pm->meshHandle, pm->normalMapOverride);
+                    Chaso::SetPrimitiveMeshRoughnessMap(pm->meshHandle, pm->roughnessMapOverride);
                 }
             }
             if (auto* tm = e->GetComponent<TextMeshComponent>()) {
                 // 文字列・厚さ・フォント等が変わっていればメッシュを再生成（エディタ編集にも追従）
                 EnsureTextMesh(*tm);
                 if (tm->HasMesh()) {
-                    if (auto* tmTr = RC::GetPrimitiveMeshTransformPtr(tm->meshHandle)) {
+                    if (auto* tmTr = Chaso::GetPrimitiveMeshTransformPtr(tm->meshHandle)) {
                         *tmTr = tr->ToTransform();
                     }
                     if (tm->lightingMode >= 0) {
-                        RC::SetPrimitiveMeshLightingMode(tm->meshHandle, static_cast<LightingMode>(tm->lightingMode));
+                        Chaso::SetPrimitiveMeshLightingMode(tm->meshHandle, static_cast<LightingMode>(tm->lightingMode));
                     }
-                    RC::SetPrimitiveMeshEnvironmentCoefficient(tm->meshHandle, tm->environmentCoeff);
-                    RC::SetPrimitiveMeshNormalMap(tm->meshHandle, tm->normalMapOverride);
-                    RC::SetPrimitiveMeshRoughnessMap(tm->meshHandle, tm->roughnessMapOverride);
+                    Chaso::SetPrimitiveMeshEnvironmentCoefficient(tm->meshHandle, tm->environmentCoeff);
+                    Chaso::SetPrimitiveMeshNormalMap(tm->meshHandle, tm->normalMapOverride);
+                    Chaso::SetPrimitiveMeshRoughnessMap(tm->meshHandle, tm->roughnessMapOverride);
                 }
                 if (tm->HasOutlineMesh()) {
-                    if (auto* olTr = RC::GetPrimitiveMeshTransformPtr(tm->outlineMeshHandle)) {
+                    if (auto* olTr = Chaso::GetPrimitiveMeshTransformPtr(tm->outlineMeshHandle)) {
                         *olTr = tr->ToTransform();
                     }
                     ApplyTextMeshOutlineMaterial(*tm); // 色・ライティングの変更を即時反映
@@ -397,23 +398,23 @@ public:
             }
             if (auto* water = e->GetComponent<WaterComponent>()) {
                 if (water->HasMesh()) {
-                    if (auto* wTr = RC::GetWaterTransformPtr(water->meshHandle)) {
+                    if (auto* wTr = Chaso::GetWaterTransformPtr(water->meshHandle)) {
                         *wTr = tr->ToTransform();
                     }
-                    RC::SetWaterEnvironmentCoefficient(water->meshHandle, water->environmentCoeff);
-                    RC::SetWaterCrestTint(water->crestTint);
-                    RC::SetWaterOceanParams(
+                    Chaso::SetWaterEnvironmentCoefficient(water->meshHandle, water->environmentCoeff);
+                    Chaso::SetWaterCrestTint(water->crestTint);
+                    Chaso::SetWaterOceanParams(
                         water->detailStrength, water->choppiness, water->MinDisplacedWavelength(),
                         water->whitecapStrength, water->whitecapCoverage,
                         water->sssColor, water->clarity,
                         water->detailFadeDistance, water->normalTileSize);
-                    RC::SetWaterRefraction(water->refraction, water->refractionStrength,
+                    Chaso::SetWaterRefraction(water->refraction, water->refractionStrength,
                                            water->edgeFade);
-                    RC::SetFFTOcean(water->ToFFTSettings()); // 毎フレーム渡す（渡さないフレームは FFT を計算しない）
-                    RC::SetWaterWindRotation(water->WindRotation()); // 主波・詳細波の向き
-                    RC::SetWaterHaze(water->hazeDistance, water->hazeMax, water->hazeStartDistance);
-                    RC::SetWaterGlow(water->glowColor);
-                    RC::SetWaterParams(
+                    Chaso::SetFFTOcean(water->ToFFTSettings()); // 毎フレーム渡す（渡さないフレームは FFT を計算しない）
+                    Chaso::SetWaterWindRotation(water->WindRotation()); // 主波・詳細波の向き
+                    Chaso::SetWaterHaze(water->hazeDistance, water->hazeMax, water->hazeStartDistance);
+                    Chaso::SetWaterGlow(water->glowColor);
+                    Chaso::SetWaterParams(
                         water->waveHeight, water->waveSpeed, water->waveFreq,
                         water->waveHeight2, water->waveSpeed2, water->waveFreq2,
                         water->waveSteepness,
@@ -425,12 +426,12 @@ public:
             if (auto* spr = e->GetComponent<SpriteRendererComponent>()) {
                 if (spr->HasSprite()) {
                     // モード切替に追従（World では Size ではなく scale が大きさになる）
-                    RC::SetSpriteWorldSpace(spr->spriteHandle, spr->IsWorldSpace());
-                    RC::SetSpriteTransform(spr->spriteHandle, tr->ToTransform());
+                    Chaso::SetSpriteWorldSpace(spr->spriteHandle, spr->IsWorldSpace());
+                    Chaso::SetSpriteTransform(spr->spriteHandle, tr->ToTransform());
                     if (!spr->IsWorldSpace()) {
-                        RC::SetSpriteScreenSize(spr->spriteHandle, spr->size.x, spr->size.y);
+                        Chaso::SetSpriteScreenSize(spr->spriteHandle, spr->size.x, spr->size.y);
                     }
-                    RC::SetSpriteColor(spr->spriteHandle, spr->color);
+                    Chaso::SetSpriteColor(spr->spriteHandle, spr->color);
                 }
             }
         }
@@ -438,7 +439,7 @@ public:
 
     // 水面の累積時間を更新
     waterTime_ += ctx.deltaTime;
-    RC::SetWaterTime(waterTime_);
+    Chaso::SetWaterTime(waterTime_);
 
     // GPUParticle の更新
     for (auto& e : entities_) {
@@ -452,7 +453,7 @@ public:
                     // 編集モードでもパーティクルは動かして見せるが、ゲーム内ポーズ中は止める
                     // 再生中はゲーム時間（スロー・ヒットストップに合わせる）、編集モードでは実時間
                     const float particleDt = ctx.gamePaused ? 0.0f
-                        : (ctx.isPlaying() ? Chaso::Time::Get().DeltaTime() : ctx.deltaTime);
+                        : (ctx.IsPlaying() ? Chaso::Time::Get().DeltaTime() : ctx.deltaTime);
                     gpu->particleSystem->Update(ctx.camera->GetView(), ctx.camera->GetProjection(), particleDt);
                 }
             }
@@ -462,10 +463,10 @@ public:
     // ゲーム内ポーズ中は 0 で回す（停止・一時停止と同じ扱い）。
     // ポーズメニューのスクリプトだけは ctx.deltaTime（実時間）を直接読んで動く。
     // 再生中はゲーム時間（Chaso::Time。タイムスケール・ヒットストップ・スロー込み）を渡す。
-    float updateDt = ctx.isSimulating() ? Chaso::Time::Get().DeltaTime() : 0.0f;
+    float updateDt = ctx.IsSimulating() ? Chaso::Time::Get().DeltaTime() : 0.0f;
 
     // シミュレーション中だけ GameMode を進める。BeginPlay は最初の 1 回だけ呼ぶ
-    if (ctx.isSimulating()) {
+    if (ctx.IsSimulating()) {
         if (gameMode_ && !gameMode_->HasBegunPlay()) {
             gameMode_->BeginPlay(ctx);
             gameMode_->MarkBegunPlay();
@@ -482,7 +483,7 @@ public:
     {
       // 水しぶき・泡などのエフェクト粒（Entity を使わない）。停止・ポーズ中は updateDt = 0 で止まる
       CHASO_PROFILE_SCOPE("Scene: UpdateEffectParticles");
-      RC::UpdateEffectParticles(updateDt);
+      Chaso::UpdateEffectParticles(updateDt);
     }
     {
       CHASO_PROFILE_SCOPE("Scene: ResolveCollisions");
@@ -498,9 +499,9 @@ public:
         if (auto* tr = e->GetComponent<TransformComponent>()) {
             if (auto* ren = e->GetComponent<ModelRendererComponent>()) {
                 if (ren->HasModel()) {
-                    if (auto* modelTr = RC::GetModelTransformPtr(ren->modelHandle)) {
+                    if (auto* modelTr = Chaso::GetModelTransformPtr(ren->modelHandle)) {
                         auto* anim = e->GetComponent<AnimationComponent>();
-                        if (anim && anim->attached_ && !RC::HasModelSkinData(ren->modelHandle) && !RC::HasModelSkeleton(ren->modelHandle) && !e->GetComponent<NativeScriptComponent>()) {
+                        if (anim && anim->attached_ && !Chaso::HasModelSkinData(ren->modelHandle) && !Chaso::HasModelSkeleton(ren->modelHandle) && !e->GetComponent<NativeScriptComponent>()) {
                             tr->SetFromTransform(*modelTr);
                         } else {
                             *modelTr = tr->ToTransform();
@@ -520,7 +521,7 @@ public:
     // 何をもって決着とするか（死亡・クリア条件、結果の記録）はゲームごとに違うので
     // GameMode::EvaluateOutcome に任せる。エンジンは決着後の余韻と遷移だけを受け持つ。
     // GameMode が返すのはきっかけ名（"cleared" など）。行き先と演出は遷移表（SceneFlow）で引く。
-    if (ctx.isSimulating() && !resultTriggered_ && gameMode_) {
+    if (ctx.IsSimulating() && !resultTriggered_ && gameMode_) {
         std::string trigger;
         if (gameMode_->EvaluateOutcome(*this, ctx, trigger)) {
             resultTriggered_ = true;
@@ -539,7 +540,7 @@ public:
     RemoveDeadEntities();
 
     // シーン遷移ディレイ処理
-    if (resultTriggered_ && ctx.isSimulating()) {
+    if (resultTriggered_ && ctx.IsSimulating()) {
         resultDelayTimer_ += ctx.deltaTime;
         if (!resultChangeRequested_ && resultDelayTimer_ >= kResultDelay_) {
             // スクリプトが自前の演出で遷移する（例: DeathSinkScript が沈みきってから "dive" で
@@ -556,7 +557,7 @@ public:
 
     // === Play/Editor カメラ切り替え（F1。Debug / Development ビルドだけ） ===
 #if RC_ENABLE_IMGUI
-    if (ctx.isPlaying() && ctx.input && ctx.camera && ctx.input->IsKeyTrigger(DIK_F1)) {
+    if (ctx.IsPlaying() && ctx.input && ctx.camera && ctx.input->IsKeyTrigger(DIK_F1)) {
         ctx.camera->SetUseDebug(!ctx.camera->IsUsingDebug());
     }
 #endif
@@ -588,8 +589,8 @@ public:
     // プレイ中はカメラ揺れのオフセットを加えて反映し、編集中はデバッグカメラを使う
     const float aspect =
         (ctx.app->height > 0) ? float(ctx.app->width) / ctx.app->height : 16.0f / 9.0f;
-    if (ctx.isPlaying()) {
-        ctx.camera->SetMainPosition(RC::Add(camTr->position, camComp->shakeOffset));
+    if (ctx.IsPlaying()) {
+        ctx.camera->SetMainPosition(Chaso::Add(camTr->position, camComp->shakeOffset));
         ctx.camera->SetMainRotation(camTr->rotation);
         ctx.camera->SetProjection(camComp->fovY, aspect, camComp->nearZ, camComp->farZ);
     } else {
@@ -625,25 +626,25 @@ public:
 
             // エディタで後からパスを設定/変更した場合の遅延ロード（差し替え）
             if (!spr->spritePath.empty() && spr->spritePath != spr->loadedPath) {
-                if (spr->HasSprite()) { RC::UnloadSprite(spr->spriteHandle); spr->spriteHandle = -1; }
+                if (spr->HasSprite()) { Chaso::UnloadSprite(spr->spriteHandle); spr->spriteHandle = -1; }
                 spr->loadedPath = spr->spritePath;
-                spr->spriteHandle = RC::LoadSprite(spr->spritePath, ctx);
+                spr->spriteHandle = Chaso::LoadSprite(spr->spritePath, ctx);
                 if (spr->HasSprite()) {
-                    RC::SetSpriteWorldSpace(spr->spriteHandle, spr->IsWorldSpace());
+                    Chaso::SetSpriteWorldSpace(spr->spriteHandle, spr->IsWorldSpace());
                     if (auto* tr = e->GetComponent<TransformComponent>()) {
-                        RC::SetSpriteTransform(spr->spriteHandle, tr->ToTransform());
+                        Chaso::SetSpriteTransform(spr->spriteHandle, tr->ToTransform());
                     }
                     if (!spr->IsWorldSpace()) {
-                        RC::SetSpriteScreenSize(spr->spriteHandle, spr->size.x, spr->size.y);
+                        Chaso::SetSpriteScreenSize(spr->spriteHandle, spr->size.x, spr->size.y);
                     }
-                    RC::SetSpriteColor(spr->spriteHandle, spr->color);
+                    Chaso::SetSpriteColor(spr->spriteHandle, spr->color);
                 }
             }
             if (spr->HasSprite() && spr->visible && spr->IsEnabled()) {
                 if (layer == SpriteSpace::World) {
-                    RC::DrawSprite3D(spr->spriteHandle);
+                    Chaso::DrawSprite3D(spr->spriteHandle);
                 } else {
-                    RC::DrawSprite(spr->spriteHandle);
+                    Chaso::DrawSprite(spr->spriteHandle);
                 }
             }
         }
@@ -663,7 +664,7 @@ public:
         }
     }
     if (hasBehindSprite) {
-        RC::PreDraw2DBackground(ctx, cl);
+        Chaso::PreDraw2DBackground(ctx, cl);
         drawSpriteLayer(SpriteSpace::ScreenBehind);
     }
 
@@ -734,16 +735,16 @@ public:
 
             if (c.ren) {
                 // 同じメッシュ・見た目の物は自動でまとめてインスタンス描画（ライト視錐台外は描かない）
-                RC::DrawModelInstanced(c.ren->modelHandle, c.ren->texOverride);
+                Chaso::DrawModelInstanced(c.ren->modelHandle, c.ren->texOverride);
             }
             if (c.pm) {
-                RC::DrawPrimitiveMesh(c.pm->meshHandle, c.pm->texOverride);
+                Chaso::DrawPrimitiveMesh(c.pm->meshHandle, c.pm->texOverride);
             }
             if (c.tm) {
-                RC::DrawPrimitiveMesh(c.tm->meshHandle, c.tm->texOverride);
+                Chaso::DrawPrimitiveMesh(c.tm->meshHandle, c.tm->texOverride);
                 // 縁取り分だけ太ったシルエットで影を落とす（Unlit でも形状としては存在するため）
                 if (c.tm->HasOutlineMesh()) {
-                    RC::DrawPrimitiveMesh(c.tm->outlineMeshHandle, -1);
+                    Chaso::DrawPrimitiveMesh(c.tm->outlineMeshHandle, -1);
                 }
             }
             if (c.nsc) {
@@ -754,15 +755,15 @@ public:
                 }
             }
         }
-        // VirtualEntity（RC::CreateModelProxy で置いた見た目だけの物）。castShadow の物だけ描かれる
-        RC::DrawModelProxies();
+        // VirtualEntity（Chaso::CreateModelProxy で置いた見た目だけの物）。castShadow の物だけ描かれる
+        Chaso::DrawModelProxies();
         // エフェクト粒（水しぶき・泡・水柱）。以前は 1 粒ずつ PrimitiveMesh として影を落としていた
-        RC::DrawEffectParticles();
+        Chaso::DrawEffectParticles();
     };
 
     // --- 1) 平行光源 ---
-    RC::Matrix4x4 lightViewProj = MakeIdentity4x4();
-    RC::Vector3 lightDir = {0, -1, 0};
+    Chaso::Matrix4x4 lightViewProj = MakeIdentity4x4();
+    Chaso::Vector3 lightDir = {0, -1, 0};
     bool shadowEnabled = false;
 
     for (auto& e : entities_) {
@@ -773,14 +774,14 @@ public:
                 // ライトの向きから pitch / yaw を求め、原点から光の逆方向へ 50 離した位置に置いた
                 // カメラの逆行列をビュー行列とする
                 float range = 40.0f;
-                RC::Matrix4x4 proj = MakeOrthographicMatrix(-range, range, range, -range, 0.1f, 100.0f);
-                RC::Vector3 dir = Normalize(dl->direction);
+                Chaso::Matrix4x4 proj = MakeOrthographicMatrix(-range, range, range, -range, 0.1f, 100.0f);
+                Chaso::Vector3 dir = Normalize(dl->direction);
                 float pitch = std::asin(-dir.y);
                 float yaw = std::atan2(dir.x, dir.z);
-                RC::Vector3 rot = {pitch, yaw, 0.0f};
-                RC::Vector3 pos = {-dir.x * 50.0f, -dir.y * 50.0f, -dir.z * 50.0f}; // シーンの中心から引き戻す
-                RC::Matrix4x4 world = MakeAffineMatrix({1.0f, 1.0f, 1.0f}, rot, pos);
-                RC::Matrix4x4 view = Inverse(world);
+                Chaso::Vector3 rot = {pitch, yaw, 0.0f};
+                Chaso::Vector3 pos = {-dir.x * 50.0f, -dir.y * 50.0f, -dir.z * 50.0f}; // シーンの中心から引き戻す
+                Chaso::Matrix4x4 world = MakeAffineMatrix({1.0f, 1.0f, 1.0f}, rot, pos);
+                Chaso::Matrix4x4 view = Inverse(world);
                 lightViewProj = Multiply(view, proj);
                 lightDir = dl->direction;
                 shadowEnabled = true;
@@ -799,7 +800,7 @@ public:
     // 広げすぎると接地部分の影が薄れる。0 以下にすると 1 タップ（PCF 無効）になる。
     sParams.pcfRadius = 1.0f;
     // shadowMapTexelSize は RenderContext 側でシャドウマップの実解像度から設定される
-    RC::UpdateShadowParams(sParams);
+    Chaso::UpdateShadowParams(sParams);
 
     // --- 2) ライトごとの影：影を落とす灯を選ぶ ---
     // 点灯中かつ castShadow なライトを集め、カメラに近い順に最大 kMaxSpotShadows 灯へ
@@ -812,20 +813,20 @@ public:
     // シェーダ側（SampleOmniShadowDown）が受光点を真下へずらしてからこの 1 枚を引く。
     //
     // 走査するのはエンジンが持っているアクティブなライト一覧で、コンポーネントに限らない。
-    // スクリプトが RC::CreateSpotLight() 等で直接作ったライトにも同じように影が付く。
+    // スクリプトが Chaso::CreateSpotLight() 等で直接作ったライトにも同じように影が付く。
     // 位置・向き・角度は GPU へ転送される実ライトの値をそのまま使うのでライティングとずれない。
     /// @brief 影を落とすライトの種類
     enum class ShadowLightKind { Spot, Point, Area };
     /// @brief 影アトラスのタイルを割り当てる候補ライト 1 灯分の情報
     struct ShadowCandidate {
         ShadowLightKind kind = ShadowLightKind::Spot; ///< ライトの種類（どのポインタが有効か）
-        RC::SpotLightSource* spot = nullptr;   ///< kind == Spot のときの実体
-        RC::PointLightSource* point = nullptr; ///< kind == Point のときの実体
-        RC::AreaLightSource* area = nullptr;   ///< kind == Area のときの実体
+        Chaso::SpotLightSource* spot = nullptr;   ///< kind == Spot のときの実体
+        Chaso::PointLightSource* point = nullptr; ///< kind == Point のときの実体
+        Chaso::AreaLightSource* area = nullptr;   ///< kind == Area のときの実体
         uint32_t excludeEntityId = 0; ///< このライトの影を落とさないエンティティ（0 で無し）
         int priority = 0;             ///< 小さいほど優先してタイルを割り当てる
-        RC::Vector3 position{};
-        RC::Vector3 direction{};     ///< スポットのみ
+        Chaso::Vector3 position{};
+        Chaso::Vector3 direction{};     ///< スポットのみ
         float range = 0.0f;          ///< 到達距離（far クリップ）
         float halfAngle = 0.0f;      ///< 照射半角（ラジアン）
         float shadowNear = 0.05f;
@@ -843,7 +844,7 @@ public:
     };
     static std::vector<ShadowCandidate> shadowCandidates; // 毎フレーム clear して使い回す（再確保しない）
     shadowCandidates.clear();
-    const RC::Vector3 camPos = ctx.camera ? ctx.camera->GetWorldPos() : RC::Vector3{0.0f, 0.0f, 0.0f};
+    const Chaso::Vector3 camPos = ctx.camera ? ctx.camera->GetWorldPos() : Chaso::Vector3{0.0f, 0.0f, 0.0f};
 
     // 点光源・面光源が真下を照らす円錐の半角。広いほど遠くの床まで 1 枚でカバーできるが、
     // タイルの解像度が中心に寄って端が粗くなる。75 度 = 全角 150 度
@@ -854,11 +855,11 @@ public:
     constexpr float kShadowMaxCameraDistance = 25.0f;
 
     // --- スポットライト ---
-    const int activeSpotCount = RC::GetActiveSpotLightCount();
+    const int activeSpotCount = Chaso::GetActiveSpotLightCount();
     for (int i = 0; i < activeSpotCount; ++i) {
-        const int handle = RC::GetActiveSpotLightHandleAt(i);
+        const int handle = Chaso::GetActiveSpotLightHandleAt(i);
         if (handle < 0) continue;
-        auto* src = RC::GetSpotLightPtr(handle);
+        auto* src = Chaso::GetSpotLightPtr(handle);
         if (!src) continue;
 
         const auto& d = src->Data();
@@ -867,7 +868,7 @@ public:
             continue;
         }
 
-        const float distToCamera = RC::Length(RC::Sub(d.position, camPos));
+        const float distToCamera = Chaso::Length(Chaso::Sub(d.position, camPos));
         if (distToCamera - d.distance > kShadowMaxCameraDistance) {
             src->SetShadowIndex(-1);
             continue;
@@ -889,11 +890,11 @@ public:
     }
 
     // --- 点光源 ---
-    const int activePointCount = RC::GetActivePointLightCount();
+    const int activePointCount = Chaso::GetActivePointLightCount();
     for (int i = 0; i < activePointCount; ++i) {
-        const int handle = RC::GetActivePointLightHandleAt(i);
+        const int handle = Chaso::GetActivePointLightHandleAt(i);
         if (handle < 0) continue;
-        auto* src = RC::GetPointLightPtr(handle);
+        auto* src = Chaso::GetPointLightPtr(handle);
         if (!src) continue;
 
         const auto& d = src->Data();
@@ -902,7 +903,7 @@ public:
             continue;
         }
 
-        const float distToCamera = RC::Length(RC::Sub(d.position, camPos));
+        const float distToCamera = Chaso::Length(Chaso::Sub(d.position, camPos));
         if (distToCamera - d.radius > kShadowMaxCameraDistance) {
             src->SetShadowIndex(-1);
             continue;
@@ -923,11 +924,11 @@ public:
     }
 
     // --- 面光源（Tube 含む） ---
-    const int activeAreaCount = RC::GetActiveAreaLightCount();
+    const int activeAreaCount = Chaso::GetActiveAreaLightCount();
     for (int i = 0; i < activeAreaCount; ++i) {
-        const int handle = RC::GetActiveAreaLightHandleAt(i);
+        const int handle = Chaso::GetActiveAreaLightHandleAt(i);
         if (handle < 0) continue;
-        auto* src = RC::GetAreaLightPtr(handle);
+        auto* src = Chaso::GetAreaLightPtr(handle);
         if (!src) continue;
 
         const auto& d = src->Data();
@@ -936,7 +937,7 @@ public:
             continue;
         }
 
-        const float distToCamera = RC::Length(RC::Sub(d.position, camPos));
+        const float distToCamera = Chaso::Length(Chaso::Sub(d.position, camPos));
         if (distToCamera - d.range > kShadowMaxCameraDistance) {
             src->SetShadowIndex(-1);
             continue;
@@ -988,14 +989,14 @@ public:
         const float nearZ = std::clamp(c.shadowNear, 0.01f, (std::max)(farZ * 0.5f, 0.01f));
 
         // ライト視点の View：position と direction からカメラと同じ規約（X→Y 回転）で構築
-        const RC::Vector3 dir = (RC::Length(c.direction) > 1e-4f) ? Normalize(c.direction) : RC::Vector3{0.0f, -1.0f, 0.0f};
+        const Chaso::Vector3 dir = (Chaso::Length(c.direction) > 1e-4f) ? Normalize(c.direction) : Chaso::Vector3{0.0f, -1.0f, 0.0f};
         const float pitch = std::asin(std::clamp(-dir.y, -1.0f, 1.0f));
         const float yaw = std::atan2(dir.x, dir.z);
-        const RC::Vector3 lightScale = {1.0f, 1.0f, 1.0f};
-        const RC::Vector3 lightRot = {pitch, yaw, 0.0f};
-        RC::Matrix4x4 lightWorld = MakeAffineMatrix(lightScale, lightRot, c.position);
-        RC::Matrix4x4 lightView = Inverse(lightWorld);
-        RC::Matrix4x4 lightProj = MakePerspectiveFovMatrix(fov, 1.0f, nearZ, farZ);
+        const Chaso::Vector3 lightScale = {1.0f, 1.0f, 1.0f};
+        const Chaso::Vector3 lightRot = {pitch, yaw, 0.0f};
+        Chaso::Matrix4x4 lightWorld = MakeAffineMatrix(lightScale, lightRot, c.position);
+        Chaso::Matrix4x4 lightView = Inverse(lightWorld);
+        Chaso::Matrix4x4 lightProj = MakePerspectiveFovMatrix(fov, 1.0f, nearZ, farZ);
 
         auto& entry = spotShadowCB.entries[i];
         entry.lightViewProjection = Multiply(lightView, lightProj);
@@ -1016,31 +1017,31 @@ public:
     spotShadowCB.pcfRadius = 1.0f;  // 縁の柔らかさ（テクセル単位）
 
     // RenderContext の準備（CommandList の設定・フレーム毎の一時 CB 確保）は PreDraw3D で行われるため先に呼ぶ
-    RC::PreDraw3D(ctx, cl);
+    Chaso::PreDraw3D(ctx, cl);
 
     // --- 2) スポットライト影：タイルごとに深度を描く ---
     // UpdateSpotShadowParams は BeginSpotShadowAtlas に成功したときだけ呼ぶ。
     // 失敗（＝アトラスが使えない）なら b7 は PreDraw3D が入れた count = 0 のままになり、
     // シェーダ側は「遮蔽なし」として扱う（描いていないアトラスを参照しない）
     CHASO_PROFILE_SCOPE("Scene: Render after PreDraw3D (to end of Scene::Render)");
-    if (spotShadowCB.count > 0 && RC::BeginSpotShadowAtlas()) {
-        RC::UpdateSpotShadowParams(spotShadowCB); // PreDraw3D の後に呼ぶこと
+    if (spotShadowCB.count > 0 && Chaso::BeginSpotShadowAtlas()) {
+        Chaso::UpdateSpotShadowParams(spotShadowCB); // PreDraw3D の後に呼ぶこと
         for (uint32_t i = 0; i < spotShadowCB.count; ++i) {
             const auto& c = shadowCandidates[i];
-            RC::BeginSpotShadowTile(static_cast<int>(i));
+            Chaso::BeginSpotShadowTile(static_cast<int>(i));
             drawShadowCasters(c.excludeEntityId);
-            RC::Execute3DCommands(); // このタイルへ深度を書く
-            RC::EndSpotShadowTile();
+            Chaso::Execute3DCommands(); // このタイルへ深度を書く
+            Chaso::EndSpotShadowTile();
         }
-        RC::EndSpotShadowAtlas();
+        Chaso::EndSpotShadowAtlas();
     }
 
     // --- 1) 平行光源のシャドウパス ---
     if (shadowEnabled) {
-        RC::BeginShadowPass();
+        Chaso::BeginShadowPass();
         drawShadowCasters(0u);
-        RC::Execute3DCommands(); // シャドウパスのコマンドを実行
-        RC::EndShadowPass();
+        Chaso::Execute3DCommands(); // シャドウパスのコマンドを実行
+        Chaso::EndShadowPass();
     }
 
     // --- 2) マスクパス（インタラクトできる物などの輪郭強調用シルエット） ---
@@ -1052,7 +1053,7 @@ public:
     // 置き場所はシャドウパスの直後で固定。Execute3DCommands は「その時点までに
     // 積まれた全ての 3D コマンド」を流すので、メイン 3D の Draw を積む前でなければ
     // シーン全体がマスクとして描かれてしまう。
-    if (RC::BeginMaskPass()) {
+    if (Chaso::BeginMaskPass()) {
         for (auto& e : entities_) {
             if (!e || e->IsPendingDestroy() || !e->IsVisible() || !e->IsActive()) continue;
             if (auto* nsc = e->GetComponent<NativeScriptComponent>()) {
@@ -1063,8 +1064,8 @@ public:
                 }
             }
         }
-        RC::Execute3DCommands();
-        RC::EndMaskPass();
+        Chaso::Execute3DCommands();
+        Chaso::EndMaskPass();
     }
 
     // ===========================================
@@ -1077,28 +1078,28 @@ public:
 
         if (auto* skybox = e->GetComponent<SkyboxComponent>()) {
             if (skybox->HasSkybox() && skybox->visible && skybox->IsEnabled()) {
-                RC::DrawSkyBox(skybox->skyboxHandle);
+                Chaso::DrawSkyBox(skybox->skyboxHandle);
             }
         }
         if (auto* skydome = e->GetComponent<SkydomeComponent>()) {
             if (skydome->HasSkydome() && skydome->visible && skydome->IsEnabled()) {
-                RC::DrawSkydome(skydome->skydomeHandle, skydome->texOverride);
+                Chaso::DrawSkydome(skydome->skydomeHandle, skydome->texOverride);
             }
         }
         if (auto* ren = e->GetComponent<ModelRendererComponent>()) {
             if (ren->HasModel() && ren->visible && ren->IsEnabled()) {
                 // "Block" という名前のモデルだけはガラス表現用の 2 パス描画にする
                 if (e->Name() == "Block") {
-                    RC::DrawModelGlassTwoPass(ren->modelHandle, ren->texOverride);
+                    Chaso::DrawModelGlassTwoPass(ren->modelHandle, ren->texOverride);
                 } else {
                     // 同じメッシュ・見た目の物は自動でまとめてインスタンス描画＋視錐台カリング
                     // （半透明・スキニングは内部で従来の DrawModel に回る）
-                    RC::DrawModelInstanced(ren->modelHandle, ren->texOverride);
+                    Chaso::DrawModelInstanced(ren->modelHandle, ren->texOverride);
                 }
                 // スケルトンのデバッグ表示
                 if (auto* anim = e->GetComponent<AnimationComponent>()) {
                     if (anim->showSkeleton && anim->IsEnabled()) {
-                        RC::DrawModelSkeleton(ren->modelHandle);
+                        Chaso::DrawModelSkeleton(ren->modelHandle);
                     }
                 }
             }
@@ -1108,28 +1109,28 @@ public:
                 // 描画方法はエンティティ名ではなくコンポーネントの drawStyle で決める
                 switch (pm->drawStyle) {
                 case PrimitiveDrawStyle::Water:
-                    RC::DrawPrimitiveMeshWater(pm->meshHandle, pm->texOverride);
+                    Chaso::DrawPrimitiveMeshWater(pm->meshHandle, pm->texOverride);
                     break;
                 case PrimitiveDrawStyle::WaterColumn:
-                    RC::DrawPrimitiveMeshWaterColumn(pm->meshHandle, pm->texOverride);
+                    Chaso::DrawPrimitiveMeshWaterColumn(pm->meshHandle, pm->texOverride);
                     break;
                 default:
-                    RC::DrawPrimitiveMesh(pm->meshHandle, pm->texOverride);
+                    Chaso::DrawPrimitiveMesh(pm->meshHandle, pm->texOverride);
                     break;
                 }
             }
         }
         if (auto* tm = e->GetComponent<TextMeshComponent>()) {
             if (tm->HasMesh() && tm->visible && tm->IsEnabled()) {
-                RC::DrawPrimitiveMesh(tm->meshHandle, tm->texOverride);
+                Chaso::DrawPrimitiveMesh(tm->meshHandle, tm->texOverride);
                 if (tm->HasOutlineMesh()) {
-                    RC::DrawPrimitiveMesh(tm->outlineMeshHandle, -1);
+                    Chaso::DrawPrimitiveMesh(tm->outlineMeshHandle, -1);
                 }
             }
         }
         if (auto* water = e->GetComponent<WaterComponent>()) {
             if (water->HasMesh() && water->visible && water->IsEnabled()) {
-                RC::DrawWater(water->meshHandle, water->normalMapHandle);
+                Chaso::DrawWater(water->meshHandle, water->normalMapHandle);
             }
         }
         // ※ スクリプトの OnRender() はここでは呼ばない。
@@ -1137,13 +1138,13 @@ public:
         //    3D パスでも呼ぶと二重描画になる。
     }
 
-    // VirtualEntity（RC::CreateModelProxy で置いた見た目だけの物）。BVH で視錐台カリングしてまとめて描く
-    RC::DrawModelProxies();
+    // VirtualEntity（Chaso::CreateModelProxy で置いた見た目だけの物）。BVH で視錐台カリングしてまとめて描く
+    Chaso::DrawModelProxies();
     // エフェクト粒（水しぶき・泡・水柱）。種類ごとにまとめて描く（水は奥→手前）
-    RC::DrawEffectParticles();
+    Chaso::DrawEffectParticles();
 
     // NativeScript の OnRender3D（エンティティを持たない 3D の粒など。深度テストあり）
-    if (ctx.isPlaying()) {
+    if (ctx.IsPlaying()) {
       for (auto& e : entities_) {
         if (!e || e->IsPendingDestroy() || !e->IsActive()) continue;
         if (auto* nsc = e->GetComponent<NativeScriptComponent>()) {
@@ -1169,7 +1170,7 @@ public:
     }
 
     // === ギズモ描画（オーバーレイ: モデルの上に常に描画） ===
-    RC::BeginOverlay3D();
+    Chaso::BeginOverlay3D();
     DrawLightGizmos(selectedEntityId_);
     DrawCameraGizmos(selectedEntityId_, float(ctx.app->width) / ctx.app->height);
     DrawColliderGizmos(selectedEntityId_);
@@ -1215,12 +1216,12 @@ public:
         }
     }
 
-    RC::EndOverlay3D();
+    Chaso::EndOverlay3D();
 
     // ===========================================
     // 2D 描画
     // ===========================================
-    RC::PreDraw2D(ctx, cl);
+    Chaso::PreDraw2D(ctx, cl);
 
     // Entity コンポーネントのスプライト描画（前景：モデルより手前）
     drawSpriteLayer(SpriteSpace::Screen);
@@ -1232,17 +1233,17 @@ public:
             if (!txt->visible || !txt->IsEnabled()) continue;
             EnsureTextFont(*txt); // エディタでフォント/サイズを変えた場合の再ロード
             if (!txt->HasFont() || txt->text.empty()) continue;
-            RC::Vector2 pos{0.0f, 0.0f};
+            Chaso::Vector2 pos{0.0f, 0.0f};
             if (auto* tr = e->GetComponent<TransformComponent>()) {
                 pos = {tr->position.x, tr->position.y};
             }
-            RC::DrawString(txt->fontHandle, txt->text, pos, txt->color, txt->scale,
+            Chaso::DrawString(txt->fontHandle, txt->text, pos, txt->color, txt->scale,
                            txt->align, txt->lineSpacing);
         }
     }
 
     // NativeScript の OnRender（HUD 描画など、コマンドリストが開いた状態で実行）
-    if (ctx.isPlaying()) {
+    if (ctx.IsPlaying()) {
         for (auto& e : entities_) {
             if (!e || e->IsPendingDestroy() || !e->IsActive()) continue;
             if (auto* nsc = e->GetComponent<NativeScriptComponent>()) {
@@ -1262,7 +1263,7 @@ public:
   /// @details Render() と同じフレームの続きなので BeginFrame はせず、2D 用のステートだけ張り直す。
   ///          プレイ中以外は何もしない。
   void RenderOverlay(SceneContext& ctx, ID3D12GraphicsCommandList* cl) override {
-    if (!ctx.isPlaying()) return;
+    if (!ctx.IsPlaying()) return;
 
     // 描くものが無ければステートも触らない（ポストプロセスの出力をそのまま残す）
     bool any = false;
@@ -1272,7 +1273,7 @@ public:
     }
     if (!any) return;
 
-    RC::ResumeDraw2D(ctx, cl);
+    Chaso::ResumeDraw2D(ctx, cl);
     for (auto& e : entities_) {
         if (!e || e->IsPendingDestroy() || !e->IsActive()) continue;
         if (auto* nsc = e->GetComponent<NativeScriptComponent>()) {
@@ -1332,8 +1333,8 @@ public:
   bool Load() {
     entities_.clear();
     broadphase_.Clear();
-    RC::ClearEffectParticles();
-    RC::SetInteractiveWaterCenter(0.0f, 0.0f); // 波紋ハイトマップの窓を原点中心へ戻す（シーン共通のため）
+    Chaso::ClearEffectParticles();
+    Chaso::SetInteractiveWaterCenter(0.0f, 0.0f); // 波紋ハイトマップの窓を原点中心へ戻す（シーン共通のため）
     gameMode_ = GameModeBase::Create(sceneName_); // GameMode のリセット（Application 側のファクトリで作る）
 
     if (!std::filesystem::exists(filePath_)) {
@@ -1459,8 +1460,8 @@ public:
       entities_.clear();
       pendingEntities_.clear();
       broadphase_.Clear();
-      RC::ClearEffectParticles();
-      RC::SetInteractiveWaterCenter(0.0f, 0.0f); // 波紋ハイトマップの窓を原点中心へ戻す
+      Chaso::ClearEffectParticles();
+      Chaso::SetInteractiveWaterCenter(0.0f, 0.0f); // 波紋ハイトマップの窓を原点中心へ戻す
       gameMode_ = GameModeBase::Create(sceneName_); // GameMode のリセット（Application 側のファクトリで作る）
 
       // バックアップから作り直し、ランタイム資源と結果判定の状態を初期化する
@@ -1517,13 +1518,13 @@ private:
   static void EnsureTextFont(TextRendererComponent& txt) {
       if (!txt.NeedsReload()) return;
       if (txt.fontHandle >= 0) {
-          RC::UnloadFont(txt.fontHandle);
+          Chaso::UnloadFont(txt.fontHandle);
           txt.fontHandle = -1;
       }
       txt.loadedPath = txt.fontPath;
       txt.loadedSize = txt.fontSize;
       if (txt.fontPath.empty() || txt.fontSize <= 0.0f) return;
-      txt.fontHandle = RC::LoadFont(txt.fontPath, txt.fontSize, txt.atlasSize);
+      txt.fontHandle = Chaso::LoadFont(txt.fontPath, txt.fontSize, txt.atlasSize);
       // 失敗しても loadedPath/Size を更新済みなので毎フレーム再試行はしない
   }
 
@@ -1531,12 +1532,12 @@ private:
   /// @param tm 対象の 3D 文字コンポーネント
   static void ApplyTextMeshMaterial(TextMeshComponent& tm) {
       if (!tm.HasMesh()) return;
-      if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(tm.meshHandle)) {
+      if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(tm.meshHandle)) {
           mat->color = tm.color;
           if (tm.lightingMode >= 0) {
-              RC::SetPrimitiveMeshLightingMode(tm.meshHandle, static_cast<LightingMode>(tm.lightingMode));
+              Chaso::SetPrimitiveMeshLightingMode(tm.meshHandle, static_cast<LightingMode>(tm.lightingMode));
           } else {
-              RC::ClearPrimitiveMeshLightingModeOverride(tm.meshHandle);
+              Chaso::ClearPrimitiveMeshLightingModeOverride(tm.meshHandle);
           }
           mat->shininess = tm.shininess;
           mat->environmentCoefficient = tm.environmentCoeff;
@@ -1547,8 +1548,8 @@ private:
           mat->uvTransform.m[3][0] = tm.uvOffset.x;
           mat->uvTransform.m[3][1] = tm.uvOffset.y;
       }
-      RC::SetPrimitiveMeshNormalMap(tm.meshHandle, tm.normalMapOverride);
-      RC::SetPrimitiveMeshRoughnessMap(tm.meshHandle, tm.roughnessMapOverride);
+      Chaso::SetPrimitiveMeshNormalMap(tm.meshHandle, tm.normalMapOverride);
+      Chaso::SetPrimitiveMeshRoughnessMap(tm.meshHandle, tm.roughnessMapOverride);
       ApplyTextMeshOutlineMaterial(tm);
   }
 
@@ -1556,18 +1557,18 @@ private:
   /// @param tm 対象の 3D 文字コンポーネント
   static void ApplyTextMeshOutlineMaterial(TextMeshComponent& tm) {
       if (!tm.HasOutlineMesh()) return;
-      if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(tm.outlineMeshHandle)) {
+      if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(tm.outlineMeshHandle)) {
           mat->color = tm.outlineColor;
           mat->shininess = tm.shininess;
           mat->environmentCoefficient = 0.0f;
           mat->uvTransform = MakeIdentity4x4();
       }
       if (tm.outlineUnlit) {
-          RC::SetPrimitiveMeshLightingMode(tm.outlineMeshHandle, LightingMode::None);
+          Chaso::SetPrimitiveMeshLightingMode(tm.outlineMeshHandle, LightingMode::None);
       } else if (tm.lightingMode >= 0) {
-          RC::SetPrimitiveMeshLightingMode(tm.outlineMeshHandle, static_cast<LightingMode>(tm.lightingMode));
+          Chaso::SetPrimitiveMeshLightingMode(tm.outlineMeshHandle, static_cast<LightingMode>(tm.lightingMode));
       } else {
-          RC::ClearPrimitiveMeshLightingModeOverride(tm.outlineMeshHandle);
+          Chaso::ClearPrimitiveMeshLightingModeOverride(tm.outlineMeshHandle);
       }
   }
 
@@ -1582,25 +1583,25 @@ private:
 
       if (rebuildMain) {
           if (tm.meshHandle >= 0) {
-              RC::UnloadPrimitiveMesh(tm.meshHandle);
+              Chaso::UnloadPrimitiveMesh(tm.meshHandle);
               tm.meshHandle = -1;
           }
           tm.builtDesc = tm.MakeDesc();
           tm.built = true;
           tm.info = {};
-          tm.meshHandle = RC::GenerateTextMesh(tm.builtDesc, tm.texOverride, &tm.info);
+          tm.meshHandle = Chaso::GenerateTextMesh(tm.builtDesc, tm.texOverride, &tm.info);
       }
 
       // 縁取りシェルは本体と同じ desc から作るので、本体を作り直したときも必ず作り直す
       if (tm.outlineMeshHandle >= 0) {
-          RC::UnloadPrimitiveMesh(tm.outlineMeshHandle);
+          Chaso::UnloadPrimitiveMesh(tm.outlineMeshHandle);
           tm.outlineMeshHandle = -1;
       }
       tm.builtOutlineEnabled = tm.outlineEnabled;
       tm.builtOutlineWidth = tm.outlineWidth;
       tm.outlineInfo = {};
       if (tm.meshHandle >= 0 && tm.outlineEnabled && tm.outlineWidth > 0.0f) {
-          tm.outlineMeshHandle = RC::GenerateTextMeshOutline(
+          tm.outlineMeshHandle = Chaso::GenerateTextMeshOutline(
               tm.builtDesc, tm.outlineWidth, tm.outlineColor, tm.outlineUnlit, &tm.outlineInfo);
       }
       ApplyTextMeshMaterial(tm);
@@ -1609,7 +1610,7 @@ private:
   /// @brief PlayClip() で要求されたクリップ切り替えを適用する
   /// @param anim 対象の AnimationComponent
   /// @param ren 同じエンティティの ModelRendererComponent（モデル未ロードでないこと）
-  /// @details パース結果は RC::LoadAnimationFile 側でキャッシュされるため、
+  /// @details パース結果は Chaso::LoadAnimationFile 側でキャッシュされるため、
   ///          同じクリップへの再切り替えでファイル I/O は発生しない。
   void ApplyPendingClip(AnimationComponent& anim, ModelRendererComponent& ren) {
     const AnimationClip* clip = anim.FindClip(anim.pendingClip_);
@@ -1627,9 +1628,9 @@ private:
 
     if (anim.currentClip.empty() || anim.pendingBlend_ <= 0.0f) {
       // 初回、またはブレンド無し指定
-      RC::AttachModelAnimation(ren.modelHandle, src, clip->index);
+      Chaso::AttachModelAnimation(ren.modelHandle, src, clip->index);
     } else {
-      RC::CrossfadeModelAnimation(ren.modelHandle, src, clip->index, anim.pendingBlend_);
+      Chaso::CrossfadeModelAnimation(ren.modelHandle, src, clip->index, anim.pendingBlend_);
     }
 
     anim.currentClip = anim.pendingClip_;
@@ -1658,7 +1659,7 @@ private:
       // 追従を止める条件。上書き中だった場合のみ解除して Transform 基準に戻す
       auto releaseOverride = [&]() {
         if (ba->overrideActive_) {
-          RC::ClearModelWorldOverride(ren->modelHandle);
+          Chaso::ClearModelWorldOverride(ren->modelHandle);
           ba->overrideActive_ = false;
         }
       };
@@ -1669,25 +1670,25 @@ private:
       if (!target) { releaseOverride(); continue; }
       auto* tRen = target->GetComponent<ModelRendererComponent>();
       auto* tTr = target->GetComponent<TransformComponent>();
-      if (!tRen || !tTr || !tRen->HasModel() || !RC::IsModelReady(tRen->modelHandle)) {
+      if (!tRen || !tTr || !tRen->HasModel() || !Chaso::IsModelReady(tRen->modelHandle)) {
         releaseOverride();
         continue;
       }
 
       // Joint 姿勢（スケルトン空間＝追従先モデルのローカル）
-      RC::Matrix4x4 joint = MakeIdentity4x4();
+      Chaso::Matrix4x4 joint = MakeIdentity4x4();
       if (!ba->jointName.empty()) {
         // Joint 名が見つからない場合は単位行列のまま＝追従先の原点に付く
-        RC::GetModelJointMatrix(tRen->modelHandle, ba->jointName, joint);
+        Chaso::GetModelJointMatrix(tRen->modelHandle, ba->jointName, joint);
       }
 
       // オフセット → Joint → 追従先ワールド の順に合成する（行ベクトル規約）
-      const RC::Matrix4x4 offset =
+      const Chaso::Matrix4x4 offset =
           MakeAffineMatrix(ba->offsetScale, ba->offsetRotation, ba->offsetPosition);
-      const RC::Matrix4x4 world =
+      const Chaso::Matrix4x4 world =
           Multiply(offset, Multiply(joint, tTr->GetWorldMatrix()));
 
-      RC::SetModelWorldOverride(ren->modelHandle, world);
+      Chaso::SetModelWorldOverride(ren->modelHandle, world);
       ba->overrideActive_ = true;
     }
   }
@@ -1726,44 +1727,44 @@ private:
   ///          対になる解放処理は ReleaseRuntimeResources。
   void InitializeRuntimeResources(Entity& e, SceneContext& ctx) {
       if (auto* ren = e.GetComponent<ModelRendererComponent>()) {
-          if (!ren->modelPath.empty()) ren->modelHandle = RC::LoadModel(ren->modelPath);
-          if (!ren->texturePath.empty()) ren->texOverride = RC::LoadTex(ren->texturePath);
-          if (!ren->normalMapPath.empty()) ren->normalMapOverride = RC::LoadTex(ren->normalMapPath);
-          if (!ren->roughnessMapPath.empty()) ren->roughnessMapOverride = RC::LoadTex(ren->roughnessMapPath);
+          if (!ren->modelPath.empty()) ren->modelHandle = Chaso::LoadModel(ren->modelPath);
+          if (!ren->texturePath.empty()) ren->texOverride = Chaso::LoadTex(ren->texturePath);
+          if (!ren->normalMapPath.empty()) ren->normalMapOverride = Chaso::LoadTex(ren->normalMapPath);
+          if (!ren->roughnessMapPath.empty()) ren->roughnessMapOverride = Chaso::LoadTex(ren->roughnessMapPath);
       }
       if (auto* pm = e.GetComponent<PrimitiveMeshComponent>()) {
-          if (!pm->texturePath.empty()) pm->texOverride = RC::LoadTex(pm->texturePath);
-          if (!pm->normalMapPath.empty()) pm->normalMapOverride = RC::LoadTex(pm->normalMapPath);
-          if (!pm->roughnessMapPath.empty()) pm->roughnessMapOverride = RC::LoadTex(pm->roughnessMapPath);
+          if (!pm->texturePath.empty()) pm->texOverride = Chaso::LoadTex(pm->texturePath);
+          if (!pm->normalMapPath.empty()) pm->normalMapOverride = Chaso::LoadTex(pm->normalMapPath);
+          if (!pm->roughnessMapPath.empty()) pm->roughnessMapOverride = Chaso::LoadTex(pm->roughnessMapPath);
 
           // 呼び出し側（弾の水しぶき等のスクリプト）が先にメッシュを作ってから
           // InitDynamicEntityRuntime を呼ぶことがある。以前はここで無条件に作り直しており、
           // 先に作られたメッシュが参照を失ってシーン終了まで解放されなかった（弾 1 発ごとにリーク）。
           // テクスチャ指定が無ければ既存のメッシュをそのまま使い、あれば古い方を解放してから作り直す。
           const bool hasValidMesh =
-              pm->meshHandle >= 0 && RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle) != nullptr;
+              pm->meshHandle >= 0 && Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle) != nullptr;
           if (hasValidMesh && pm->texOverride >= 0) {
-              RC::UnloadPrimitiveMesh(pm->meshHandle);
+              Chaso::UnloadPrimitiveMesh(pm->meshHandle);
               pm->meshHandle = -1;
           }
           // 形状ごとに既定サイズのメッシュを生成する（大きさは Transform の scale で調整する）
           if (pm->meshHandle < 0 || !hasValidMesh) {
               switch (pm->type) {
-                  case PrimitiveType::Sphere: pm->meshHandle = RC::GenerateSphere(1.0f, pm->texOverride); break;
-                  case PrimitiveType::Box: pm->meshHandle = RC::GenerateBox(1.0f, 1.0f, 1.0f, pm->texOverride); break;
-                  case PrimitiveType::Plane: pm->meshHandle = RC::GeneratePlane(10.0f, 10.0f, pm->texOverride); break;
-                  case PrimitiveType::Cylinder: pm->meshHandle = RC::GenerateCylinder(1.0f, 1.0f, pm->texOverride); break;
-                  case PrimitiveType::Cone: pm->meshHandle = RC::GenerateCone(1.0f, 1.0f, pm->texOverride); break;
-                  case PrimitiveType::Torus: pm->meshHandle = RC::GenerateTorus(1.0f, 0.3f, pm->texOverride); break;
-                  case PrimitiveType::Capsule: pm->meshHandle = RC::GenerateCapsule(0.5f, 1.0f, pm->texOverride); break;
+                  case PrimitiveType::Sphere: pm->meshHandle = Chaso::GenerateSphere(1.0f, pm->texOverride); break;
+                  case PrimitiveType::Box: pm->meshHandle = Chaso::GenerateBox(1.0f, 1.0f, 1.0f, pm->texOverride); break;
+                  case PrimitiveType::Plane: pm->meshHandle = Chaso::GeneratePlane(10.0f, 10.0f, pm->texOverride); break;
+                  case PrimitiveType::Cylinder: pm->meshHandle = Chaso::GenerateCylinder(1.0f, 1.0f, pm->texOverride); break;
+                  case PrimitiveType::Cone: pm->meshHandle = Chaso::GenerateCone(1.0f, 1.0f, pm->texOverride); break;
+                  case PrimitiveType::Torus: pm->meshHandle = Chaso::GenerateTorus(1.0f, 0.3f, pm->texOverride); break;
+                  case PrimitiveType::Capsule: pm->meshHandle = Chaso::GenerateCapsule(0.5f, 1.0f, pm->texOverride); break;
               }
           }
           if (pm->meshHandle >= 0) {
-              if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+              if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
                   mat->color = pm->color;
                   // -1 は DirectionalLight 追従。マテリアルへは書かず描画時に解決する
                   if (pm->lightingMode >= 0) {
-                      RC::SetPrimitiveMeshLightingMode(pm->meshHandle, static_cast<LightingMode>(pm->lightingMode));
+                      Chaso::SetPrimitiveMeshLightingMode(pm->meshHandle, static_cast<LightingMode>(pm->lightingMode));
                   }
                   mat->shininess = pm->shininess;
                   mat->uvTransform = MakeIdentity4x4();
@@ -1775,17 +1776,17 @@ private:
           }
       }
       if (auto* tm = e.GetComponent<TextMeshComponent>()) {
-          if (!tm->texturePath.empty()) tm->texOverride = RC::LoadTex(tm->texturePath);
-          if (!tm->normalMapPath.empty()) tm->normalMapOverride = RC::LoadTex(tm->normalMapPath);
-          if (!tm->roughnessMapPath.empty()) tm->roughnessMapOverride = RC::LoadTex(tm->roughnessMapPath);
+          if (!tm->texturePath.empty()) tm->texOverride = Chaso::LoadTex(tm->texturePath);
+          if (!tm->normalMapPath.empty()) tm->normalMapOverride = Chaso::LoadTex(tm->normalMapPath);
+          if (!tm->roughnessMapPath.empty()) tm->roughnessMapOverride = Chaso::LoadTex(tm->roughnessMapPath);
           tm->built = false;
           EnsureTextMesh(*tm);
       }
       // ライトは生成してコンポーネントの設定値を初期値として書き込む（以降の同期は Update で行う）
       if (auto* dl = e.GetComponent<DirectionalLightComponent>()) {
-          dl->lightHandle = RC::CreateDirectionalLight(RC::LightActivateMode::Add);
+          dl->lightHandle = Chaso::CreateDirectionalLight(Chaso::LightActivateMode::Add);
           if (dl->lightHandle >= 0) {
-              if (auto* ptr = RC::GetDirectionalLightPtr(dl->lightHandle)) {
+              if (auto* ptr = Chaso::GetDirectionalLightPtr(dl->lightHandle)) {
                   ptr->Data().color = dl->color;
                   ptr->Data().direction = dl->direction;
                   ptr->Data().intensity = dl->intensity;
@@ -1795,9 +1796,9 @@ private:
           }
       }
       if (auto* pl = e.GetComponent<PointLightComponent>()) {
-          pl->lightHandle = RC::CreatePointLight(RC::LightActivateMode::Add);
+          pl->lightHandle = Chaso::CreatePointLight(Chaso::LightActivateMode::Add);
           if (pl->lightHandle >= 0) {
-              if (auto* ptr = RC::GetPointLightPtr(pl->lightHandle)) {
+              if (auto* ptr = Chaso::GetPointLightPtr(pl->lightHandle)) {
                   ptr->Data().color = {pl->color.x, pl->color.y, pl->color.z, pl->color.w};
                   ptr->Data().radius = pl->radius;
                   ptr->Data().intensity = pl->intensity;
@@ -1806,9 +1807,9 @@ private:
           }
       }
       if (auto* sl = e.GetComponent<SpotLightComponent>()) {
-          sl->lightHandle = RC::CreateSpotLight(RC::LightActivateMode::Add);
+          sl->lightHandle = Chaso::CreateSpotLight(Chaso::LightActivateMode::Add);
           if (sl->lightHandle >= 0) {
-              if (auto* ptr = RC::GetSpotLightPtr(sl->lightHandle)) {
+              if (auto* ptr = Chaso::GetSpotLightPtr(sl->lightHandle)) {
                   ptr->Data().color = {sl->color.x, sl->color.y, sl->color.z, sl->color.w};
                   ptr->Data().distance = sl->distance;
                   ptr->Data().intensity = sl->intensity;
@@ -1819,9 +1820,9 @@ private:
           }
       }
       if (auto* al = e.GetComponent<AreaLightComponent>()) {
-          al->lightHandle = RC::CreateAreaLight(RC::LightActivateMode::Add);
+          al->lightHandle = Chaso::CreateAreaLight(Chaso::LightActivateMode::Add);
           if (al->lightHandle >= 0) {
-              if (auto* ptr = RC::GetAreaLightPtr(al->lightHandle)) {
+              if (auto* ptr = Chaso::GetAreaLightPtr(al->lightHandle)) {
                   ptr->Data().color = {al->color.x, al->color.y, al->color.z, al->color.w};
                   ptr->Data().intensity = al->intensity;
                   ptr->Data().range = al->range;
@@ -1834,21 +1835,21 @@ private:
           }
       }
       if (auto* sb = e.GetComponent<SkyboxComponent>()) {
-          if (sb->procedural) sb->skyboxHandle = RC::CreateProceduralSkyBox();
-          else if (!sb->skyboxPath.empty()) sb->skyboxHandle = RC::CreateSkyBox(sb->skyboxPath);
+          if (sb->procedural) sb->skyboxHandle = Chaso::CreateProceduralSkyBox();
+          else if (!sb->skyboxPath.empty()) sb->skyboxHandle = Chaso::CreateSkyBox(sb->skyboxPath);
       }
       if (auto* sd = e.GetComponent<SkydomeComponent>()) {
           // テクスチャは texturePath を優先し、無ければ skydomePath を使う
           int initTex = -1;
-          if (!sd->texturePath.empty()) initTex = RC::LoadTex(sd->texturePath);
-          else if (!sd->skydomePath.empty()) initTex = RC::LoadTex(sd->skydomePath);
+          if (!sd->texturePath.empty()) initTex = Chaso::LoadTex(sd->texturePath);
+          else if (!sd->skydomePath.empty()) initTex = Chaso::LoadTex(sd->skydomePath);
           sd->texOverride = initTex;
-          sd->skydomeHandle = RC::GenerateSkydomeEx(initTex);
+          sd->skydomeHandle = Chaso::GenerateSkydomeEx(initTex);
           // 生成直後のマテリアルは白なので、復元した乗算カラーを反映しておく
-          RC::SetSkydomeColor(sd->skydomeHandle, sd->color);
+          Chaso::SetSkydomeColor(sd->skydomeHandle, sd->color);
       }
       if (auto* spr = e.GetComponent<SpriteRendererComponent>()) {
-          if (!spr->spritePath.empty()) spr->spriteHandle = RC::LoadSprite(spr->spritePath, ctx);
+          if (!spr->spritePath.empty()) spr->spriteHandle = Chaso::LoadSprite(spr->spritePath, ctx);
           spr->loadedPath = spr->spritePath;
       }
       if (auto* txt = e.GetComponent<TextRendererComponent>()) {
@@ -1860,10 +1861,10 @@ private:
               // 法線マップは色ではなく方向ベクトルなので sRGB 変換を掛けてはいけない。
               // 既定の srgb=true で読むと 0.5（=法線 0）が 0.21 に化け、水面全体の法線が
               // 一方向へ傾いてしまう。
-              normalMap = RC::LoadTex(water->normalMapPath, /*srgb=*/false);
+              normalMap = Chaso::LoadTex(water->normalMapPath, /*srgb=*/false);
               water->normalMapHandle = normalMap;
           }
-          water->meshHandle = RC::GenerateWaterPlane(
+          water->meshHandle = Chaso::GenerateWaterPlane(
               water->planeWidth, water->planeHeight, water->segments, normalMap);
       }
       if (auto* gpu = e.GetComponent<GPUParticleComponent>()) {
@@ -1922,7 +1923,7 @@ private:
   /// @param playing プレイ中か
   /// @param dt 前フレームからの経過時間（秒）
   void UpdateAudioListener(SceneContext& ctx, bool playing, float dt) {
-      const RC::Matrix4x4* cameraView = ctx.camera ? &ctx.camera->GetView() : nullptr;
+      const Chaso::Matrix4x4* cameraView = ctx.camera ? &ctx.camera->GetView() : nullptr;
       for (auto& e : entities_) {
           if (!e || e->IsPendingDestroy() || !e->IsActive()) continue;
           auto* listener = e->GetComponent<AudioListenerComponent>();
@@ -1956,45 +1957,45 @@ private:
   /// @note InitializeRuntimeResources の対。スクリプトへの破棄通知（NotifyScriptsDestroy）より後に呼ぶ
   void ReleaseRuntimeResources(Entity& e) {
       if (auto* ren = e.GetComponent<ModelRendererComponent>()) {
-          if (ren->modelHandle >= 0) { RC::UnloadModel(ren->modelHandle); ren->modelHandle = -1; }
+          if (ren->modelHandle >= 0) { Chaso::UnloadModel(ren->modelHandle); ren->modelHandle = -1; }
       }
       if (auto* pm = e.GetComponent<PrimitiveMeshComponent>()) {
-          if (pm->meshHandle >= 0) { RC::UnloadPrimitiveMesh(pm->meshHandle); pm->meshHandle = -1; }
+          if (pm->meshHandle >= 0) { Chaso::UnloadPrimitiveMesh(pm->meshHandle); pm->meshHandle = -1; }
       }
       if (auto* tm = e.GetComponent<TextMeshComponent>()) {
-          if (tm->meshHandle >= 0) { RC::UnloadPrimitiveMesh(tm->meshHandle); tm->meshHandle = -1; }
-          if (tm->outlineMeshHandle >= 0) { RC::UnloadPrimitiveMesh(tm->outlineMeshHandle); tm->outlineMeshHandle = -1; }
+          if (tm->meshHandle >= 0) { Chaso::UnloadPrimitiveMesh(tm->meshHandle); tm->meshHandle = -1; }
+          if (tm->outlineMeshHandle >= 0) { Chaso::UnloadPrimitiveMesh(tm->outlineMeshHandle); tm->outlineMeshHandle = -1; }
           tm->built = false;
       }
       if (auto* dl = e.GetComponent<DirectionalLightComponent>()) {
-          if (dl->lightHandle >= 0) { RC::DestroyDirectionalLight(dl->lightHandle); dl->lightHandle = -1; }
+          if (dl->lightHandle >= 0) { Chaso::DestroyDirectionalLight(dl->lightHandle); dl->lightHandle = -1; }
       }
       if (auto* pl = e.GetComponent<PointLightComponent>()) {
-          if (pl->lightHandle >= 0) { RC::DestroyPointLight(pl->lightHandle); pl->lightHandle = -1; }
+          if (pl->lightHandle >= 0) { Chaso::DestroyPointLight(pl->lightHandle); pl->lightHandle = -1; }
       }
       if (auto* sl = e.GetComponent<SpotLightComponent>()) {
-          if (sl->lightHandle >= 0) { RC::DestroySpotLight(sl->lightHandle); sl->lightHandle = -1; }
+          if (sl->lightHandle >= 0) { Chaso::DestroySpotLight(sl->lightHandle); sl->lightHandle = -1; }
       }
       if (auto* al = e.GetComponent<AreaLightComponent>()) {
-          if (al->lightHandle >= 0) { RC::DestroyAreaLight(al->lightHandle); al->lightHandle = -1; }
+          if (al->lightHandle >= 0) { Chaso::DestroyAreaLight(al->lightHandle); al->lightHandle = -1; }
       }
       if (auto* sb = e.GetComponent<SkyboxComponent>()) {
-          if (sb->skyboxHandle >= 0) { RC::UnloadSkyBox(sb->skyboxHandle); sb->skyboxHandle = -1; }
+          if (sb->skyboxHandle >= 0) { Chaso::UnloadSkyBox(sb->skyboxHandle); sb->skyboxHandle = -1; }
       }
       if (auto* sd = e.GetComponent<SkydomeComponent>()) {
-          if (sd->skydomeHandle >= 0) { RC::UnloadSkydome(sd->skydomeHandle); sd->skydomeHandle = -1; }
+          if (sd->skydomeHandle >= 0) { Chaso::UnloadSkydome(sd->skydomeHandle); sd->skydomeHandle = -1; }
       }
       if (auto* spr = e.GetComponent<SpriteRendererComponent>()) {
-          if (spr->spriteHandle >= 0) { RC::UnloadSprite(spr->spriteHandle); spr->spriteHandle = -1; }
+          if (spr->spriteHandle >= 0) { Chaso::UnloadSprite(spr->spriteHandle); spr->spriteHandle = -1; }
           spr->loadedPath.clear();
       }
       if (auto* txt = e.GetComponent<TextRendererComponent>()) {
-          if (txt->fontHandle >= 0) { RC::UnloadFont(txt->fontHandle); txt->fontHandle = -1; }
+          if (txt->fontHandle >= 0) { Chaso::UnloadFont(txt->fontHandle); txt->fontHandle = -1; }
           txt->loadedPath.clear();
           txt->loadedSize = 0.0f;
       }
       if (auto* water = e.GetComponent<WaterComponent>()) {
-          if (water->meshHandle >= 0) { RC::UnloadWater(water->meshHandle); water->meshHandle = -1; }
+          if (water->meshHandle >= 0) { Chaso::UnloadWater(water->meshHandle); water->meshHandle = -1; }
       }
       if (auto* gpu = e.GetComponent<GPUParticleComponent>()) {
           if (gpu->particleSystem) {
@@ -2008,3 +2009,5 @@ private:
       }
   }
 };
+
+} // namespace Chaso

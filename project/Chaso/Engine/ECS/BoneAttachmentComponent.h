@@ -7,13 +7,14 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class BoneAttachmentComponent
 /// @brief ボーン（ソケット）への取り付けコンポーネント
 /// @details このエンティティのモデルを、別エンティティのスケルトンの Joint に追従させる。
 ///          典型的な用途は、キャラクターの "R_Hand" Joint に武器エンティティを持たせること。
 ///
 ///          追従先は GUID で指定する。実際の追従は Transform 同期の後に行われ、
-///          RC::SetModelWorldOverride() で描画行列を直接上書きするため、
+///          Chaso::SetModelWorldOverride() で描画行列を直接上書きするため、
 ///          このエンティティの TransformComponent の TRS は描画に使われなくなる。
 ///          位置を微調整したい場合は offsetPosition / offsetRotation / offsetScale を使う。
 class BoneAttachmentComponent : public IComponent {
@@ -21,9 +22,9 @@ public:
   uint64_t targetGuid = 0;   ///< 追従先エンティティの GUID（0 = 未設定）
   std::string jointName;     ///< 追従する Joint 名（空 = 追従先のモデル原点）
 
-  RC::Vector3 offsetPosition = {0.0f, 0.0f, 0.0f}; ///< Joint からの位置オフセット
-  RC::Vector3 offsetRotation = {0.0f, 0.0f, 0.0f}; ///< 回転オフセット（オイラー角・ラジアン）
-  RC::Vector3 offsetScale    = {1.0f, 1.0f, 1.0f}; ///< スケールオフセット
+  Chaso::Vector3 offsetPosition = {0.0f, 0.0f, 0.0f}; ///< Joint からの位置オフセット
+  Chaso::Vector3 offsetRotation = {0.0f, 0.0f, 0.0f}; ///< 回転オフセット（オイラー角・ラジアン）
+  Chaso::Vector3 offsetScale    = {1.0f, 1.0f, 1.0f}; ///< スケールオフセット
 
   // --- 実行時の状態（シリアライズしない） ---
   bool overrideActive_ = false;              ///< ワールド行列を上書き中か（解除漏れ防止用）
@@ -70,3 +71,5 @@ public:
     MarkTargetDirty();
   }
 };
+
+} // namespace Chaso

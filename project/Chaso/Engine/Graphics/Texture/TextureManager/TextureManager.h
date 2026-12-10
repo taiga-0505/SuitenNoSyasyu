@@ -10,6 +10,7 @@
 #include <future>
 #include <wrl/client.h>
 
+namespace Chaso {
 class DescriptorHeap;
 
 /// @class TextureManager
@@ -122,3 +123,5 @@ private:
 
   mutable std::recursive_mutex mtx_; ///< スレッドセーフ確保用の再帰ミューテックス
 };
+
+} // namespace Chaso

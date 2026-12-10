@@ -26,9 +26,9 @@ public:
   /// @param ev       ピークの露出（EV。負で暗く、正で明るく。0 なら何もしない）
   /// @param duration 全体の長さ（秒）
   /// @note duration が kAttack 以下のとき、または Dissolve が掛かっているときは何もしない。
-  void Trigger(PostProcess *pp, float ev, float duration) {
+  void Trigger(Chaso::PostProcess *pp, float ev, float duration) {
     if (!pp || ev == 0.0f || duration <= kAttack) return;
-    if (pp->HasEffect(PostEffectType::Dissolve)) return;
+    if (pp->HasEffect(Chaso::PostEffectType::Dissolve)) return;
     EnsureGrade(pp);
     peakEv_ = ev;
     duration_ = duration;
@@ -45,7 +45,7 @@ public:
   /// @param pp       対象の PostProcess（nullptr なら何もしない）
   /// @param ev       開始時（ピーク）の露出（EV。0 なら何もしない）
   /// @param duration 全体の長さ（秒。kAttack 以下なら何もしない）
-  void TriggerFromPeak(PostProcess *pp, float ev, float duration) {
+  void TriggerFromPeak(Chaso::PostProcess *pp, float ev, float duration) {
     if (!pp || ev == 0.0f || duration <= kAttack) return;
     EnsureGrade(pp);
     peakEv_ = ev;
@@ -61,10 +61,10 @@ public:
   /// @param pp 対象の PostProcess（nullptr なら何もしない）
   /// @param ev 保持する露出オフセット（EV）
   /// @note 未開始の状態で Dissolve が掛かっている場合は開始しない。
-  void Hold(PostProcess *pp, float ev) {
+  void Hold(Chaso::PostProcess *pp, float ev) {
     if (!pp) return;
     if (!active_) {
-      if (pp->HasEffect(PostEffectType::Dissolve)) return;
+      if (pp->HasEffect(Chaso::PostEffectType::Dissolve)) return;
       EnsureGrade(pp);
       active_ = true;
     }
@@ -77,7 +77,7 @@ public:
   /// @param pp 対象の PostProcess（nullptr なら何もしない）
   /// @param dt 経過時間（秒）
   /// @note Hold 中は何もしない。duration を過ぎたら Clear して終了する。
-  void Update(PostProcess *pp, float dt) {
+  void Update(Chaso::PostProcess *pp, float dt) {
     if (!active_ || !pp || holding_) return;
     timer_ += dt;
     if (timer_ >= duration_) {
@@ -101,17 +101,17 @@ public:
   /// @param pp         対象の PostProcess（nullptr なら何もしない）
   /// @param dt         経過時間（秒）
   /// @param underwater 使わない
-  void Update(PostProcess *pp, float dt, bool underwater) override {
+  void Update(Chaso::PostProcess *pp, float dt, bool underwater) override {
     (void)underwater;
     Update(pp, dt);
   }
 
   /// @brief 途中で止める（オフセットを 0 に戻し、自分で積んだ ColorGrade は外す）
   /// @param pp 対象の PostProcess（nullptr でも内部状態はリセットする）
-  void Clear(PostProcess *pp) override {
+  void Clear(Chaso::PostProcess *pp) override {
     if (pp && active_) {
       pp->SetGradeExposureOffset(0.0f);
-      if (ownsGrade_) pp->RemoveEffect(PostEffectType::ColorGrade);
+      if (ownsGrade_) pp->RemoveEffect(Chaso::PostEffectType::ColorGrade);
     }
     *this = ExposureFlash{};
   }
@@ -127,9 +127,9 @@ public:
 private:
   /// @brief ColorGrade が無ければ積む（前のシーン＝Title の色味が残っているので素通しへ戻す）
   /// @param pp 対象の PostProcess（nullptr 不可）
-  void EnsureGrade(PostProcess *pp) {
-    if (pp->HasEffect(PostEffectType::ColorGrade)) return;
-    pp->AddEffect(PostEffectType::ColorGrade);
+  void EnsureGrade(Chaso::PostProcess *pp) {
+    if (pp->HasEffect(Chaso::PostEffectType::ColorGrade)) return;
+    pp->AddEffect(Chaso::PostEffectType::ColorGrade);
     pp->SetGradeExposure(0.0f);
     pp->SetGradeContrast(1.0f);
     pp->SetGradeSaturation(1.0f);

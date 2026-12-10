@@ -1,15 +1,14 @@
 // ============================================================================
 // RenderFont.cpp
 // ----------------------------------------------------------------------------
-// RC::名前空間の Font / 文字列描画 API 実装
+// Chaso::名前空間の Font / 文字列描画 API 実装
 //   LoadFont / UnloadFont / DrawString / MeasureString / GetFontLineHeight
 // ============================================================================
 
 #include "RenderCommon.h"
 #include "RenderContext.h"
 
-namespace RC {
-
+namespace Chaso {
 int LoadFont(const std::string &path, float sizePx, uint32_t atlasSize) {
   auto &rc = GetRenderContext();
   if (!rc.IsInitialized()) {
@@ -102,4 +101,4 @@ float GetFontLineHeight(int fontHandle, float scale) {
   return rc.Fonts().LineHeight(fontHandle, scale);
 }
 
-} // namespace RC
+} // namespace Chaso

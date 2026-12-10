@@ -5,8 +5,7 @@
 #include "Common/Log/Log.h"
 #include <format>
 
-namespace RC {
-
+namespace Chaso {
 SkyboxManager::~SkyboxManager() = default;
 
 void SkyboxManager::Init(ID3D12Device *device, TextureManager *texman) {
@@ -157,4 +156,4 @@ D3D12_GPU_DESCRIPTOR_HANDLE SkyboxManager::GetTextureSrv(int handle) const {
   return skyboxes_[handle].texSrv;
 }
 
-} // namespace RC
+} // namespace Chaso

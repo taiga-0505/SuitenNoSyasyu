@@ -18,6 +18,7 @@
 #include <d3d12.h>
 #include <string>
 
+namespace Chaso {
 class PipelineManager;
 
 /// @class ComputeShader
@@ -119,3 +120,5 @@ private:
   PipelineManager *pm_ = nullptr;        ///< 取得元（ホットリロードで PSO が差し替わるので Bind のたびに引き直す）
   std::string key_;                      ///< パイプラインの登録名
 };
+
+} // namespace Chaso

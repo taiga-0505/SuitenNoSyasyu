@@ -6,8 +6,7 @@
 #define M_PI 3.14159265358979323846f
 #endif
 
-namespace RC {
-
+namespace Chaso {
 ModelData MeshGenerator::GeneratePlane(float width, float height,
                                        uint32_t segmentsW, uint32_t segmentsH) {
   ModelData data;
@@ -555,4 +554,4 @@ ModelData MeshGenerator::GenerateTriangle(const Vector3 &v0, const Vector3 &v1, 
   return data;
 }
 
-} // namespace RC
+} // namespace Chaso

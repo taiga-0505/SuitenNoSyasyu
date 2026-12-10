@@ -1,5 +1,5 @@
 #pragma once
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 #include <cassert>
 #include <d3d12.h>
 #include <memory>
@@ -9,6 +9,7 @@
 #include "Dx12/SRVManager/SRVManager.h"
 #include "ScreenDropletSim.h"
 
+namespace Chaso {
 class Dx12Core;
 class PipelineManager;
 class RenderTexture;
@@ -182,7 +183,7 @@ public:
   void SetDissolveNoiseIndex(int index);
 
   /// @brief Resources/noise 内の PNG を読み込み、Dissolve のノイズテクスチャリストを初期化する
-  /// @note 2 回目以降の呼び出しは何もしない。RC::Init の後に呼ぶこと。
+  /// @note 2 回目以降の呼び出しは何もしない。Chaso::Init の後に呼ぶこと。
   void InitDissolveNoiseTextures();
 
   // ===========================
@@ -740,7 +741,7 @@ private:
     float padding3[2];           ///< 16 バイト境界合わせ
   };
   MaterialData* mappedMaterial_ = nullptr; ///< 書き込み先（dynMaterial_ の CPU 側）
-  RC::DynamicCB<MaterialData> dynMaterial_; ///< mappedMaterial_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<MaterialData> dynMaterial_; ///< mappedMaterial_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   SRVManager::Handle depthSrv_{}; ///< 深度バッファの SRV（DepthBasedOutline / SSAO / Underwater / Caustics / LightShaft で共有。遅延作成）
 
   float outlineColor_[4] = {0.0f, 0.0f, 0.0f, 1.0f}; ///< 輪郭の色
@@ -779,7 +780,7 @@ private:
     float padding[2] = {0.0f, 0.0f};                 ///< 16 バイト境界合わせ
   };
   DissolveData *mappedDissolve_ = nullptr; ///< 書き込み先（dynDissolve_ の CPU 側）
-  RC::DynamicCB<DissolveData> dynDissolve_; ///< mappedDissolve_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<DissolveData> dynDissolve_; ///< mappedDissolve_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float dissolveEdgeColor_[3] = {1.0f, 0.4f, 0.3f};       ///< 縁の発光色
   float dissolveBaseColor_[4] = {0.0f, 0.0f, 0.0f, 1.0f}; ///< 抜けた部分の色
   float dissolveThreshold_ = 0.0f;                        ///< 閾値
@@ -808,7 +809,7 @@ private:
     float padding[2] = {0.0f, 0.0f};           ///< 16 バイト境界合わせ
   };
   RandomNoiseData *mappedRandom_ = nullptr; ///< 書き込み先（dynRandom_ の CPU 側）
-  RC::DynamicCB<RandomNoiseData> dynRandom_; ///< mappedRandom_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<RandomNoiseData> dynRandom_; ///< mappedRandom_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float randomTime_ = 0.0f;                   ///< 経過時間（各エフェクトの time の元。UpdateTime で進める）
   float randomIntensity_ = 1.0f;              ///< RandomNoise の強度
   float randomColor_[3] = {1.0f, 1.0f, 1.0f}; ///< RandomNoise の色
@@ -831,7 +832,7 @@ private:
     float excludeRects[kMaxOutlineExclusions][4] = {}; ///< (minU, minV, maxU, maxV)
   };
   MaskOutlineData *mappedMaskOutline_ = nullptr; ///< 書き込み先（dynMaskOutline_ の CPU 側）
-  RC::DynamicCB<MaskOutlineData> dynMaskOutline_; ///< mappedMaskOutline_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<MaskOutlineData> dynMaskOutline_; ///< mappedMaskOutline_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float maskOutlineColor_[4] = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 輪郭の色
   float maskOutlineThickness_ = 2.0f;                    ///< 太さ（ピクセル）
   float maskOutlineStrength_ = 1.0f;                     ///< 強さ
@@ -866,7 +867,7 @@ private:
     float power = 1.0f;               ///< コントラスト（pow の指数）
   };
   SsaoData *mappedSsao_ = nullptr; ///< 書き込み先（dynSsao_ の CPU 側）
-  RC::DynamicCB<SsaoData> dynSsao_; ///< mappedSsao_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<SsaoData> dynSsao_; ///< mappedSsao_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float ssaoRadius_ = 0.5f;    ///< サンプリング半径（メートル）
   float ssaoIntensity_ = 0.6f; ///< 効きの強さ
   float ssaoBias_ = 0.02f;     ///< 自己遮蔽対策の下駄（メートル）
@@ -887,7 +888,7 @@ private:
     float padding[2] = {0.0f, 0.0f};                 ///< 16 バイト境界合わせ
   };
   ColorGradeData *mappedColorGrade_ = nullptr; ///< 書き込み先（dynColorGrade_ の CPU 側）
-  RC::DynamicCB<ColorGradeData> dynColorGrade_; ///< mappedColorGrade_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<ColorGradeData> dynColorGrade_; ///< mappedColorGrade_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float gradeColorFilter_[4] = {1.0f, 1.0f, 1.0f, 1.0f}; ///< カラーフィルタ
   float gradeExposure_ = 0.0f;       ///< シーンが決めた露出（EV）
   float gradeExposureOffset_ = 0.0f; ///< 一時的な露出の上乗せ（SetGradeExposureOffset）
@@ -913,7 +914,7 @@ private:
     float padding[3] = {0.0f, 0.0f, 0.0f};         ///< 16 バイト境界合わせ
   };
   UnderwaterData *mappedUnderwater_ = nullptr; ///< 書き込み先（dynUnderwater_ の CPU 側）
-  RC::DynamicCB<UnderwaterData> dynUnderwater_; ///< mappedUnderwater_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<UnderwaterData> dynUnderwater_; ///< mappedUnderwater_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float underwaterTintColor_[4] = {0.2f, 0.5f, 1.0f, 1.0f}; ///< 色味
   float underwaterFogColor_[4] = {0.0f, 0.3f, 0.6f, 1.0f};  ///< フォグの色
   float underwaterDistortionForce_ = 0.004f;                ///< 歪みの強さ
@@ -947,7 +948,7 @@ private:
     float lerpFactor = 1.0f;                   ///< 水中ブレンド率
   };
   CausticsData *mappedCaustics_ = nullptr; ///< 書き込み先（dynCaustics_ の CPU 側）
-  RC::DynamicCB<CausticsData> dynCaustics_; ///< mappedCaustics_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<CausticsData> dynCaustics_; ///< mappedCaustics_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float causticsColor_[3] = {0.75f, 0.95f, 1.0f}; ///< 網目の発光色
   float causticsIntensity_ = 1.5f;                ///< 全体の強さ
   float causticsScale_ = 0.05f;                   ///< 網目の密度（LightShaft と共有）
@@ -988,7 +989,7 @@ private:
     float sunDir[4] = {-0.464f, -0.743f, 0.464f, 0.0f};   ///< 光の進む向き（ワールド、正規化済み、y < 0）
   };
   LightShaftData *mappedLightShaft_ = nullptr; ///< 書き込み先（dynLightShaft_ の CPU 側）
-  RC::DynamicCB<LightShaftData> dynLightShaft_; ///< mappedLightShaft_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<LightShaftData> dynLightShaft_; ///< mappedLightShaft_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float lightShaftSunDir_[3] = {-0.464f, -0.743f, 0.464f}; ///< 光の進む向き（正規化済み）
   float lightShaftColor_[3] = {0.80f, 0.94f, 1.0f};        ///< 光柱の色
   float lightShaftIntensity_ = 1.0f;                       ///< 全体の強さ
@@ -1031,7 +1032,7 @@ private:
   static_assert(sizeof(ScreenDropletsData) == 80 + ScreenDropletSim::kMaxDrops * 32,
                 "ScreenDropletsData は HLSL 側 cbuffer ScreenDropletsParams と同じ並びにすること");
   ScreenDropletsData *mappedScreenDroplets_ = nullptr; ///< 書き込み先（dynScreenDroplets_ の CPU 側）
-  RC::DynamicCB<ScreenDropletsData> dynScreenDroplets_; ///< mappedScreenDroplets_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<ScreenDropletsData> dynScreenDroplets_; ///< mappedScreenDroplets_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   float screenDropletsIntensity_ = 1.0f;     ///< 強度（UpdateTime で CB へ送る）
   float screenDropletsSpeed_ = 1.0f;         ///< 流れ落ちる速度
   float screenDropletsDistortion_ = 0.05f;   ///< 屈折（歪み）の強さ
@@ -1067,7 +1068,7 @@ private:
     float padding[3] = {0.0f, 0.0f, 0.0f};              ///< 16 バイト境界合わせ
   };
   BloodOverlayData *mappedBloodOverlay_ = nullptr; ///< 書き込み先（dynBloodOverlay_ の CPU 側）
-  RC::DynamicCB<BloodOverlayData> dynBloodOverlay_; ///< mappedBloodOverlay_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<BloodOverlayData> dynBloodOverlay_; ///< mappedBloodOverlay_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
 
   // InkOverlay パラメータ
   // NOTE: HLSL 側 cbuffer InkOverlayParams（b1）と 1:1 で対応する。
@@ -1087,7 +1088,7 @@ private:
   static_assert(sizeof(InkOverlayData) == 32 + 32 * kMaxInkSplats,
                 "InkOverlayData must match cbuffer InkOverlayParams");
   InkOverlayData *mappedInkOverlay_ = nullptr; ///< 書き込み先（dynInkOverlay_ の CPU 側）
-  RC::DynamicCB<InkOverlayData> dynInkOverlay_; ///< mappedInkOverlay_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
+  Chaso::DynamicCB<InkOverlayData> dynInkOverlay_; ///< mappedInkOverlay_ の実体（CPU/GPU 並行のため毎フレームの領域へ送る）
   int inkSplatCount_ = 0;                            ///< 貼り付いている墨の数
   float inkMurk_ = 0.0f;                             ///< 画面全体の濁り
   float inkColor_[4] = {0.03f, 0.02f, 0.05f, 0.96f}; ///< 墨の色と最大不透明度
@@ -1150,3 +1151,5 @@ public:
   /// @param lf 1.0 = 完全白黒、0.0 = カラー
   void SetGrayscaleLerpFactor(float lf) { grayscaleLerpFactor_ = lf; }
 };
+
+} // namespace Chaso

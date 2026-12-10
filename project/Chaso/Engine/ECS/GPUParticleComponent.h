@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 
+namespace Chaso {
 /// @class GPUParticleComponent
 /// @brief Entity 上で GPU パーティクルを描画するコンポーネント
 class GPUParticleComponent : public IComponent {
@@ -45,3 +46,5 @@ public:
     }
   }
 };
+
+} // namespace Chaso

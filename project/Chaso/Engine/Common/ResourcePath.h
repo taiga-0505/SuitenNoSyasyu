@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <string>
 
+namespace Chaso {
 /// @file ResourcePath.h
 /// @brief リソースパスの解決（ゲーム側 → エンジン側の順に探す）
 /// @details エンジン本体は `project/Chaso/` 配下（ChasoEngine リポジトリの subtree）にあり、
@@ -11,7 +12,6 @@
 ///          ゲーム側の `Resources/` に無ければ `Chaso/Resources/` を探す。
 ///
 ///          ゲーム側で同名ファイルを置けばエンジン側を上書きできる（ゲーム側が優先）。
-namespace Chaso {
 
 /// @brief エンジンのルートディレクトリの保存先（作業ディレクトリ基準。既定は "Chaso"）
 /// @return ルートディレクトリ文字列への参照

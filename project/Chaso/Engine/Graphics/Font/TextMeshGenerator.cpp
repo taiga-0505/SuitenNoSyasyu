@@ -33,9 +33,9 @@
 #pragma comment(lib, "d2d1.lib")
 #pragma comment(lib, "dwrite.lib")
 
+namespace Chaso {
 using Microsoft::WRL::ComPtr;
 
-namespace RC {
 
 namespace {
 
@@ -847,4 +847,4 @@ void TextMeshGenerator::ClearCache() {
   f.dwrite.Reset();
 }
 
-} // namespace RC
+} // namespace Chaso

@@ -1,9 +1,8 @@
 #pragma once
 #include "Math/MathTypes.h"
-#include "struct.h"
+#include "EngineTypes.h"
 
-namespace RC {
-
+namespace Chaso {
 /// @class DirectionalLightSource
 /// @brief 平行光源（Directional Light）を制御するクラス
 /// @details 光の方向、色、輝度、およびライティングモード（Lambert / HalfLambert）を管理する。
@@ -80,4 +79,4 @@ private:
   float shininess_ = 32.0f; ///< スペキュラ用光沢度
 };
 
-} // namespace RC
+} // namespace Chaso

@@ -20,6 +20,7 @@
 #define XAPO_E_FORMAT_UNSUPPORTED ((HRESULT)0x88970001L) // MAKE_HRESULT(SEVERITY_ERROR, FACILITY_XAPO, 0x01)
 #endif
 
+namespace Chaso {
 namespace {
 
 /// @brief phonon.dll から取り出す関数
@@ -551,3 +552,5 @@ void Prewarm(uint32_t sampleRate) {
 }
 
 } // namespace AudioHrtf
+
+} // namespace Chaso

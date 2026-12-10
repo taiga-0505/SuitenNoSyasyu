@@ -5,8 +5,10 @@
 #include "Common/Log/Log.h"
 #include "Scene.h"
 #include "RenderCommon.h"
+#include "Game/Framework/TuningTable.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -21,7 +23,7 @@
 // =====================================================================
 // 以前は障害物の座標と半径が RenderWater.cpp に直接書かれていた。
 // 「どれが障害物か」はシーンの中身を知っているアプリ側にしか決められないので、
-// エンジンには受け口（RC::SetWaterObstacles）だけを残し、
+// エンジンには受け口（Chaso::SetWaterObstacles）だけを残し、
 // 中身をこのスクリプトが毎フレーム入れる。
 //
 // 水面エンティティに 1 つ載せて使う。自分の Y がそのまま水面の高さになる。
@@ -92,7 +94,7 @@ public:
   /// @brief メッシュの形状に合う求め方を返す
   /// @param pm 対象の PrimitiveMeshComponent（無ければ nullptr）
   /// @return 求め方（状態を持たないので共有のインスタンスを返す）
-  static const ObstacleFootprint &For(const PrimitiveMeshComponent *pm);
+  static const ObstacleFootprint &For(const Chaso::PrimitiveMeshComponent *pm);
 };
 
 /// @brief 球・円柱：素の半径が 1.0 なので、そのまま scale が半径になる
@@ -116,10 +118,10 @@ public:
   float Radius(float sx, float sz) const override { return 0.5f * std::sqrt(sx * sx + sz * sz); }
 };
 
-const ObstacleFootprint &ObstacleFootprint::For(const PrimitiveMeshComponent *pm) {
+const ObstacleFootprint &ObstacleFootprint::For(const Chaso::PrimitiveMeshComponent *pm) {
   static const RoundFootprint kRound{};
   static const BoxFootprint kBox{};
-  if (pm && (pm->type == PrimitiveType::Sphere || pm->type == PrimitiveType::Cylinder)) {
+  if (pm && (pm->type == Chaso::PrimitiveType::Sphere || pm->type == Chaso::PrimitiveType::Cylinder)) {
     return kRound;
   }
   return kBox;
@@ -128,21 +130,18 @@ const ObstacleFootprint &ObstacleFootprint::For(const PrimitiveMeshComponent *pm
 } // namespace
 
 /// @brief 水面の障害物リストをシーンから集めてシェーダへ渡すスクリプト
-class WaterObstacleScript : public ScriptableEntity {
+class WaterObstacleScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 障害物の選び方・半径・反射の設定を JSON に書き出す
   /// @return 設定項目を格納した JSON
   nlohmann::json Serialize() override {
-    return {
+    nlohmann::json j = {
         {"autoDetect", autoDetect_},
         {"terrainTag", terrainTag_},
-        {"crossMargin", crossMargin_},
-        {"radiusScale", radiusScale_},
-        {"minRadius", minRadius_},
-        {"reflectStrength", reflectStrength_},
-        {"reflectRange", reflectRange_},
         {"debugDraw", debugDraw_},
     };
+    TuningTable::Save(j, TuningFields_());
+    return j;
   }
 
   /// @brief JSON から障害物の選び方・半径・反射の設定を読み込む
@@ -150,11 +149,7 @@ public:
   void Deserialize(const nlohmann::json &j) override {
     if (j.contains("autoDetect")) autoDetect_ = j["autoDetect"].get<bool>();
     if (j.contains("terrainTag")) terrainTag_ = j["terrainTag"].get<std::string>();
-    if (j.contains("crossMargin")) crossMargin_ = j["crossMargin"].get<float>();
-    if (j.contains("radiusScale")) radiusScale_ = j["radiusScale"].get<float>();
-    if (j.contains("minRadius")) minRadius_ = j["minRadius"].get<float>();
-    if (j.contains("reflectStrength")) reflectStrength_ = j["reflectStrength"].get<float>();
-    if (j.contains("reflectRange")) reflectRange_ = j["reflectRange"].get<float>();
+    TuningTable::Load(j, TuningFields_());
     if (j.contains("debugDraw")) debugDraw_ = j["debugDraw"].get<bool>();
   }
 
@@ -165,18 +160,18 @@ protected:
     (void)deltaTime;
     // 障害物は動いたり増減したりしうるので、毎フレーム作り直して渡す
     Collect();
-    RC::SetWaterObstacles(picked_.empty() ? nullptr : picked_.data(),
+    Chaso::SetWaterObstacles(picked_.empty() ? nullptr : picked_.data(),
                           static_cast<int>(picked_.size()));
     // 0 を渡すとシェーダ側のフォールバックで 1.0 / 3.0 に化けるので下限を切る（D-14）
-    RC::SetWaterReflectParams((std::max)(reflectStrength_, kMinReflect),
-                              (std::max)(reflectRange_, kMinReflect));
+    Chaso::SetWaterReflectParams((std::max)(p_.reflectStrength, kMinReflect),
+                              (std::max)(p_.reflectRange, kMinReflect));
   }
 
   /// @brief 水面シェーダへ渡している障害物リストを空にする
   void OnDestroy() override {
     // このスクリプトが居なくなったら障害物も無くす。
     // 残したままだと、水面だけ残ったシーンで岩の無い場所の波が平らになる。
-    RC::SetWaterObstacles(nullptr, 0);
+    Chaso::SetWaterObstacles(nullptr, 0);
   }
 
 public:
@@ -184,15 +179,15 @@ public:
   void OnDebugRender() override {
     if (!debugDraw_) return;
     const float waterY = WaterHeight();
-    const RC::Vector4 col = {0.2f, 0.9f, 1.0f, 1.0f};
+    const Chaso::Vector4 col = kCircleColor;
 
     for (const auto &o : picked_) {
       // 障害物は「半径 r の円」として扱われる。水面の高さに円を描いて、
       // 岩の実寸とどれだけ合っているかを目で見て確かめられるようにする。
-      DrawCircleXZ({o.x, waterY, o.z}, o.w, col, 32);
+      DrawCircleXZ({o.x, waterY, o.z}, o.w, col, kCircleSegments);
       // 反射波が届く外周。ここまでが波の跳ね返りに使われる
-      DrawCircleXZ({o.x, waterY, o.z}, o.w * reflectRange_,
-                   {col.x, col.y, col.z, 0.3f}, 32);
+      DrawCircleXZ({o.x, waterY, o.z}, o.w * p_.reflectRange,
+                   {col.x, col.y, col.z, kReflectRangeAlpha}, kCircleSegments);
     }
   }
 
@@ -201,23 +196,23 @@ public:
   void OnImGui() override {
     ImGui::Checkbox("Auto Detect", &autoDetect_);
     {
-      char buf[64] = {};
+      char buf[kTagBufferSize] = {};
       std::snprintf(buf, sizeof(buf), "%s", terrainTag_.c_str());
       if (ImGui::InputText("Terrain Tag", buf, sizeof(buf))) terrainTag_ = buf;
     }
-    ImGui::DragFloat("Cross Margin", &crossMargin_, 0.05f, 0.0f, 10.0f);
-    ImGui::DragFloat("Radius Scale", &radiusScale_, 0.01f, 0.05f, 5.0f);
-    ImGui::DragFloat("Min Radius", &minRadius_, 0.05f, 0.0f, 20.0f);
+    // 調整値の表を「選び方・半径」と「反射」に分けて並べる（表の並びと kShapeFieldEnd は対）
+    const auto fields = TuningFields_();
+    const std::span<const TuningTable::Field> allFields(fields);
+    TuningTable::Draw(allFields.subspan(0, kShapeFieldEnd), nullptr);
     ImGui::Separator();
     // 下限を 0 にしない。0 はシェーダ側で 1.0 に化けて逆に最大反射になる（D-14）
-    ImGui::DragFloat("Reflect Strength", &reflectStrength_, 0.02f, kMinReflect, 3.0f);
-    ImGui::DragFloat("Reflect Range", &reflectRange_, 0.05f, kMinReflect, 12.0f);
+    TuningTable::Draw(allFields.subspan(kShapeFieldEnd), nullptr);
     ImGui::Checkbox("Debug Draw", &debugDraw_);
 
     ImGui::Separator();
     // 採用結果の一覧
     ImGui::Text("Water Y: %.2f   Picked: %zu / %d", WaterHeight(), picked_.size(),
-                RC::GetMaxWaterObstacles());
+                Chaso::GetMaxWaterObstacles());
     for (size_t i = 0; i < picked_.size(); ++i) {
       ImGui::BulletText("%s  (%.1f, %.1f)  r=%.2f",
                         i < pickedNames_.size() ? pickedNames_[i].c_str() : "?",
@@ -226,7 +221,7 @@ public:
     if (skipped_ > 0) {
       // 上限を超えたぶんは黙って捨てるのではなく、捨てたことを見せる。
       // 「岩を足したのに波が反応しない」の原因がここだと分かるように。
-      ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f),
+      ImGui::TextColored(ImVec4(kWarningColor.x, kWarningColor.y, kWarningColor.z, kWarningColor.w),
                          "%d 個は上限を超えたため未反映（遠いものから捨てています）", skipped_);
     }
   }
@@ -236,7 +231,7 @@ private:
   /// @brief 水面の高さ（このエンティティの Y）
   /// @return 水面の Y 座標（Transform が無ければ 0）
   float WaterHeight() {
-    if (auto *tr = GetComponent<TransformComponent>()) return tr->position.y;
+    if (auto *tr = GetComponent<Chaso::TransformComponent>()) return tr->position.y;
     return 0.0f;
   }
 
@@ -245,7 +240,7 @@ private:
   /// @param tr その Transform
   /// @param waterY 水面の高さ
   /// @return 障害物として扱うなら true
-  bool IsObstacle(Entity &e, const TransformComponent &tr, float waterY) const {
+  bool IsObstacle(Chaso::Entity &e, const Chaso::TransformComponent &tr, float waterY) const {
     // 明示指定があればそれが最優先。0 と書けば地形でも障害物にしない。
     if (e.HasTag("water_obstacle")) {
       return e.GetTagInt("water_obstacle", 0) != 0;
@@ -256,7 +251,7 @@ private:
     // 上下の範囲が水面をまたぐか。
     // PrimitiveMesh は 1 辺 1 の箱を Transform でスケールする作りなので、
     // 高さ方向の半分は scale.y * 0.5 になる。
-    const float halfY = std::fabs(tr.scale.y) * 0.5f + crossMargin_;
+    const float halfY = std::fabs(tr.scale.y) * 0.5f + p_.crossMargin;
     const float lo = tr.position.y - halfY;
     const float hi = tr.position.y + halfY;
     return (lo <= waterY) && (waterY <= hi);
@@ -270,11 +265,11 @@ private:
   ///          タグ `water_obstacle_radius`（10 倍した整数）があればそれを優先する。
   /// @param e 対象エンティティ
   /// @param tr その Transform
-  /// @return 水際での半径(m)。radiusScale_ を掛けて minRadius_ で下限を切った値（タグ指定時はその値）
-  float ComputeRadius(Entity &e, const TransformComponent &tr) const {
+  /// @return 水際での半径(m)。radiusScale を掛けて minRadius で下限を切った値（タグ指定時はその値）
+  float ComputeRadius(Chaso::Entity &e, const Chaso::TransformComponent &tr) const {
     // タグで半径が固定されていればそれを優先する（10 倍した整数で持っているので 0.1 を掛ける）
     if (e.HasTag("water_obstacle_radius")) {
-      const float pinned = static_cast<float>(e.GetTagInt("water_obstacle_radius", 0)) * 0.1f;
+      const float pinned = static_cast<float>(e.GetTagInt("water_obstacle_radius", 0)) * kRadiusTagScale;
       if (pinned > 0.0f) return pinned;
     }
 
@@ -282,11 +277,11 @@ private:
     const float sz = std::fabs(tr.scale.z);
 
     // 形状ごとの式は ObstacleFootprint の派生クラスに任せる
-    const auto *pm = e.GetComponent<PrimitiveMeshComponent>();
+    const auto *pm = e.GetComponent<Chaso::PrimitiveMeshComponent>();
     float r = ObstacleFootprint::For(pm).Radius(sx, sz);
 
-    r *= radiusScale_;
-    return (std::max)(r, minRadius_);
+    r *= p_.radiusScale;
+    return (std::max)(r, p_.minRadius);
   }
 
   /// @brief シーンを走査して障害物リストを作る
@@ -295,30 +290,30 @@ private:
     pickedNames_.clear();
     skipped_ = 0;
 
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
 
     const float waterY = WaterHeight();
-    Entity *self = GetEntity();
+    Chaso::Entity *self = GetEntity();
 
     // 上限（シェーダの gObstacles[4]）を超える場合に「どれを捨てるか」を
     // 決められるよう、いったん全部集めてから距離で選ぶ。
 
     /// @brief シェーダへ渡す障害物の候補（送信データと、選別用の距離キー・名前）
     struct Candidate {
-      RC::Vector4 data;
+      Chaso::Vector4 data;
       float key;
       std::string name;
     };
     std::vector<Candidate> candidates;
 
     // 近いものを残す基準点。カメラがあればカメラ、無ければ水面の中心。
-    const RC::Vector3 origin = ViewOrigin(scene);
+    const Chaso::Vector3 origin = ViewOrigin(scene);
 
     // 障害物の条件を満たすものを候補に集める（並べ替えのキーは基準点からの XZ 距離の 2 乗）
     for (const auto &e : scene->GetEntities()) {
       if (!e || e.get() == self || !e->IsActive()) continue;
-      auto *tr = e->GetComponent<TransformComponent>();
+      auto *tr = e->GetComponent<Chaso::TransformComponent>();
       if (!tr) continue;
       if (!IsObstacle(*e, *tr, waterY)) continue;
 
@@ -331,7 +326,7 @@ private:
                             e->GetName()});
     }
 
-    const int maxCount = RC::GetMaxWaterObstacles();
+    const int maxCount = Chaso::GetMaxWaterObstacles();
     if (static_cast<int>(candidates.size()) > maxCount) {
       // 遠いものから捨てる。手前の岩ほど波との関係が目に入るため。
       std::partial_sort(candidates.begin(), candidates.begin() + maxCount, candidates.end(),
@@ -352,11 +347,11 @@ private:
   /// @brief 上限を超えたときに「近い」を測る基準点
   /// @param scene 探索するシーン
   /// @return "Camera" という名前のエンティティの位置。無ければ自分（水面）の位置、それも無ければ原点
-  RC::Vector3 ViewOrigin(Scene *scene) {
-    if (Entity *cam = scene->FindEntityByName("Camera")) {
-      if (auto *tr = cam->GetComponent<TransformComponent>()) return tr->position;
+  Chaso::Vector3 ViewOrigin(Chaso::Scene *scene) {
+    if (Chaso::Entity *cam = scene->FindEntityByName("Camera")) {
+      if (auto *tr = cam->GetComponent<Chaso::TransformComponent>()) return tr->position;
     }
-    if (auto *tr = GetComponent<TransformComponent>()) return tr->position;
+    if (auto *tr = GetComponent<Chaso::TransformComponent>()) return tr->position;
     return {0.0f, 0.0f, 0.0f};
   }
 
@@ -365,22 +360,69 @@ private:
   /// @param radius 半径（0 以下なら描かない）
   /// @param color 線の色
   /// @param segments 円を近似する線分の数（3 未満なら描かない）
-  static void DrawCircleXZ(const RC::Vector3 &center, float radius, const RC::Vector4 &color,
+  static void DrawCircleXZ(const Chaso::Vector3 &center, float radius, const Chaso::Vector4 &color,
                            int segments) {
-    if (radius <= 0.0f || segments < 3) return;
-    const float step = 6.28318530718f / static_cast<float>(segments);
-    RC::Vector3 prev = {center.x + radius, center.y, center.z};
+    if (radius <= 0.0f || segments < kMinCircleSegments) return;
+    const float step = kTwoPi / static_cast<float>(segments);
+    Chaso::Vector3 prev = {center.x + radius, center.y, center.z};
     for (int i = 1; i <= segments; ++i) {
       const float a = step * static_cast<float>(i);
-      const RC::Vector3 cur = {center.x + std::cos(a) * radius, center.y,
+      const Chaso::Vector3 cur = {center.x + std::cos(a) * radius, center.y,
                                center.z + std::sin(a) * radius};
-      RC::DrawLine3D(prev, cur, color, true);
+      Chaso::DrawLine3D(prev, cur, color, true);
       prev = cur;
     }
   }
 
   /// @brief 反射パラメータの下限。0 を渡すとシェーダ側で 1.0 / 3.0 に化けるため（D-14）
   static constexpr float kMinReflect = 0.01f;
+  static constexpr float kRadiusTagScale = 0.1f;   ///< タグ `water_obstacle_radius`（10 倍した整数）を m に直す係数
+  static constexpr float kTwoPi = 6.28318530718f;  ///< 2π（円を線分に分ける角度の計算用）
+  static constexpr int kMinCircleSegments = 3;     ///< 円を近似する線分の最小数（これ未満では多角形にならない）
+  static constexpr int kCircleSegments = 32;       ///< デバッグ描画の円を近似する線分の数
+  static constexpr Chaso::Vector4 kCircleColor = {0.2f, 0.9f, 1.0f, 1.0f};  ///< 障害物の円の色
+  static constexpr float kReflectRangeAlpha = 0.3f;  ///< 反射の届く範囲の円の不透明度
+  static constexpr Chaso::Vector4 kWarningColor = {1.0f, 0.6f, 0.2f, 1.0f}; ///< 上限超えの警告文の色
+  static constexpr size_t kTagBufferSize = 64;     ///< タグ名を編集する入力欄のバッファ長
+
+  /// @struct Params
+  /// @brief 調整値（シーン JSON に保存し、Inspector で調整する）
+  struct Params {
+    // --- 選び方 ---
+    float crossMargin = 0.5f;     ///< 水面をまたぐ判定の余裕(m)。波の高さぶん見ておく
+
+    // --- 半径 ---
+    float radiusScale = 1.0f;     ///< 求めた半径に掛ける倍率。見た目を見ながら詰めるための逃げ道
+    float minRadius = 0.5f;       ///< 半径の下限(m)。極端に小さい岩で反射が消えるのを防ぐ
+
+    // --- 反射のチューニング（シェーダの gObstacleCount.y / .z） ---
+    /// @brief 反射の強さ（1.0 で入射波と同じ振幅）
+    /// @warning **0 にしても反射は消えない。** シェーダ（WaterWaves.hlsli）は
+    ///          `(値 > 0) ? 値 : 1.0` というフォールバックを持っているため、
+    ///          0 を渡すと 1.0（完全反射）に化ける（技術的負債 D-14）。
+    ///          そのため下限を kMinReflect で切ってある。反射を消したいときは
+    ///          障害物そのものを外すこと。
+    float reflectStrength = 1.0f;
+    /// @brief 反射の到達範囲（障害物半径に対する倍率）
+    /// @details 同じ理由で 0 は使えない。下限は kMinReflect。
+    float reflectRange = 3.0f;
+  };
+  Params p_; ///< 調整値
+
+  /// @brief 調整値の表（保存・読み込み・Inspector で共通に使う）
+  /// @details Inspector で「選び方・半径」と「反射」を分けて並べるため、並びは kShapeFieldEnd と合わせる。
+  /// @return 表
+  std::array<TuningTable::Field, 5> TuningFields_() {
+    return {{
+        {"crossMargin", &p_.crossMargin, 0.05f, 0.0f, 10.0f, "水面をまたぐ判定の余裕(m)"},
+        {"radiusScale", &p_.radiusScale, 0.01f, 0.05f, 5.0f, "求めた半径に掛ける倍率"},
+        {"minRadius", &p_.minRadius, 0.05f, 0.0f, 20.0f, "半径の下限(m)"},
+        // 下限を 0 にしない。0 はシェーダ側で 1.0 に化けて逆に最大反射になる（D-14）
+        {"reflectStrength", &p_.reflectStrength, 0.02f, kMinReflect, 3.0f, "反射の強さ（1.0 で入射波と同じ振幅）"},
+        {"reflectRange", &p_.reflectRange, 0.05f, kMinReflect, 12.0f, "反射の到達範囲（障害物半径に対する倍率）"},
+    }};
+  }
+  static constexpr size_t kShapeFieldEnd = 3; ///< 表のうち「選び方・半径」の項目の終わり（残りは反射）
 
   // --- 選び方 ---
   /// @brief `is_terrain` のうち水面をまたぐものを自動で拾うか
@@ -388,30 +430,10 @@ private:
   bool autoDetect_ = true;
   /// @brief 自動判定で使うタグ名
   std::string terrainTag_ = "is_terrain";
-  /// @brief 水面をまたぐ判定の余裕(m)。波の高さぶん見ておく
-  float crossMargin_ = 0.5f;
-
-  // --- 半径 ---
-  /// @brief 求めた半径に掛ける倍率。見た目を見ながら詰めるための逃げ道
-  float radiusScale_ = 1.0f;
-  /// @brief 半径の下限(m)。極端に小さい岩で反射が消えるのを防ぐ
-  float minRadius_ = 0.5f;
-
-  // --- 反射のチューニング（シェーダの gObstacleCount.y / .z） ---
-  /// @brief 反射の強さ（1.0 で入射波と同じ振幅）
-  /// @warning **0 にしても反射は消えない。** シェーダ（WaterWaves.hlsli）は
-  ///          `(値 > 0) ? 値 : 1.0` というフォールバックを持っているため、
-  ///          0 を渡すと 1.0（完全反射）に化ける（技術的負債 D-14）。
-  ///          そのため下限を kMinReflect で切ってある。反射を消したいときは
-  ///          障害物そのものを外すこと。
-  float reflectStrength_ = 1.0f;
-  /// @brief 反射の到達範囲（障害物半径に対する倍率）
-  /// @details 同じ理由で 0 は使えない。下限は kMinReflect。
-  float reflectRange_ = 3.0f;
 
   bool debugDraw_ = true; ///< 採用した障害物の円をギズモ描画する
 
-  std::vector<RC::Vector4> picked_;     ///< 今フレームに採用した障害物
+  std::vector<Chaso::Vector4> picked_;     ///< 今フレームに採用した障害物
   std::vector<std::string> pickedNames_; ///< 同上の名前（ImGui 表示用）
   int skipped_ = 0;                      ///< 上限を超えて捨てた数
 };

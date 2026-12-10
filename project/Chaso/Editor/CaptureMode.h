@@ -10,6 +10,7 @@
 
 #include <d3d12.h>
 
+namespace Chaso {
 class Dx12Core;
 class Scene;
 
@@ -57,3 +58,5 @@ public:
   /// @return マウスがゲーム画面の上にあるなら true
   static bool IsGameHovered();
 };
+
+} // namespace Chaso

@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 
+namespace Chaso {
 /// @class AudioStreamReader
 /// @brief 音声ファイルを少しずつ PCM にデコードするリーダー（ストリーミング再生用）
 /// @details ファイル全体をメモリに展開せず、再生に必要な分だけ読む。
@@ -60,3 +61,5 @@ protected:
   bool end_ = false;         ///< 末尾に達したか
   uint64_t seekCorrection_ = 0; ///< シークが目標を過ぎて着地した分（フレーム）
 };
+
+} // namespace Chaso

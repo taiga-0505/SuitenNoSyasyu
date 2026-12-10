@@ -20,8 +20,7 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 
-namespace RC {
-
+namespace Chaso {
 /// @class FrameResource
 /// @brief フレームごとの動的アップロードバッファを管理するクラス（リニアアロケータ）
 /// @details GPU がフレーム N を実行中に CPU がフレーム N+1 のデータを書き込んでも競合しないように、
@@ -219,4 +218,4 @@ template <class T> D3D12_GPU_VIRTUAL_ADDRESS UploadFrameCB(const T &value) {
   return addr;
 }
 
-} // namespace RC
+} // namespace Chaso

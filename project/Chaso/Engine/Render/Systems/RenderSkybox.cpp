@@ -4,8 +4,7 @@
 #include "Skybox/SkyboxManager.h"
 #include "Skybox/ProceduralSky.h"
 
-namespace RC {
-
+namespace Chaso {
 int CreateSkyBox(const std::string &ddsPath) {
   auto &ctx = GetRenderContext();
   return ctx.SkyBoxes().Create(ddsPath);
@@ -90,4 +89,4 @@ void SetSkyBoxColor(int skyboxHandle, const Vector4 &color) {
   ctx.SkyBoxes().SetColor(skyboxHandle, color);
 }
 
-} // namespace RC
+} // namespace Chaso

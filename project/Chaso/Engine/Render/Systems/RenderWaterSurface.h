@@ -1,8 +1,7 @@
 #pragma once
 #include <d3d12.h>
 
-namespace RC {
-
+namespace Chaso {
 // =============================================================================
 // 水面の高さマップ（GPU で計算して CPU へ読み戻す）
 // =============================================================================
@@ -12,7 +11,7 @@ namespace RC {
 //
 //   ・CPU から読むのは RenderCommon.h の SampleWaterWaveHeight / SampleWaterWaveNormal
 //   ・GPU の完了を待たないので、CPU が読む値は数フレーム（CommandContext::kMaxFrames 前後）前のもの
-//   ・インタラクティブ波紋は含めない（RC::SampleInteractiveWaterHeight で別に足す）
+//   ・インタラクティブ波紋は含めない（Chaso::SampleInteractiveWaterHeight で別に足す）
 //
 // ここに並ぶ関数はエンジン内部用（RenderWater.cpp / RenderCommon.cpp から呼ぶ）。
 
@@ -40,4 +39,4 @@ bool BeginWaterSurfaceUpdate(float minX, float minZ, float sizeX, float sizeZ);
 /// @note BeginWaterSurfaceUpdate が true を返したフレームに、3D コマンドの実行中に 1 回だけ呼ぶ。
 void RecordWaterSurface(ID3D12GraphicsCommandList *cl, D3D12_GPU_VIRTUAL_ADDRESS waterParams);
 
-} // namespace RC
+} // namespace Chaso

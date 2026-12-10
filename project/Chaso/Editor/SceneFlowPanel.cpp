@@ -12,7 +12,11 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#endif
 
+namespace Chaso {
+
+#if RC_ENABLE_IMGUI
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -508,4 +512,6 @@ void SceneFlowPanel::Draw(bool *open) {
 
 void SceneFlowPanel::Draw(bool *) {}
 
-#endif // RC_ENABLE_IMGUI
+#endif // RC_ENABLE_IMGUI
+
+} // namespace Chaso

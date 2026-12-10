@@ -7,15 +7,16 @@
 #include <shellapi.h>
 #include <filesystem>
 
+namespace Chaso {
 void Game::Init(SceneContext &ctx) {
   sceneMgr_.Init(ctx);
-  registerScenes_();
+  RegisterScenes_();
 
   // 起動シーンはゲーム側の AppConfig.json ("bootScene") で決める（既定 "Title"）
   sceneMgr_.ChangeImmediately(bootScene_, ctx);
 }
 
-void Game::registerScenes_() {
+void Game::RegisterScenes_() {
   // エディタで管理している JSON ディレクトリからデータ駆動シーンを読み込む
   sceneMgr_.LoadScenesFromDirectory(kSceneDir);
 
@@ -113,3 +114,5 @@ void Game::DrawDebugUI(SceneContext &ctx) {
     }
 #endif
 }
+
+} // namespace Chaso

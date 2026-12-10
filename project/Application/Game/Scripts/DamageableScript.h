@@ -25,7 +25,7 @@
 ///            3. 生存中なら OnUpdateAlive()、撃破後なら OnUpdateDefeated() を呼ぶ
 ///            4. 撃破後 GetDefeatDuration() 秒経ったらエンティティを破棄する
 ///            5. UI 用に HP をタグ（current_hp / max_hp）で公開する
-class DamageableScript : public ScriptableEntity {
+class DamageableScript : public Chaso::ScriptableEntity {
 public:
   /// @brief ダメージを受ける。HP が 0 以下になったら撃破処理（OnDefeated）を行う
   /// @param damage 受けるダメージ量
@@ -34,8 +34,8 @@ public:
     if (defeated_) return;
     hp_ -= damage;
 
-    if (Entity* self = GetEntity()) {
-      Log::Print(std::format("[{}] Took {} damage! HP left: {}/{}", self->GetName(), damage, hp_, maxHp_));
+    if (Chaso::Entity* self = GetEntity()) {
+      Chaso::Log::Print(std::format("[{}] Took {} damage! HP left: {}/{}", self->GetName(), damage, hp_, maxHp_));
     }
 
     // 被弾フラッシュ
@@ -96,7 +96,7 @@ protected:
   /// @brief 被弾・フラッシュ・生存中／撃破後の更新・消滅・HP 公開を行う
   /// @param deltaTime 前フレームからの経過秒数
   void OnUpdate(float deltaTime) final {
-    Entity* self = GetEntity();
+    Chaso::Entity* self = GetEntity();
     if (!self) return;
 
     // 1. 他スクリプトが積んだダメージを取り出して反映する
@@ -150,7 +150,7 @@ protected:
 
   /// @brief 被弾フラッシュの色
   /// @return フラッシュ色（既定は赤）
-  virtual RC::Vector4 DamageFlashColor() const { return {1.0f, 0.2f, 0.2f, 1.0f}; }
+  virtual Chaso::Vector4 DamageFlashColor() const { return {1.0f, 0.2f, 0.2f, 1.0f}; }
 
   /// @brief 被弾フラッシュの長さ
   /// @return 秒数（既定 0.2 秒）
@@ -176,14 +176,14 @@ protected:
   /// @note ModelRenderer を優先し、無ければ PrimitiveMesh のマテリアル色を使う。
   void SaveOriginalColor() {
     if (hasSavedColor_) return;
-    Entity* self = GetEntity();
+    Chaso::Entity* self = GetEntity();
     if (!self) return;
-    if (auto* mr = self->GetComponent<ModelRendererComponent>()) {
+    if (auto* mr = self->GetComponent<Chaso::ModelRendererComponent>()) {
       originalColor_ = mr->color;
       hasSavedColor_ = true;
-    } else if (auto* pm = self->GetComponent<PrimitiveMeshComponent>()) {
+    } else if (auto* pm = self->GetComponent<Chaso::PrimitiveMeshComponent>()) {
       if (pm->meshHandle >= 0) {
-        if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+        if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
           originalColor_ = mat->color;
           hasSavedColor_ = true;
         }
@@ -193,14 +193,14 @@ protected:
 
   /// @brief 自身の描画色を変更する。部位を持つ派生クラスは上書きして部位にも反映する
   /// @param color 設定する色（RGBA）
-  virtual void ApplyColor(const RC::Vector4& color) {
-    Entity* self = GetEntity();
+  virtual void ApplyColor(const Chaso::Vector4& color) {
+    Chaso::Entity* self = GetEntity();
     if (!self) return;
-    if (auto* mr = self->GetComponent<ModelRendererComponent>()) {
+    if (auto* mr = self->GetComponent<Chaso::ModelRendererComponent>()) {
       mr->color = color;
-    } else if (auto* pm = self->GetComponent<PrimitiveMeshComponent>()) {
+    } else if (auto* pm = self->GetComponent<Chaso::PrimitiveMeshComponent>()) {
       if (pm->meshHandle >= 0) {
-        if (auto* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+        if (auto* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
           mat->color = color;
         }
       }
@@ -216,7 +216,7 @@ protected:
 
   /// @brief 保存済みの元の色
   /// @return 元の色（未保存なら白）
-  const RC::Vector4& GetOriginalColor() const { return originalColor_; }
+  const Chaso::Vector4& GetOriginalColor() const { return originalColor_; }
 
   /// @brief 被弾フラッシュの残り秒数
   /// @return 残り秒数（0 以下ならフラッシュしていない）
@@ -322,6 +322,6 @@ private:
   float defeatTimer_ = 0.0f;    ///< 撃破されてからの経過秒数
   float defeatDuration_ = 2.0f; ///< 撃破から消滅までの秒数
   float flashTimer_ = 0.0f;     ///< 被弾フラッシュの残り秒数
-  RC::Vector4 originalColor_ = {1.0f, 1.0f, 1.0f, 1.0f}; ///< フラッシュ前の元の色
+  Chaso::Vector4 originalColor_ = {1.0f, 1.0f, 1.0f, 1.0f}; ///< フラッシュ前の元の色
   bool hasSavedColor_ = false;  ///< originalColor_ を保存済みか
 };

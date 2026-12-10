@@ -26,7 +26,6 @@
 #include <cstdint>
 
 namespace Chaso {
-
 /// @class Time
 /// @brief ゲーム時間と実時間の管理（シングルトン）
 class Time {

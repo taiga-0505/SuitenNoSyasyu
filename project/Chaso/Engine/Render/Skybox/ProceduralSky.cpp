@@ -10,8 +10,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 /// @brief ProceduralSky.CS.hlsl の cbuffer ProceduralSkyParams と同じ並び
@@ -51,7 +50,7 @@ constexpr D3D12_RESOURCE_STATES kReadState =
 Microsoft::WRL::ComPtr<ID3D12Resource> s_tex; ///< キューブマップ（6 枚の 2D 配列）
 SRVManager::Handle s_uav;                     ///< 書き込み用 UAV（Texture2DArray）
 SRVManager::Handle s_srv;                     ///< 読み取り用 SRV（TextureCube）
-RC::DynamicCB<ProceduralSkyCB> s_cb;          ///< Compute の定数バッファ
+Chaso::DynamicCB<ProceduralSkyCB> s_cb;          ///< Compute の定数バッファ
 ProceduralSkySettings s_settings;             ///< 最後に渡された設定
 ProceduralSkyCB s_lastCB{};                   ///< 最後にキューブマップを描いたときの定数
 bool s_hasContent = false;                    ///< 一度でも描いたか
@@ -229,4 +228,4 @@ D3D12_GPU_DESCRIPTOR_HANDLE GetProceduralSkySrv() {
   return s_initialized ? s_srv.gpu : D3D12_GPU_DESCRIPTOR_HANDLE{};
 }
 
-} // namespace RC
+} // namespace Chaso

@@ -12,6 +12,7 @@
 
 #pragma comment(lib, "shell32.lib")
 
+namespace Chaso {
 namespace {
 
 /// @brief 既定の順路の置き場（静的初期化の順序に左右されないよう関数内 static）
@@ -121,7 +122,7 @@ void AutoTest::Update(Game &game) {
     if (!changeRequested_) {
       const auto names = sceneMgr.GetSceneNames();
       if (std::find(names.begin(), names.end(), target) == names.end()) {
-        fail_("未登録のシーン名です: " + target);
+        Fail_("未登録のシーン名です: " + target);
         break;
       }
       changeRequested_ = sceneMgr.RequestChange(target);
@@ -134,7 +135,7 @@ void AutoTest::Update(Game &game) {
       arrivedAt_ = now;
       phase_ = Phase::Settling;
     } else if (std::chrono::duration<float>(now - stepStart_).count() > stepTimeoutSeconds_) {
-      fail_(std::format("{} に {:.0f} 秒以内に到着しませんでした（現在: {}）", target,
+      Fail_(std::format("{} に {:.0f} 秒以内に到着しませんでした（現在: {}）", target,
                         stepTimeoutSeconds_, sceneMgr.CurrentName()));
     }
     break;
@@ -142,7 +143,7 @@ void AutoTest::Update(Game &game) {
   case Phase::Settling:
     // 待っているあいだにスクリプトが勝手に遷移した（デモ・ゲームオーバーなど）
     if (sceneMgr.CurrentName() != target || sceneMgr.ActiveTransition() != SceneTransition::None) {
-      fail_(std::format("{} で待機中に別の遷移が始まりました（現在: {}）", target,
+      Fail_(std::format("{} で待機中に別の遷移が始まりました（現在: {}）", target,
                         sceneMgr.CurrentName()));
       break;
     }
@@ -157,9 +158,9 @@ void AutoTest::Update(Game &game) {
     if (std::filesystem::exists(lastCapture_)) {
       Log::Print("[AutoTest] 撮影: " + lastCapture_);
       results_.push_back(std::format("OK  {:02} {} -> {}", step_ + 1, target, lastCapture_));
-      advance_(game);
+      Advance_(game);
     } else {
-      fail_("スクリーンショットを保存できませんでした: " + lastCapture_);
+      Fail_("スクリーンショットを保存できませんでした: " + lastCapture_);
     }
     break;
   case Phase::Finished:
@@ -169,10 +170,10 @@ void AutoTest::Update(Game &game) {
 
 std::string AutoTest::TakeCaptureRequest() { return std::exchange(pendingCapture_, {}); }
 
-void AutoTest::advance_(Game &game) {
+void AutoTest::Advance_(Game &game) {
   ++step_;
   if (step_ >= route_.size()) {
-    finish_();
+    Finish_();
     return;
   }
   phase_ = Phase::Arriving;
@@ -181,14 +182,14 @@ void AutoTest::advance_(Game &game) {
   Update(game); // 遷移の要求はこのフレームのうちに出す
 }
 
-void AutoTest::fail_(const std::string &reason) {
+void AutoTest::Fail_(const std::string &reason) {
   Log::Print("[AutoTest] 失敗: " + reason);
   results_.push_back(std::format("NG  {:02} {} : {}", step_ + 1, route_[step_], reason));
   failed_ = true;
-  finish_();
+  Finish_();
 }
 
-void AutoTest::finish_() {
+void AutoTest::Finish_() {
   phase_ = Phase::Finished;
   Log::Print("[AutoTest] ===== 結果 =====");
   for (const auto &line : results_) Log::Print("[AutoTest] " + line);
@@ -199,3 +200,5 @@ void AutoTest::finish_() {
   Log::Print(std::format("[AutoTest] {}（終了コード {}）", failed_ ? "FAILED" : "PASSED", exitCode));
   PostQuitMessage(exitCode);
 }
+
+} // namespace Chaso

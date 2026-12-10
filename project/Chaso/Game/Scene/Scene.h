@@ -14,6 +14,7 @@
 #include "Common/SceneContext.h"
 #include "../Framework/GameModeBase.h"
 
+namespace Chaso {
 /// @class Scene
 /// @brief ゲームシーンの基底抽象クラス
 /// @details 全てのゲームシーン（タイトル、ゲーム本編、リザルトなど）はこのクラスを継承して実装する。
@@ -224,7 +225,7 @@ public:
   /// @param hitOut 重なった相手のエンティティを受け取る（不要なら nullptr）
   /// @return 重なっていれば true
   /// @note isTrigger のコライダー、無効なコライダーは無視する
-  bool TestBlockingOverlap(Entity* self, const RC::Vector3& testPos,
+  bool TestBlockingOverlap(Entity* self, const Chaso::Vector3& testPos,
                            float skin = 0.05f, Entity** hitOut = nullptr);
 
   /// @brief 壁抜け（トンネリング）しない移動を行う
@@ -238,7 +239,7 @@ public:
   ///          軸ごとに移動を試す。ブロックされた軸だけを取り消すため、
   ///          斜め移動で壁に当たっても壁に沿ってスライドする。
   ///          既にめり込んでいる場合はその軸の移動を許可して脱出できるようにする。
-  RC::Vector3 MoveWithCollision(Entity* self, const RC::Vector3& delta,
+  Chaso::Vector3 MoveWithCollision(Entity* self, const Chaso::Vector3& delta,
                                 float maxStep = 0.1f, float skin = 0.05f);
 
   /// @brief box と重なる可能性のある「有効なコライダーを持つエンティティ」を列挙する（BVH による粗い判定）
@@ -250,7 +251,7 @@ public:
   ///          （葉は少し太らせてあるので、同じフレーム内の小さな移動では取りこぼさない）。
   ///          非アクティブ・破棄予定・コライダー無効のエンティティは含まれない。
   template <class Callback>
-  void QueryColliderCandidates(const RC::BoundingBox& box, Callback&& cb) {
+  void QueryColliderCandidates(const Chaso::BoundingBox& box, Callback&& cb) {
       if (broadphase_.IsDirty()) {
           broadphase_.Sync(entities_);
       }
@@ -281,16 +282,16 @@ public:
   /// @param filter      絞り込み条件
   /// @return 当たれば true
   /// @note 起点がコライダーの中にある場合は distance = 0、normal = -direction で当たりとする。
-  bool Raycast(const RC::Vector3& origin, const RC::Vector3& direction, float maxDistance,
+  bool Raycast(const Chaso::Vector3& origin, const Chaso::Vector3& direction, float maxDistance,
                RaycastHit& outHit, const QueryFilter& filter = {});
 
-  /// @brief レイを飛ばして最も近い当たりを返す（RC::Ray 版。RC::ScreenPointToRay と組み合わせてマウスで選ぶときなど）
+  /// @brief レイを飛ばして最も近い当たりを返す（Chaso::Ray 版。Chaso::ScreenPointToRay と組み合わせてマウスで選ぶときなど）
   /// @param ray         レイ
   /// @param maxDistance 最大距離（m）
   /// @param outHit      当たった物の情報
   /// @param filter      絞り込み条件
   /// @return 当たれば true
-  bool Raycast(const RC::Ray& ray, float maxDistance, RaycastHit& outHit,
+  bool Raycast(const Chaso::Ray& ray, float maxDistance, RaycastHit& outHit,
                const QueryFilter& filter = {}) {
       return Raycast(ray.origin, ray.direction, maxDistance, outHit, filter);
   }
@@ -302,7 +303,7 @@ public:
   /// @param outHits     結果の出力先（clear してから詰める）
   /// @param filter      絞り込み条件
   /// @return 当たった数
-  size_t RaycastAll(const RC::Vector3& origin, const RC::Vector3& direction, float maxDistance,
+  size_t RaycastAll(const Chaso::Vector3& origin, const Chaso::Vector3& direction, float maxDistance,
                     std::vector<RaycastHit>& outHits, const QueryFilter& filter = {});
 
   /// @brief 球を飛ばして最も近い当たりを返す（太いレイ。接地判定や太い弾に）
@@ -314,7 +315,7 @@ public:
   /// @param filter      絞り込み条件
   /// @return 当たれば true
   /// @note 起点の時点で重なっている物は distance = 0 で当たりとする。
-  bool SphereCast(const RC::Vector3& origin, float radius, const RC::Vector3& direction,
+  bool SphereCast(const Chaso::Vector3& origin, float radius, const Chaso::Vector3& direction,
                   float maxDistance, RaycastHit& outHit, const QueryFilter& filter = {});
 
   /// @brief 球と重なっているエンティティを列挙する
@@ -323,7 +324,7 @@ public:
   /// @param out    結果の出力先（clear してから詰める。entities_ の並び順）
   /// @param filter 絞り込み条件
   /// @return 見つかった数
-  size_t OverlapSphere(const RC::Vector3& center, float radius, std::vector<Entity*>& out,
+  size_t OverlapSphere(const Chaso::Vector3& center, float radius, std::vector<Entity*>& out,
                        const QueryFilter& filter = {});
 
   /// @brief 軸平行な箱と重なっているエンティティを列挙する
@@ -332,7 +333,7 @@ public:
   /// @param out         結果の出力先（clear してから詰める。entities_ の並び順）
   /// @param filter      絞り込み条件
   /// @return 見つかった数
-  size_t OverlapBox(const RC::Vector3& center, const RC::Vector3& halfExtents,
+  size_t OverlapBox(const Chaso::Vector3& center, const Chaso::Vector3& halfExtents,
                     std::vector<Entity*>& out, const QueryFilter& filter = {});
 
   /// @brief コライダーの BVH を今の位置に同期し直す
@@ -358,13 +359,13 @@ public:
   ///          生成したエンティティは pendingEntities_ に入り、そのフレームの更新の後でシーンに加わる。
   ///          ファイルは初回だけ読み、以後はキャッシュを使う。
   std::shared_ptr<Entity> InstantiatePrefab(const std::string& path,
-                                            const RC::Vector3* position = nullptr);
+                                            const Chaso::Vector3* position = nullptr);
 
   /// @brief 位置を指定してプレハブを生成する（InstantiatePrefab(path, &position) の省略形）
   /// @param path     プレハブのパス
   /// @param position ルートを置く位置
   /// @return 生成したルートエンティティ（読めなければ nullptr）
-  std::shared_ptr<Entity> InstantiatePrefab(const std::string& path, const RC::Vector3& position) {
+  std::shared_ptr<Entity> InstantiatePrefab(const std::string& path, const Chaso::Vector3& position) {
       return InstantiatePrefab(path, &position);
   }
 
@@ -375,7 +376,7 @@ public:
   /// @note 名前を InstantiatePrefab と分けているのは、文字列リテラルが std::string と
   ///       nlohmann::json のどちらにも変換できて呼び出しが曖昧になるため。
   std::shared_ptr<Entity> InstantiatePrefabJson(const nlohmann::json& prefab,
-                                                const RC::Vector3* position = nullptr);
+                                                const Chaso::Vector3* position = nullptr);
 
   /// @brief 動的に生成したエンティティのランタイムリソースを初期化する
   /// @param e 初期化するエンティティ
@@ -532,3 +533,5 @@ public:
     }
   }
 };
+
+} // namespace Chaso

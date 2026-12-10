@@ -3,6 +3,7 @@
 #include <memory>
 #include "InputCommon.h"
 
+namespace Chaso {
 // 各デバイスクラスの前方宣言
 class Keyboard;
 class Mouse;
@@ -239,3 +240,5 @@ private:
     float lockCenterX_ = 0.0f;     ///< ロック中心 X（クライアント座標）
     float lockCenterY_ = 0.0f;     ///< ロック中心 Y（クライアント座標）
 };
+
+} // namespace Chaso

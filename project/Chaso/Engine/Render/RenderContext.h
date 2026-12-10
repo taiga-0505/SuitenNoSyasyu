@@ -47,9 +47,10 @@
 #include "Graphics/Skybox/Skybox.h"      // SkyboxManager の unique_ptr<Skybox> に必要
 #include "Graphics/Mesh/PrimitiveMesh.h"
 #include "Graphics/Mesh/MeshGenerator.h"
-#include "function/function.h"
-#include "struct.h"
+#include "BufferUtil.h"
+#include "EngineTypes.h"
 
+namespace Chaso {
 class Primitive2D;
 class Primitive3D;
 class GraphicsPipeline;
@@ -58,7 +59,6 @@ class PostProcess;
 class RenderTexture;
 struct SceneContext;
 
-namespace RC {
 
 /// @class RenderContext
 /// @brief 描画サブシステム全体の状態と各リソースマネージャを統括するコンテキストクラス
@@ -418,10 +418,10 @@ public:
   /// @brief 3D 描画用コマンドの構造体
   struct RenderCommand3D {
     /// @brief コマンドの種類
-    enum Type {
+    enum class Type {
       Other,      ///< 汎用ラムダ実行
       Primitive,  ///< プリミティブ描画のマージ用
-    } type = Other;
+    } type = Type::Other;
 
     uint64_t sortKey = 0; ///< ソート順（0 は追加順維持）
     std::function<void(ID3D12GraphicsCommandList *)> func; ///< 実行する処理
@@ -441,7 +441,7 @@ public:
   /// @param debugIndex デバッグ用ハンドル番号
   void PushCommand3D(std::function<void(ID3D12GraphicsCommandList *)> func, const char* debugName = "Unknown", int debugIndex = -1) {
     RenderCommand3D cmd;
-    cmd.type = RenderCommand3D::Other;
+    cmd.type = RenderCommand3D::Type::Other;
     cmd.func = std::move(func);
     cmd.debugName = debugName;
     cmd.debugIndex = debugIndex;
@@ -456,7 +456,7 @@ public:
   void PushCommand3D(uint64_t sortKey,
                      std::function<void(ID3D12GraphicsCommandList *)> func, const char* debugName = "Unknown", int debugIndex = -1) {
     RenderCommand3D cmd;
-    cmd.type = RenderCommand3D::Other;
+    cmd.type = RenderCommand3D::Type::Other;
     cmd.sortKey = sortKey;
     cmd.func = std::move(func);
     cmd.debugName = debugName;
@@ -696,4 +696,4 @@ public:
 /// @return RenderContext の参照
 RenderContext &GetRenderContext();
 
-} // namespace RC
+} // namespace Chaso

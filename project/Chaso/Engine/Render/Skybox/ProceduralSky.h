@@ -2,8 +2,7 @@
 #include "ProceduralSkySettings.h"
 #include <d3d12.h>
 
-namespace RC {
-
+namespace Chaso {
 // =============================================================================
 // プロシージャル空（ProceduralSky）
 // =============================================================================
@@ -42,4 +41,4 @@ void UpdateProceduralSky();
 /// @return GPU ディスクリプタハンドル
 D3D12_GPU_DESCRIPTOR_HANDLE GetProceduralSkySrv();
 
-} // namespace RC
+} // namespace Chaso

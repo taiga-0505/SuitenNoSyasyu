@@ -4,6 +4,7 @@
 #include "Scene.h"     // SceneContext のため
 #include <d3d12.h>
 
+namespace Chaso {
 /// @class Fade
 /// @brief 画面全体を黒スプライトで覆い、フェードイン／アウト／半透明オーバーレイを行うクラス
 class Fade {
@@ -61,3 +62,5 @@ private:
   float width_ = 0.0f;  ///< 画面幅
   float height_ = 0.0f; ///< 画面高さ
 };
+
+} // namespace Chaso

@@ -6,7 +6,7 @@
 #include "RenderCommon.h"
 #include "RenderContext.h"
 #include <Math/Math.h>
-#include <function/function.h>
+#include "BufferUtil.h"
 #include <format>
 
 #include "Common/Log/Log.h"
@@ -19,6 +19,7 @@
 #include "imgui/imgui.h"
 #endif
 
+namespace Chaso {
 GPUParticle::~GPUParticle() { Finalize(); }
 
 void GPUParticle::Initialize(SceneContext &ctx) {
@@ -29,7 +30,7 @@ void GPUParticle::Initialize(SceneContext &ctx) {
   // ==================
   // 1〜3. パーティクル用バッファ・FreeList・UAV/SRV 作成
   // ==================
-  rebuildBuffers_();
+  RebuildBuffers_();
 
   // ==================
   // 4. PerView 定数バッファ作成（UPLOAD ヒープ）
@@ -42,9 +43,9 @@ void GPUParticle::Initialize(SceneContext &ctx) {
   // ==================
   {
     struct SimpleVertex {
-      RC::Vector4 position;
-      RC::Vector2 texcoord;
-      RC::Vector3 normal;
+      Chaso::Vector4 position;
+      Chaso::Vector2 texcoord;
+      Chaso::Vector3 normal;
     };
 
     SimpleVertex quad[6] = {
@@ -84,11 +85,11 @@ void GPUParticle::Initialize(SceneContext &ctx) {
   // まだ読んでいなければ texturePath_（既定は circle.png）を読み、失敗したら既定の画像に戻す
   if (texHandle_ < 0) {
     const std::string path = texturePath_.empty() ? std::string("Resources/Particle/circle.png") : texturePath_;
-    texHandle_ = RC::LoadTex(path, true);
+    texHandle_ = Chaso::LoadTex(path, true);
     if (texHandle_ < 0 && path != "Resources/Particle/circle.png") {
       Log::Print(std::format("[GPUParticle] failed to load texture: {} (fallback to circle.png)", path));
       texturePath_ = "Resources/Particle/circle.png";
-      texHandle_ = RC::LoadTex(texturePath_, true);
+      texHandle_ = Chaso::LoadTex(texturePath_, true);
     }
   }
 
@@ -225,14 +226,14 @@ void GPUParticle::SetParticleType(ParticleType type) {
                          static_cast<int>(type)));
 }
 
-void GPUParticle::Update(const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj,
+void GPUParticle::Update(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj,
                          float deltaTime) {
   if (!initialized_)
     return;
 
   // ビルボード行列の構築（ビュー行列の逆回転）
-  RC::Matrix4x4 cameraWorld = Inverse(view);
-  RC::Matrix4x4 billboard = MakeIdentity4x4();
+  Chaso::Matrix4x4 cameraWorld = Inverse(view);
+  Chaso::Matrix4x4 billboard = MakeIdentity4x4();
 
   // 右方向
   billboard.m[0][0] = cameraWorld.m[0][0];
@@ -313,7 +314,7 @@ void GPUParticle::Render(SceneContext &ctx, ID3D12GraphicsCommandList *cl) {
   const uint32_t typeIdx = static_cast<uint32_t>(currentType_);
   auto &csSet = csSets_[typeIdx];
 
-  if (ctx.isPlaying() && csSet.ready) {
+  if (ctx.IsPlaying() && csSet.ready) {
     // 毎フレーム EmitParticle CS を Dispatch（emitCount_ 個射出）
     if (perFrameMapped_ && emitCount_ > 0) {
       csSet.emit.Bind(cl);
@@ -341,7 +342,7 @@ void GPUParticle::Render(SceneContext &ctx, ID3D12GraphicsCommandList *cl) {
   }
 
   // テクスチャ SRV（非同期ロード対応）
-  D3D12_GPU_DESCRIPTOR_HANDLE textureSrv = RC::GetSrv(texHandle_);
+  D3D12_GPU_DESCRIPTOR_HANDLE textureSrv = Chaso::GetSrv(texHandle_);
   if (textureSrv.ptr == 0)
     return;
 
@@ -376,8 +377,8 @@ void GPUParticle::Render(SceneContext &ctx, ID3D12GraphicsCommandList *cl) {
   auto pBuffer = particleBuffer_.Get();
   auto drawFunc = [capturedPso, vbView, vertexCount, maxParticles, perViewAddr, srvGpu, textureSrv,
                    blend, pBuffer](ID3D12GraphicsCommandList *cmdList) {
-    BlendMode prevBlend = RC::GetBlendMode();
-    RC::SetBlendMode(blend);
+    BlendMode prevBlend = Chaso::GetBlendMode();
+    Chaso::SetBlendMode(blend);
 
     // CS が書き込んだパーティクルバッファを VS で読むため、UAV → SRV へ遷移する
     D3D12_RESOURCE_BARRIER barrier{};
@@ -409,7 +410,7 @@ void GPUParticle::Render(SceneContext &ctx, ID3D12GraphicsCommandList *cl) {
     barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
     cmdList->ResourceBarrier(1, &barrier);
 
-    RC::SetBlendMode(prevBlend);
+    Chaso::SetBlendMode(prevBlend);
   };
 
   if (isPreview_) {
@@ -417,7 +418,7 @@ void GPUParticle::Render(SceneContext &ctx, ID3D12GraphicsCommandList *cl) {
     drawFunc(cl);
   } else {
     // 通常の描画コマンドをキューに積む（Execute3DCommands で Skybox 等と一緒にフラッシュ）
-    RC::RenderContext::GetInstance().PushCommand3D(kParticleSortKey, drawFunc);
+    Chaso::RenderContext::GetInstance().PushCommand3D(kParticleSortKey, drawFunc);
   }
 }
 
@@ -526,7 +527,7 @@ void GPUParticle::DrawImGui() {}
 
 void GPUParticle::SetTexture(const std::string& path) {
   texturePath_ = path;
-  texHandle_ = RC::LoadTex(path, true);
+  texHandle_ = Chaso::LoadTex(path, true);
   Log::Print(std::format("[GPUParticle] Texture changed to: {}", path));
 }
 
@@ -668,11 +669,11 @@ void GPUParticle::SetMaxParticles(uint32_t maxCount) {
   maxParticles_ = maxCount;
 
   if (initialized_) {
-    rebuildBuffers_();
+    RebuildBuffers_();
   }
 }
 
-void GPUParticle::rebuildBuffers_() {
+void GPUParticle::RebuildBuffers_() {
   if (!device_ || !srvMgr_ || !deferredRelease_) return;
 
   // 1. 既存リソースの遅延解放（今記録中のフレームを GPU が終えてから）
@@ -757,3 +758,5 @@ void GPUParticle::rebuildBuffers_() {
     perFrameMapped_->maxParticles = maxParticles_;
   }
 }
+
+} // namespace Chaso

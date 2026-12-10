@@ -10,13 +10,16 @@
 #include "RenderCommon.h"
 #include "Common/Log/Log.h"
 #include "Game/Framework/StateMachine.h"
+#include "Game/Framework/TuningTable.h"
 
 #if RC_ENABLE_IMGUI
 #include "imgui/imgui.h"
 #endif
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -60,12 +63,12 @@ public:
 
   /// @brief 見た目の描画コンポーネントを付ける（InitDynamicEntityRuntime の前に呼ぶ）
   /// @param entity 生成した敵
-  virtual void AddVisual(Entity &entity) const = 0;
+  virtual void AddVisual(Chaso::Entity &entity) const = 0;
 
   /// @brief InitDynamicEntityRuntime の後に必要な同期を行う（既定は何もしない）
   /// @param entity 生成した敵
   /// @param tr 敵の Transform
-  virtual void AfterRuntimeInit(Entity &entity, const TransformComponent &tr) const {
+  virtual void AfterRuntimeInit(Chaso::Entity &entity, const Chaso::TransformComponent &tr) const {
     (void)entity;
     (void)tr;
   }
@@ -77,7 +80,7 @@ public:
   /// @return 見た目の生成手順
   static std::unique_ptr<EnemyVisualBuilder> Create(const std::string &modelPath,
                                                     const std::string &primitiveShape,
-                                                    const RC::Vector4 &primitiveColor);
+                                                    const Chaso::Vector4 &primitiveColor);
 };
 
 /// @brief モデルで見た目を作る手順
@@ -89,8 +92,8 @@ public:
 
   /// @brief ModelRendererComponent を付ける
   /// @param entity 生成した敵
-  void AddVisual(Entity &entity) const override {
-    auto &mr = entity.AddComponent<ModelRendererComponent>();
+  void AddVisual(Chaso::Entity &entity) const override {
+    auto &mr = entity.AddComponent<Chaso::ModelRendererComponent>();
     mr.modelPath = modelPath_;
   }
 
@@ -104,13 +107,13 @@ public:
   /// @brief 形状と色を指定して作る
   /// @param shape 形状名（box / cube / plane / cylinder / cone / torus / capsule。他は球）
   /// @param color 色
-  PrimitiveVisualBuilder(const std::string &shape, const RC::Vector4 &color)
+  PrimitiveVisualBuilder(const std::string &shape, const Chaso::Vector4 &color)
       : type_(ShapeFromString(shape)), color_(color) {}
 
   /// @brief PrimitiveMeshComponent を付ける
   /// @param entity 生成した敵
-  void AddVisual(Entity &entity) const override {
-    auto &pm = entity.AddComponent<PrimitiveMeshComponent>();
+  void AddVisual(Chaso::Entity &entity) const override {
+    auto &pm = entity.AddComponent<Chaso::PrimitiveMeshComponent>();
     pm.type = type_;
     pm.color = color_;
     // ここでは meshHandle を作らない。InitDynamicEntityRuntime が
@@ -122,12 +125,12 @@ public:
   /// @brief 生成直後に PrimitiveMesh の Transform を同期して原点でのチラつきを防ぐ
   /// @param entity 生成した敵
   /// @param tr 敵の Transform
-  void AfterRuntimeInit(Entity &entity, const TransformComponent &tr) const override {
+  void AfterRuntimeInit(Chaso::Entity &entity, const Chaso::TransformComponent &tr) const override {
     // 形状の生成と色の反映は InitDynamicEntityRuntime が済ませているので、
     // ハンドルはそちらが入れたものを読み直す。
-    if (auto *pm = entity.GetComponent<PrimitiveMeshComponent>()) {
+    if (auto *pm = entity.GetComponent<Chaso::PrimitiveMeshComponent>()) {
       if (pm->meshHandle >= 0) {
-        if (auto *pmTr = RC::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
+        if (auto *pmTr = Chaso::GetPrimitiveMeshTransformPtr(pm->meshHandle)) {
           pmTr->scale = tr.scale;
           pmTr->rotation = tr.rotation;
           pmTr->translation = tr.position;
@@ -140,23 +143,23 @@ private:
   /// @brief 形状名を PrimitiveType へ変換する（未知の名前は球にフォールバック）
   /// @param s 形状名（box / cube / plane / cylinder / cone / torus / capsule）
   /// @return 対応する PrimitiveType
-  static PrimitiveType ShapeFromString(const std::string &s) {
-    if (s == "box" || s == "cube") return PrimitiveType::Box;
-    if (s == "plane")              return PrimitiveType::Plane;
-    if (s == "cylinder")           return PrimitiveType::Cylinder;
-    if (s == "cone")               return PrimitiveType::Cone;
-    if (s == "torus")              return PrimitiveType::Torus;
-    if (s == "capsule")            return PrimitiveType::Capsule;
-    return PrimitiveType::Sphere;
+  static Chaso::PrimitiveType ShapeFromString(const std::string &s) {
+    if (s == "box" || s == "cube") return Chaso::PrimitiveType::Box;
+    if (s == "plane")              return Chaso::PrimitiveType::Plane;
+    if (s == "cylinder")           return Chaso::PrimitiveType::Cylinder;
+    if (s == "cone")               return Chaso::PrimitiveType::Cone;
+    if (s == "torus")              return Chaso::PrimitiveType::Torus;
+    if (s == "capsule")            return Chaso::PrimitiveType::Capsule;
+    return Chaso::PrimitiveType::Sphere;
   }
 
-  PrimitiveType type_; ///< 形状
-  RC::Vector4 color_;  ///< 色
+  Chaso::PrimitiveType type_; ///< 形状
+  Chaso::Vector4 color_;  ///< 色
 };
 
 std::unique_ptr<EnemyVisualBuilder> EnemyVisualBuilder::Create(const std::string &modelPath,
                                                                const std::string &primitiveShape,
-                                                               const RC::Vector4 &primitiveColor) {
+                                                               const Chaso::Vector4 &primitiveColor) {
   // モデルが指定されていればそれを、無ければデバッグ用のプリミティブを出す。
   // 素材が揃う前でもウェーブの流れだけは確認できるようにしておきたいため。
   if (!modelPath.empty()) {
@@ -171,7 +174,7 @@ std::unique_ptr<EnemyVisualBuilder> EnemyVisualBuilder::Create(const std::string
 /// @details 「待機中」と「湧かせ中」の 2 状態を State パターンで持つ。以前は
 ///          spawningWave_ が 0 かどうかで if 分岐していたが、状態ごとの処理と
 ///          遷移条件を状態クラスに閉じ込め、次の状態も状態クラス自身が決めるようにした。
-class WaveSpawnerScript : public ScriptableEntity {
+class WaveSpawnerScript : public Chaso::ScriptableEntity {
 public:
   /// @brief スポナーの設定を JSON に書き出す
   /// @return 設定項目を格納した JSON（enemyParams・scripts は指定がある場合のみ含める）
@@ -183,19 +186,15 @@ public:
     j["enemyName"] = enemyName_;
     j["modelPath"] = modelPath_;
     j["count"] = count_;
-    j["spreadRadius"] = spreadRadius_;
-    j["spawnInterval"] = spawnInterval_;
-    j["startDelay"] = startDelay_;
+    TuningTable::Save(j, TuningFields_());
+    TuningTable::Save(j, AheadTuningFields_());
     j["enemyScale"] = {enemyScale_.x, enemyScale_.y, enemyScale_.z};
-    j["colliderRadius"] = colliderRadius_;
     j["drawGizmo"] = drawGizmo_;
     j["primitiveShape"] = primitiveShape_;
     j["primitiveColor"] = {primitiveColor_.x, primitiveColor_.y, primitiveColor_.z, primitiveColor_.w};
     if (!enemyParams_.is_null()) j["enemyParams"] = enemyParams_;
     if (scripts_.is_array() && !scripts_.empty()) j["scripts"] = scripts_;
     j["spawnAheadOfPlayer"] = spawnAheadOfPlayer_;
-    j["aheadDistance"] = aheadDistance_;
-    j["aheadSideStep"] = aheadSideStep_;
     return j;
   }
 
@@ -208,10 +207,8 @@ public:
     if (j.contains("enemyName")) enemyName_ = j["enemyName"].get<std::string>();
     if (j.contains("modelPath")) modelPath_ = j["modelPath"].get<std::string>();
     if (j.contains("count")) count_ = j["count"].get<int>();
-    if (j.contains("spreadRadius")) spreadRadius_ = j["spreadRadius"].get<float>();
-    if (j.contains("spawnInterval")) spawnInterval_ = j["spawnInterval"].get<float>();
-    if (j.contains("startDelay")) startDelay_ = j["startDelay"].get<float>();
-    if (j.contains("colliderRadius")) colliderRadius_ = j["colliderRadius"].get<float>();
+    TuningTable::Load(j, TuningFields_());
+    TuningTable::Load(j, AheadTuningFields_());
     if (j.contains("drawGizmo")) drawGizmo_ = j["drawGizmo"].get<bool>();
     if (j.contains("enemyScale") && j["enemyScale"].is_array() && j["enemyScale"].size() >= 3) {
       enemyScale_ = {j["enemyScale"][0].get<float>(), j["enemyScale"][1].get<float>(),
@@ -220,8 +217,6 @@ public:
     if (j.contains("enemyParams")) enemyParams_ = j["enemyParams"];
     if (j.contains("scripts")) scripts_ = j["scripts"];
     if (j.contains("spawnAheadOfPlayer")) spawnAheadOfPlayer_ = j["spawnAheadOfPlayer"].get<bool>();
-    if (j.contains("aheadDistance")) aheadDistance_ = j["aheadDistance"].get<float>();
-    if (j.contains("aheadSideStep")) aheadSideStep_ = j["aheadSideStep"].get<float>();
     if (j.contains("primitiveShape")) primitiveShape_ = j["primitiveShape"].get<std::string>();
     if (j.contains("primitiveColor") && j["primitiveColor"].is_array() &&
         j["primitiveColor"].size() >= 4) {
@@ -235,17 +230,18 @@ public:
   /// @note spawnAheadOfPlayer 時の実際の出現位置（自機前方）は描かず、スポナー位置基準で描く
   void OnDebugRender() override {
     if (!drawGizmo_) return;
-    auto *tr = GetComponent<TransformComponent>();
+    auto *tr = GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
 
-    const RC::Vector4 color = {1.0f, 0.35f, 0.1f, 1.0f};
-    RC::DrawWireSphere3D(tr->position, 0.7f, color, 12, 12, true);
-    if (spreadRadius_ > 0.0f) {
-      RC::DrawWireSphere3D(tr->position, spreadRadius_, color, 20, 4, true);
+    const Chaso::Vector4 color = kGizmoColor;
+    Chaso::DrawWireSphere3D(tr->position, kGizmoCenterRadius, color, kGizmoCenterSlices, kGizmoCenterStacks, true);
+    if (p_.spreadRadius > 0.0f) {
+      Chaso::DrawWireSphere3D(tr->position, p_.spreadRadius, color, kGizmoSpreadSlices, kGizmoSpreadStacks, true);
     }
     // 実際の出現座標を並べて出す。散らばり方をエディタ上で確認できるようにするため。
     for (int i = 0; i < count_; ++i) {
-      RC::DrawWireSphere3D(SpawnPosition(tr->position, i), 0.4f, color, 8, 8, true);
+      Chaso::DrawWireSphere3D(SpawnPosition(tr->position, i), kGizmoPointRadius, color, kGizmoPointSlices,
+                              kGizmoPointStacks, true);
     }
   }
 
@@ -263,7 +259,7 @@ protected:
   /// @brief WaveManager の wave_active を読み取り、現在の状態（待機／湧かせ中）を 1 フレーム進める
   /// @param deltaTime 前フレームからの経過時間（秒）
   void OnUpdate(float deltaTime) override {
-    Entity *self = GetEntity();
+    Chaso::Entity *self = GetEntity();
     if (!self) return;
 
     // waveId をインスペクタで変えたときに追従させる
@@ -272,9 +268,9 @@ protected:
     }
 
     // 進行状況を見る WaveManager を名前で探す
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return;
-    Entity *manager = waveManagerName_.empty() ? nullptr
+    Chaso::Entity *manager = waveManagerName_.empty() ? nullptr
                                                : scene->FindEntityByName(waveManagerName_);
     if (!manager) return;
 
@@ -294,9 +290,9 @@ private:
   /// @brief std::string を編集する ImGui のテキスト入力欄を出す
   /// @param label 入力欄のラベル
   /// @param value 編集対象の文字列（入力があれば書き換える）
-  /// @note バッファが 128 バイトなので、それを超える文字列は切り詰められる
+  /// @note バッファが kTextFieldBufferSize（128）バイトなので、それを超える文字列は切り詰められる
   static void DrawTextField(const char *label, std::string &value) {
-    char buf[128] = {};
+    char buf[kTextFieldBufferSize] = {};
     std::snprintf(buf, sizeof(buf), "%s", value.c_str());
     if (ImGui::InputText(label, buf, sizeof(buf))) value = buf;
   }
@@ -310,15 +306,14 @@ private:
   /// @param base 散らばりの中心座標
   /// @param index 何体目か（0 始まり）
   /// @return 出現座標（spreadRadius が 0 以下か count が 1 以下なら base そのもの）
-  RC::Vector3 SpawnPosition(const RC::Vector3 &base, int index) const {
-    if (spreadRadius_ <= 0.0f || count_ <= 1) return base;
+  Chaso::Vector3 SpawnPosition(const Chaso::Vector3 &base, int index) const {
+    if (p_.spreadRadius <= 0.0f || count_ <= 1) return base;
 
-    const float kGoldenAngle = 2.39996323f; // ラジアン
     const float angle = kGoldenAngle * static_cast<float>(index);
     const float radius =
-        spreadRadius_ * std::sqrt((static_cast<float>(index) + 0.5f) / static_cast<float>(count_));
+        p_.spreadRadius * std::sqrt((static_cast<float>(index) + 0.5f) / static_cast<float>(count_));
 
-    RC::Vector3 pos = base;
+    Chaso::Vector3 pos = base;
     pos.x += std::cos(angle) * radius;
     pos.z += std::sin(angle) * radius;
     return pos;
@@ -333,11 +328,11 @@ private:
   /// @param fallback カメラが無いときに返す座標。高さ（y）は常にこの値を使う
   /// @param index 何体目か（左右の振り分けに使う）
   /// @return 出現中心の座標
-  RC::Vector3 AheadOfPlayerPosition(Scene *scene, const RC::Vector3 &fallback, int index) const {
-    const TransformComponent *camTr = nullptr;
+  Chaso::Vector3 AheadOfPlayerPosition(Chaso::Scene *scene, const Chaso::Vector3 &fallback, int index) const {
+    const Chaso::TransformComponent *camTr = nullptr;
     for (auto &e : scene->GetEntities()) {
-      if (e && e->HasComponent<CameraComponent>()) {
-        camTr = e->GetComponent<TransformComponent>();
+      if (e && e->HasComponent<Chaso::CameraComponent>()) {
+        camTr = e->GetComponent<Chaso::TransformComponent>();
         break;
       }
     }
@@ -345,26 +340,26 @@ private:
 
     const float sy = std::sin(camTr->rotation.y);
     const float cy = std::cos(camTr->rotation.y);
-    const RC::Vector3 fwd = {sy, 0.0f, cy};
-    const RC::Vector3 right = {cy, 0.0f, -sy};
+    const Chaso::Vector3 fwd = {sy, 0.0f, cy};
+    const Chaso::Vector3 right = {cy, 0.0f, -sy};
 
     // 偶数番は左、奇数番は右へ。2 体ごとに aheadSideStep ずつ外側へ広げる
     const float sign = (index % 2 == 0) ? -1.0f : 1.0f;
-    const float side = sign * aheadSideStep_ * static_cast<float>(index / 2 + 1);
+    const float side = sign * p_.aheadSideStep * static_cast<float>(index / 2 + 1);
 
-    RC::Vector3 pos = fallback;
-    pos.x = camTr->position.x + fwd.x * aheadDistance_ + right.x * side;
+    Chaso::Vector3 pos = fallback;
+    pos.x = camTr->position.x + fwd.x * p_.aheadDistance + right.x * side;
     pos.y = fallback.y; // 高さはスポナーの y（水面）を使う
-    pos.z = camTr->position.z + fwd.z * aheadDistance_ + right.z * side;
+    pos.z = camTr->position.z + fwd.z * p_.aheadDistance + right.z * side;
     return pos;
   }
 
   /// @brief 敵を 1 体生成する
   /// @param scene 生成先のシーン
   /// @param index 何体目か（エンティティ名と出現位置に使う）
-  void SpawnOne(Scene *scene, int index) {
-    auto *selfTr = GetComponent<TransformComponent>();
-    RC::Vector3 base = selfTr ? selfTr->position : RC::Vector3{0.0f, 0.0f, 0.0f};
+  void SpawnOne(Chaso::Scene *scene, int index) {
+    auto *selfTr = GetComponent<Chaso::TransformComponent>();
+    Chaso::Vector3 base = selfTr ? selfTr->position : Chaso::Vector3{0.0f, 0.0f, 0.0f};
     if (spawnAheadOfPlayer_) {
       base = AheadOfPlayerPosition(scene, base, index);
     }
@@ -375,7 +370,7 @@ private:
     if (!entity) return;
 
     // 位置は散らばりを加えた座標、向きはスポナーの向きを引き継ぐ
-    auto &tr = entity->AddComponent<TransformComponent>();
+    auto &tr = entity->AddComponent<Chaso::TransformComponent>();
     tr.position = SpawnPosition(base, index);
     tr.scale = enemyScale_;
     if (selfTr) tr.rotation = selfTr->rotation;
@@ -386,22 +381,22 @@ private:
     visual->AddVisual(*entity);
 
     // 弾との当たり判定用の球コライダー
-    auto &col = entity->AddComponent<ColliderComponent>();
-    col.shape = ColliderComponent::Shape::Sphere;
-    col.radius = colliderRadius_;
+    auto &col = entity->AddComponent<Chaso::ColliderComponent>();
+    col.shape = Chaso::ColliderComponent::Shape::Sphere;
+    col.radius = p_.colliderRadius;
     col.isTrigger = false;
     {
       // 当たり半径が大きすぎる設定を知らせる（ローカル単位の取り違え対策）
-      const float worldR = colliderRadius_ * (std::max)((std::max)(std::abs(enemyScale_.x),
+      const float worldR = p_.colliderRadius * (std::max)((std::max)(std::abs(enemyScale_.x),
                                                                   std::abs(enemyScale_.y)),
                                                         std::abs(enemyScale_.z));
-      if (worldR > 8.0f) {
-        Log::Print("[WaveSpawnerScript] warning: collider radius is " + std::to_string(worldR) +
+      if (worldR > kColliderWarnWorldRadius) {
+        Chaso::Log::Print("[WaveSpawnerScript] warning: collider radius is " + std::to_string(worldR) +
                    "m in world (colliderRadius x max(enemyScale)). Is colliderRadius in local units?");
       }
     }
 
-    auto &nsc = entity->AddComponent<NativeScriptComponent>();
+    auto &nsc = entity->AddComponent<Chaso::NativeScriptComponent>();
     // スクリプト実体は次の Update で作られるので、生成直後にメンバへ代入することは
     // できない。pendingData に載せておけば通常の Deserialize と同じ経路で入る。
     if (scripts_.is_array() && !scripts_.empty()) {
@@ -432,7 +427,7 @@ private:
     // 見た目ごとの初期化後の後始末（プリミティブなら Transform の同期）
     visual->AfterRuntimeInit(*entity, tr);
 
-    Log::Print("[WaveSpawnerScript] spawned " + name);
+    Chaso::Log::Print("[WaveSpawnerScript] spawned " + name);
   }
 
   // --- インスペクタ / JSON から設定する項目 ---
@@ -444,17 +439,7 @@ private:
   /// @details 既定はゲーム用の軽量サメ（shark.obj は 11MB・11 万三角形で、出現のたびに読むと重い）
   std::string modelPath_ = "Resources/model/shark/shark_game.glb";
   int count_ = 3;                 ///< 生成する体数
-  float spreadRadius_ = 6.0f;     ///< この地点を中心にどれだけ散らすか（0 なら全員同じ座標）
-  float spawnInterval_ = 0.35f;   ///< 1 体ごとの出現間隔（秒）
-  float startDelay_ = 0.0f;       ///< ウェーブ開始から 1 体目までの待ち（秒）
-  RC::Vector3 enemyScale_ = {4.0f, 4.0f, 4.0f}; ///< 生成する敵のスケール
-  /// @brief 生成する敵のコライダー半径（ローカル単位）
-  /// @details 実際の当たり半径は colliderRadius × enemyScale の最大成分になる
-  ///          （WaterBullet などが Transform のスケールを掛けるため）。
-  ///          例: サメ 0.5 × 4 = 2m、船 0.4 × 9 = 3.6m。
-  ///          ワールドの m のつもりで大きな値を入れると、船（z スケール 9）では 3.0 で 27m になり、
-  ///          自機が球の中に入って「撃った瞬間に当たる」状態になるので注意。
-  float colliderRadius_ = 0.5f;
+  Chaso::Vector3 enemyScale_ = {4.0f, 4.0f, 4.0f}; ///< 生成する敵のスケール
   nlohmann::json enemyParams_;    ///< 敵スクリプトへ渡すパラメータ（"maxHp" などをここに書く）
   /// @brief 複数スクリプトを載せたいときの指定
   /// @details `[{"name": "ShipEnemyScript", "params": {...}}, {"name": "BuoyancyScript", ...}]`
@@ -464,7 +449,7 @@ private:
   /// @brief modelPath が空のときに出すプリミティブ形状
   /// @details sphere / box / plane / cylinder / cone / torus / capsule
   std::string primitiveShape_ = "sphere";
-  RC::Vector4 primitiveColor_ = {0.9f, 0.3f, 0.3f, 1.0f}; ///< プリミティブで代用するときの色
+  Chaso::Vector4 primitiveColor_ = {0.9f, 0.3f, 0.3f, 1.0f}; ///< プリミティブで代用するときの色
   bool drawGizmo_ = true;         ///< 配置確認用のギズモを出すか
   /// @brief 出現地点を「スポナーの位置」ではなく「自機の前方遠く」にする
   /// @details ウェーブ開始時の自機（カメラ）位置から前方 aheadDistance の地点を
@@ -472,10 +457,64 @@ private:
   ///          湧いた瞬間に攻撃圏内へ入って一斉に突進してくるため、その対策。
   ///          高さ（y）はスポナー自身の y を使う（＝水面の高さとして置いておく）。
   bool spawnAheadOfPlayer_ = false;
-  float aheadDistance_ = 50.0f;   ///< spawnAheadOfPlayer 時、自機の前方どれだけ先に出すか（m）
-  /// @brief spawnAheadOfPlayer 時、1 体ごとに左右交互へずらす幅（m）
-  /// @details 同じ方向から縦一列に来ると連続で当たるので、左右に振り分ける。
-  float aheadSideStep_ = 8.0f;
+
+  static constexpr float kGoldenAngle = 2.39996323f;        ///< 黄金角（ラジアン）。ひまわり配置の 1 体ごとの回転量
+  static constexpr float kColliderWarnWorldRadius = 8.0f;   ///< ワールドでの当たり半径がこれを超えたら警告する（m）
+  static constexpr std::size_t kTextFieldBufferSize = 128;  ///< インスペクタの文字列入力欄のバッファサイズ（バイト）
+  static constexpr int kWaveIdMax = 99;                     ///< インスペクタで選べる waveId の上限
+  static constexpr int kCountMax = 32;                      ///< インスペクタで選べる生成体数の上限
+  static constexpr float kScaleDragSpeed = 0.1f;            ///< インスペクタでの敵スケールのドラッグ幅
+
+  // --- 配置確認用ギズモの見た目 ---
+  static constexpr Chaso::Vector4 kGizmoColor = {1.0f, 0.35f, 0.1f, 1.0f}; ///< ギズモの色（橙）
+  static constexpr float kGizmoCenterRadius = 0.7f; ///< スポナー位置を示す球の半径
+  static constexpr int kGizmoCenterSlices = 12;     ///< スポナー位置の球の経度分割数
+  static constexpr int kGizmoCenterStacks = 12;     ///< スポナー位置の球の緯度分割数
+  static constexpr int kGizmoSpreadSlices = 20;     ///< 散らばり範囲の球の経度分割数
+  static constexpr int kGizmoSpreadStacks = 4;      ///< 散らばり範囲の球の緯度分割数
+  static constexpr float kGizmoPointRadius = 0.4f;  ///< 各敵の出現座標を示す球の半径
+  static constexpr int kGizmoPointSlices = 8;       ///< 出現座標の球の経度分割数
+  static constexpr int kGizmoPointStacks = 8;       ///< 出現座標の球の緯度分割数
+
+  /// @struct Params
+  /// @brief 調整値（シーン JSON に保存し、Inspector で調整する）
+  struct Params {
+    float spreadRadius = 6.0f;     ///< この地点を中心にどれだけ散らすか（0 なら全員同じ座標）
+    float spawnInterval = 0.35f;   ///< 1 体ごとの出現間隔（秒）
+    float startDelay = 0.0f;       ///< ウェーブ開始から 1 体目までの待ち（秒）
+    /// @brief 生成する敵のコライダー半径（ローカル単位）
+    /// @details 実際の当たり半径は colliderRadius × enemyScale の最大成分になる
+    ///          （WaterBullet などが Transform のスケールを掛けるため）。
+    ///          例: サメ 0.5 × 4 = 2m、船 0.4 × 9 = 3.6m。
+    ///          ワールドの m のつもりで大きな値を入れると、船（z スケール 9）では 3.0 で 27m になり、
+    ///          自機が球の中に入って「撃った瞬間に当たる」状態になるので注意。
+    float colliderRadius = 0.5f;
+    float aheadDistance = 50.0f;   ///< spawnAheadOfPlayer 時、自機の前方どれだけ先に出すか（m）
+    /// @brief spawnAheadOfPlayer 時、1 体ごとに左右交互へずらす幅（m）
+    /// @details 同じ方向から縦一列に来ると連続で当たるので、左右に振り分ける。
+    float aheadSideStep = 8.0f;
+  };
+  Params p_; ///< 調整値
+
+  /// @brief 常に使う調整値の表（保存・読み込み・Inspector で共通に使う）
+  /// @return 表
+  std::array<TuningTable::Field, 4> TuningFields_() {
+    return {{
+        {"spreadRadius", &p_.spreadRadius, 0.1f, 0.0f, 100.0f, "散らばりの半径（0 なら全員同じ座標）"},
+        {"spawnInterval", &p_.spawnInterval, 0.05f, 0.0f, 10.0f, "1 体ごとの出現間隔（秒）"},
+        {"startDelay", &p_.startDelay, 0.05f, 0.0f, 20.0f, "ウェーブ開始から 1 体目までの待ち（秒）"},
+        {"colliderRadius", &p_.colliderRadius, 0.05f, 0.05f, 20.0f, "コライダー半径（ローカル単位。× enemyScale の最大成分）"},
+    }};
+  }
+
+  /// @brief spawnAheadOfPlayer 時だけ使う調整値の表（Inspector ではそのときだけ出す）
+  /// @return 表
+  std::array<TuningTable::Field, 2> AheadTuningFields_() {
+    return {{
+        {"aheadDistance", &p_.aheadDistance, 0.5f, 0.0f, 200.0f, "自機の前方どれだけ先に出すか（m）"},
+        {"aheadSideStep", &p_.aheadSideStep, 0.1f, 0.0f, 50.0f, "1 体ごとに左右交互へずらす幅（m）"},
+    }};
+  }
 
   // --- 実行時の状態 ---
   StateMachine<WaveSpawnerScript> fsm_; ///< 待機／湧かせ中のステートマシン
@@ -537,7 +576,7 @@ void WaveSpawnerScript::WaitState::OnUpdate(WaveSpawnerScript &owner,
                                             StateMachine<WaveSpawnerScript> &machine,
                                             float deltaTime) {
   (void)deltaTime;
-  Entity *self = owner.GetEntity();
+  Chaso::Entity *self = owner.GetEntity();
   if (!self) return;
   const int active = owner.observedActiveWave_;
   // 待機中。募集がかかっていて、まだこのウェーブを湧かせていなければ開始する。
@@ -564,13 +603,13 @@ void WaveSpawnerScript::SpawnState::OnUpdate(WaveSpawnerScript &owner,
     machine.ChangeState<WaitState>();
     return;
   }
-  Scene *scene = owner.GetScene();
+  Chaso::Scene *scene = owner.GetScene();
   if (!scene) return;
 
   owner.elapsed_ += deltaTime;
   // 1 フレームに複数体ぶんの時間が経つこともあるので while で追いつかせる
   while (owner.spawnedCount_ < owner.count_) {
-    const float due = owner.startDelay_ + owner.spawnInterval_ * static_cast<float>(owner.spawnedCount_);
+    const float due = owner.p_.startDelay + owner.p_.spawnInterval * static_cast<float>(owner.spawnedCount_);
     if (owner.elapsed_ < due) break;
     owner.SpawnOne(scene, owner.spawnedCount_);
     ++owner.spawnedCount_;
@@ -578,7 +617,7 @@ void WaveSpawnerScript::SpawnState::OnUpdate(WaveSpawnerScript &owner,
 
   // 全員出し終えたら済み記録を立てて待機へ戻る（WaveManager はこのタグで湧き終わりを判定する）
   if (owner.spawnedCount_ >= owner.count_) {
-    if (Entity *self = owner.GetEntity()) {
+    if (Chaso::Entity *self = owner.GetEntity()) {
       self->SetTag("spawn_done", waveId_);
     }
     machine.ChangeState<WaitState>();
@@ -586,7 +625,7 @@ void WaveSpawnerScript::SpawnState::OnUpdate(WaveSpawnerScript &owner,
 }
 
 void WaveSpawnerScript::OnCreate() {
-  if (Entity *self = GetEntity()) {
+  if (Chaso::Entity *self = GetEntity()) {
     // WaveManager は型を知らずにスポナーを探すので、目印をタグで出しておく
     self->SetTag("wave_spawner", 1);
     self->SetTag("spawner_wave_id", waveId_);
@@ -604,18 +643,14 @@ void WaveSpawnerScript::OnCreate() {
 
 #if RC_ENABLE_IMGUI
 void WaveSpawnerScript::OnImGui() {
-  ImGui::DragInt("Wave Id", &waveId_, 1.0f, 1, 99);
-  ImGui::DragInt("Count", &count_, 1.0f, 1, 32);
-  ImGui::DragFloat("Spread Radius", &spreadRadius_, 0.1f, 0.0f, 100.0f);
-  ImGui::DragFloat("Spawn Interval", &spawnInterval_, 0.05f, 0.0f, 10.0f);
-  ImGui::DragFloat("Start Delay", &startDelay_, 0.05f, 0.0f, 20.0f);
-  ImGui::DragFloat3("Enemy Scale", &enemyScale_.x, 0.1f);
-  ImGui::DragFloat("Collider Radius", &colliderRadius_, 0.05f, 0.05f, 20.0f);
+  ImGui::DragInt("Wave Id", &waveId_, 1.0f, 1, kWaveIdMax);
+  ImGui::DragInt("Count", &count_, 1.0f, 1, kCountMax);
+  TuningTable::Draw(TuningFields_(), nullptr);
+  ImGui::DragFloat3("Enemy Scale", &enemyScale_.x, kScaleDragSpeed);
   ImGui::Checkbox("Draw Gizmo", &drawGizmo_);
   ImGui::Checkbox("Spawn Ahead Of Player", &spawnAheadOfPlayer_);
   if (spawnAheadOfPlayer_) {
-    ImGui::DragFloat("Ahead Distance", &aheadDistance_, 0.5f, 0.0f, 200.0f);
-    ImGui::DragFloat("Ahead Side Step", &aheadSideStep_, 0.1f, 0.0f, 50.0f);
+    TuningTable::Draw(AheadTuningFields_(), nullptr);
   }
 
   DrawTextField("Wave Manager", waveManagerName_);
@@ -639,7 +674,7 @@ void WaveSpawnerScript::OnImGui() {
   }
   ImGui::Text("Spawning: %s", fsm_.IsIn<SpawnState>() ? "yes" : "no");
   ImGui::Text("Spawned: %d / %d", spawnedCount_, count_);
-  if (Entity *self = GetEntity()) {
+  if (Chaso::Entity *self = GetEntity()) {
     ImGui::Text("spawn_done: %d", self->GetTagInt("spawn_done", 0));
   }
   if (!enemyParams_.is_null()) {

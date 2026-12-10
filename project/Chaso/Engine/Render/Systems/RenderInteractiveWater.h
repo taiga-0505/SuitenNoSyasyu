@@ -3,8 +3,7 @@
 #include <d3d12.h>
 #include <vector>
 
-namespace RC {
-
+namespace Chaso {
 /// @struct WaveSource
 /// @brief 波紋シミュレーションに与える 1 つの波源（泡・墨の波源にも同じ形で使う）
 struct WaveSource {
@@ -13,7 +12,7 @@ struct WaveSource {
   ///          以前と同じ「原点中心の固定 UV」として受け取り、内部でワールド座標へ戻して扱う。
   ///          そのため従来の呼び出し側（uv = pos.xz / 100 + 0.5）は書き換えなくてよい。
   ///          新しく書くコードは AddWaveSourceAtWorld などワールド座標の API を使うこと。
-  RC::Vector2 uv;
+  Chaso::Vector2 uv;
   float radius;    ///< 半径（UV 空間。0.01 = 1m）
   float strength;  ///< 高さの加算値（負で押し下げ）。泡・墨の波源では足す量
 };
@@ -168,4 +167,4 @@ float SampleInteractiveWaterHeight(float worldX, float worldZ);
 /// @return 読み戻しが無効／未着なら false（outHeight=0, outNormal=(0,1,0)）
 bool SampleInteractiveWater(float worldX, float worldZ, float& outHeight, Vector3& outNormal);
 
-} // namespace RC
+} // namespace Chaso

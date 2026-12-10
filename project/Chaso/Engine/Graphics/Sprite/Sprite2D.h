@@ -8,12 +8,13 @@
 #include <wrl/client.h>
 
 #include "Math/Math.h"
-#include "Render/FrameResource.h" // RC::DynamicCB
-#include "function/function.h"
+#include "Render/FrameResource.h" // Chaso::DynamicCB
+#include "BufferUtil.h"
 #include "imgui/imgui.h"
 
 #include "SpriteMesh2D.h"
 
+namespace Chaso {
 /// @class Sprite2D
 /// @brief 2D スプライト（テクスチャ付き矩形）の描画と管理を行うクラス
 /// @details 共有メッシュ（SpriteMesh2D）を使用し、個別のトランスフォームやマテリアル（カラー、UV 変換）を保持して描画する。
@@ -77,7 +78,7 @@ public:
   /// @brief ワールド空間モードで使うカメラ行列を設定する
   /// @param view ビュー行列
   /// @param proj プロジェクション行列
-  void SetCamera(const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj) {
+  void SetCamera(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj) {
     camView_ = view;
     camProj_ = proj;
   }
@@ -92,13 +93,13 @@ public:
 
   /// @brief スプライトのカラー（乗算色）を設定する
   /// @param color RGBA カラー
-  void SetColor(const RC::Vector4 &color) {
-    cbMat_.dyn.Ptr()->color = RC::Vector4(color.x, color.y, color.z, color.w);
+  void SetColor(const Chaso::Vector4 &color) {
+    cbMat_.dyn.Ptr()->color = Chaso::Vector4(color.x, color.y, color.z, color.w);
   }
 
   /// @brief スプライトのカラー（乗算色）を取得する
   /// @return RGBA カラー
-  RC::Vector4 GetColor() { return cbMat_.dyn.Ptr()->color; }
+  Chaso::Vector4 GetColor() { return cbMat_.dyn.Ptr()->color; }
 
   /// @brief トランスフォーム情報を取得する（読み書き可能）
   /// @return Transform への参照
@@ -110,7 +111,7 @@ public:
 
   /// @brief UV 変換行列を取得する（読み書き可能）
   /// @return UV 変換行列への参照
-  RC::Matrix4x4 &UVTransform() { return cbMat_.dyn.Ptr()->uvTransform; }
+  Chaso::Matrix4x4 &UVTransform() { return cbMat_.dyn.Ptr()->uvTransform; }
 
   /// @brief 関連付けられたファイルパスを保存する（アセット管理用）
   /// @param path ファイルパス
@@ -124,13 +125,13 @@ private:
   /// @struct CBW
   /// @brief 行列用定数バッファ管理構造体
   struct CBW {
-    RC::DynamicCB<TransformationMatrix> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
+    Chaso::DynamicCB<TransformationMatrix> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
   };
 
   /// @struct CBM
   /// @brief マテリアル用定数バッファ管理構造体
   struct CBM {
-    RC::DynamicCB<SpriteMaterial> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
+    Chaso::DynamicCB<SpriteMaterial> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
   };
 
   /// @brief リソースの解放処理（共有メッシュの参照を手放す）
@@ -149,15 +150,17 @@ private:
 
   D3D12_GPU_DESCRIPTOR_HANDLE srv_{}; ///< 描画するテクスチャの SRV（0 なら描画しない）
 
-  RC::Matrix4x4 view_{}; ///< スクリーン用ビュー行列（単位行列）
-  RC::Matrix4x4 proj_{}; ///< スクリーン用の正射影行列（左上原点）
+  Chaso::Matrix4x4 view_{}; ///< スクリーン用ビュー行列（単位行列）
+  Chaso::Matrix4x4 proj_{}; ///< スクリーン用の正射影行列（左上原点）
 
   bool worldSpace_ = false;   ///< true でワールド空間（3D）モード
-  RC::Matrix4x4 camView_{};   ///< ワールド空間モードで使うビュー行列
-  RC::Matrix4x4 camProj_{};   ///< ワールド空間モードで使うプロジェクション行列
+  Chaso::Matrix4x4 camView_{};   ///< ワールド空間モードで使うビュー行列
+  Chaso::Matrix4x4 camProj_{};   ///< ワールド空間モードで使うプロジェクション行列
 
   Transform transform_{{100, 100, 1}, {0, 0, 0}, {0, 0, 0}}; ///< スプライトの座標・回転・サイズ
 
   bool visible_ = true;  ///< false なら描画しない
   std::string filePath_; ///< 関連付けられたファイルパス（アセット管理用）
 };
+
+} // namespace Chaso

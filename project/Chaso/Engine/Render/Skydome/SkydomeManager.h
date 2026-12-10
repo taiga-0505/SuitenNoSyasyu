@@ -4,12 +4,12 @@
 #include <memory>
 #include <vector>
 
-#include "../../Common/struct.h"
+#include "../../Common/EngineTypes.h"
 
+namespace Chaso {
 class Skydome;
 class TextureManager;
 
-namespace RC {
 
 /// @class SkydomeManager
 /// @brief スカイドーム（Skydome）を管理するマネージャクラス
@@ -89,4 +89,4 @@ private:
   std::vector<Slot> skydomes_;         ///< スロット配列
 };
 
-} // namespace RC
+} // namespace Chaso

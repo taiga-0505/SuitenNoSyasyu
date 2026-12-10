@@ -4,8 +4,7 @@
 #include "Common/Log/Log.h"
 #include <format>
 
-namespace RC {
-
+namespace Chaso {
 PrimitiveMeshManager::~PrimitiveMeshManager() = default;
 
 void PrimitiveMeshManager::Init(ID3D12Device *device, TextureManager *texman) {
@@ -124,4 +123,4 @@ void PrimitiveMeshManager::ApplyTexture(int handle, int overrideTexHandle) {
   }
 }
 
-} // namespace RC
+} // namespace Chaso

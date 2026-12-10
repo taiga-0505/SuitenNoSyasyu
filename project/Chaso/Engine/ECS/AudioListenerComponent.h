@@ -6,6 +6,7 @@
 #include <cmath>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class AudioListenerComponent
 /// @brief 3D 音響の聞き手（Unity の AudioListener 相当）
 /// @details 付けなくても 3D 音響は動く（描画中のカメラが聞き手になる）。
@@ -47,7 +48,7 @@ public:
   /// @param cameraView 描画中のカメラのビュー行列（orientToCamera 用。nullptr なら Transform の向きを使う）
   /// @param playing 再生中か。false（編集モード）のときは速度を 0 にする（ギズモ操作でドップラーがかからないように）
   /// @param dt 前フレームからの経過時間（秒）
-  void Tick(const TransformComponent &tr, const RC::Matrix4x4 *cameraView, bool playing, float dt) {
+  void Tick(const TransformComponent &tr, const Chaso::Matrix4x4 *cameraView, bool playing, float dt) {
     AudioListenerPose pose = AudioEngine::PoseFromWorldMatrix(tr.GetWorldMatrix());
     if (orientToCamera && cameraView) {
       const AudioListenerPose cam = AudioEngine::PoseFromViewMatrix(*cameraView);
@@ -58,7 +59,7 @@ public:
     // 速度: 位置の差分。1 フレームで音速の半分以上動いたらテレポートとみなして 0
     pose.velocity = {0.0f, 0.0f, 0.0f};
     if (playing && hasPrevPos_ && dt > 0.0f) {
-      const RC::Vector3 v = {(pose.position.x - prevPos_.x) / dt, (pose.position.y - prevPos_.y) / dt,
+      const Chaso::Vector3 v = {(pose.position.x - prevPos_.x) / dt, (pose.position.y - prevPos_.y) / dt,
                              (pose.position.z - prevPos_.z) / dt};
       const float speed = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
       if (std::isfinite(speed) && speed <= AudioEngine::Get().GetSpeedOfSound() * 0.5f) {
@@ -83,7 +84,9 @@ public:
   const AudioListenerPose &LastPose() const { return lastPose_; }
 
 private:
-  RC::Vector3 prevPos_{0.0f, 0.0f, 0.0f}; ///< 前フレームの位置（速度推定用）
+  Chaso::Vector3 prevPos_{0.0f, 0.0f, 0.0f}; ///< 前フレームの位置（速度推定用）
   bool hasPrevPos_ = false;               ///< prevPos_ が有効か
   AudioListenerPose lastPose_{};          ///< 最後に設定した姿勢
 };
+
+} // namespace Chaso

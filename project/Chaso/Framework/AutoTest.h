@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+namespace Chaso {
 class Game;
 
 /// @class AutoTest
@@ -61,14 +62,14 @@ private:
 
   /// @brief 次の段へ進み、遷移を要求する（最後なら終了する）
   /// @param game 遷移の要求先
-  void advance_(Game &game);
+  void Advance_(Game &game);
 
   /// @brief 現在の段を失敗として記録し、テストを打ち切る
   /// @param reason ログに出す理由
-  void fail_(const std::string &reason);
+  void Fail_(const std::string &reason);
 
   /// @brief 結果をログにまとめ、終了コードを送る
-  void finish_();
+  void Finish_();
 
   using Clock = std::chrono::steady_clock;
 
@@ -88,3 +89,5 @@ private:
   std::vector<std::string> results_; ///< 段ごとの結果（ログ用）
   bool failed_ = false;           ///< 失敗があったか
 };
+
+} // namespace Chaso

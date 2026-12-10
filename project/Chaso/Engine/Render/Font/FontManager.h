@@ -20,11 +20,11 @@
 
 #include "Font/FontAtlas.h"
 #include "Math/Math.h"
-#include "struct.h"
+#include "EngineTypes.h"
 
+namespace Chaso {
 class SRVManager;
 
-namespace RC {
 
 /// @class FontManager
 /// @brief フォントリソースと文字列描画を管理するマネージャクラス
@@ -195,4 +195,4 @@ private:
   float screenH_ = 0.0f; ///< 画面高さ（ピクセル）
 };
 
-} // namespace RC
+} // namespace Chaso

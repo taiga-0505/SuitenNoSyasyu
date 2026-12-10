@@ -1,5 +1,6 @@
 #pragma once
 
+namespace Chaso {
 // ============================================================================
 // SceneFlowPanel — シーン遷移表（SceneFlow）の編集パネル
 // ----------------------------------------------------------------------------
@@ -20,3 +21,5 @@ public:
   /// @param open ウィンドウの開閉フラグ（× で false になる）
   static void Draw(bool *open);
 };
+
+} // namespace Chaso

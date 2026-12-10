@@ -1,6 +1,7 @@
 #pragma once
 #include "../InputCommon.h"
 
+namespace Chaso {
 /// @class Controller
 /// @brief XInput を使用したゲームコントローラー入力を管理するクラス
 /// @details デジタルボタンの状態判定（押下・トリガー・リリース）、スティックのアナログ入力、およびモーターの振動制御を提供する。
@@ -76,3 +77,5 @@ private:
     int leftVibration_ = 30000;  ///< 左モーターのデフォルト振動強度
     int rightVibration_ = 30000; ///< 右モーターのデフォルト振動強度
 };
+
+} // namespace Chaso

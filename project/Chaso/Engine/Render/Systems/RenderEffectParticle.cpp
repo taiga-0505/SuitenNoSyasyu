@@ -1,14 +1,13 @@
 // ============================================================================
 // RenderEffectParticle.cpp
 // ----------------------------------------------------------------------------
-// RC::名前空間のエフェクト粒（水しぶき・泡・水柱）API 実装
+// Chaso::名前空間のエフェクト粒（水しぶき・泡・水柱）API 実装
 // ============================================================================
 
 #include "RenderCommon.h"
 #include "RenderContext.h"
 
-namespace RC {
-
+namespace Chaso {
 void SpawnEffectParticle(const EffectParticleSpawn &desc) {
   GetRenderContext().EffectParticles().Spawn(desc);
 }
@@ -37,4 +36,4 @@ EffectParticleSystem::Stats GetEffectParticleStats() {
   return GetRenderContext().EffectParticles().LastFrameStats();
 }
 
-} // namespace RC
+} // namespace Chaso

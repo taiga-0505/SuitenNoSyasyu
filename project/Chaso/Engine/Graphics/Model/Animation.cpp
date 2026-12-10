@@ -8,8 +8,7 @@
 #include <map>
 #include <utility>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 /// @brief 内部共通: 指定インデックスのアニメーションをパースする
 /// @param scene     assimp で読み込んだシーン（nullptr 可）
@@ -147,4 +146,4 @@ Quaternion CalculateValue(const std::vector<KeyframeQuaternion>& keyframes, floa
     return (*keyframes.rbegin()).value;
 }
 
-} // namespace RC
+} // namespace Chaso

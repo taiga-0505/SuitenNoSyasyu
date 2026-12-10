@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 
+namespace Chaso {
 // =============================================================================
 // ScreenDropletSim（レンズ水滴の挙動）
 //
@@ -154,3 +155,5 @@ private:
   float drainDuration_ = 1.0f;          ///< Drain で消えきるまでの秒数
   bool active_ = false;                 ///< 演出中か
 };
+
+} // namespace Chaso

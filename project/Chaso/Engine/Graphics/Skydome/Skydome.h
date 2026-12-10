@@ -1,12 +1,13 @@
 #pragma once
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 #include "Math/MathTypes.h"
-#include "function/function.h"
-#include "struct.h"
+#include "BufferUtil.h"
+#include "EngineTypes.h"
 #include <d3d12.h>
 #include <vector>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class Skydome
 /// @brief 天球（ドーム状の背景）の描画を管理するクラス
 /// @details 全球のメッシュを生成し、背景テクスチャを貼り付けて無限遠の背景として描画する。
@@ -29,7 +30,7 @@ public:
   /// @brief transform_ からワールド行列を作り、WVP 行列を更新する（毎フレーム呼ぶ）
   /// @param view ビュー行列
   /// @param proj プロジェクション行列
-  void Update(const RC::Matrix4x4 &view, const RC::Matrix4x4 &proj);
+  void Update(const Chaso::Matrix4x4 &view, const Chaso::Matrix4x4 &proj);
 
   /// @brief 現在の行列・マテリアルで描画する
   /// @param cmdList コマンドリスト
@@ -40,16 +41,16 @@ public:
   /// @details ビュー・プロジェクションは RenderContext の現在値を使う。
   /// @param cmdList コマンドリスト
   /// @param world   使用するワールド行列
-  void Draw(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &world);
+  void Draw(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &world);
 
   /// @brief ワールド行列とビュープロジェクション行列を外部から指定して描画する
   /// @details 天球をカメラ中心に固定したい場合など、平行移動を除いたビュー行列を
-  ///          使いたいときに用いる（RC::DrawSkydome が使用）。
+  ///          使いたいときに用いる（Chaso::DrawSkydome が使用）。
   /// @param cmdList  コマンドリスト
   /// @param world    使用するワールド行列
   /// @param viewProj 使用するビュー×プロジェクション行列
-  void Draw(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &world,
-            const RC::Matrix4x4 &viewProj);
+  void Draw(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &world,
+            const Chaso::Matrix4x4 &viewProj);
 
   /// @brief 天球に使用するテクスチャ（SRV）を設定する
   /// @param srvGPUHandle テクスチャの GPU ハンドル
@@ -118,22 +119,22 @@ private:
     uint32_t indexCount = 0;                         ///< インデックス数
   };
 
-  /// @struct CB_WVP
+  /// @struct WvpCB
   /// @brief 行列用定数バッファ
-  struct CB_WVP {
-    RC::DynamicCB<TransformationMatrix> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
+  struct WvpCB {
+    Chaso::DynamicCB<TransformationMatrix> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
   };
 
-  /// @struct CB_Material
+  /// @struct MaterialCB
   /// @brief マテリアル用定数バッファ
-  struct CB_Material {
-    RC::DynamicCB<Material> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
+  struct MaterialCB {
+    Chaso::DynamicCB<Material> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
   };
 
-  /// @struct CB_Light
+  /// @struct LightCB
   /// @brief ライト用定数バッファ
-  struct CB_Light {
-    RC::DynamicCB<DirectionalLight> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
+  struct LightCB {
+    Chaso::DynamicCB<DirectionalLight> dyn; ///< 値は CPU 側。バインド時に今フレームの領域へ送る（CPU/GPU 並行のため）
   };
 
 private:
@@ -144,9 +145,9 @@ private:
 
   VB vb_{};                                  ///< 頂点バッファ
   IB ib_{};                                  ///< インデックスバッファ
-  CB_WVP cbWvp_{};                           ///< 行列用定数バッファ
-  CB_Material cbMat_{};                      ///< マテリアル用定数バッファ
-  CB_Light cbLight_{};                       ///< 自前のライト用定数バッファ（外部ライト未指定時に使う）
+  WvpCB cbWvp_{};                           ///< 行列用定数バッファ
+  MaterialCB cbMat_{};                      ///< マテリアル用定数バッファ
+  LightCB cbLight_{};                       ///< 自前のライト用定数バッファ（外部ライト未指定時に使う）
   D3D12_GPU_DESCRIPTOR_HANDLE textureSrv_{}; ///< 天球テクスチャの SRV（0 の間は描画しない）
 
   Transform transform_{{1, 1, 1}, {0, 0, 0}, {0, 0, 0}}; ///< 天球のトランスフォーム
@@ -155,3 +156,5 @@ private:
 
   D3D12_GPU_VIRTUAL_ADDRESS externalLightCBAddress_ = 0; ///< 外部ライト CB のアドレス（0 なら自前ライトを使う）
 };
+
+} // namespace Chaso

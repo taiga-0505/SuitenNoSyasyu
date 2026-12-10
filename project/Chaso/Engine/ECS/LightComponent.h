@@ -4,15 +4,16 @@
 #include "IComponent.h"
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @brief ローカル空間のオフセットを、エンティティの回転で回してからワールド座標に変換する
 /// @param basePos エンティティの位置（TransformComponent::position）
 /// @param baseRot エンティティの回転（オイラー角、ラジアン）
 /// @param offset  ローカル空間でのオフセット量
 /// @return オフセット適用後のワールド座標
 /// @note スケールは意図的に無視する（敵のモデルを拡大しても視界の起点はずらさないため）。
-inline RC::Vector3 ApplyLocalOffset(const RC::Vector3& basePos,
-                                    const RC::Vector3& baseRot,
-                                    const RC::Vector3& offset) {
+inline Chaso::Vector3 ApplyLocalOffset(const Chaso::Vector3& basePos,
+                                    const Chaso::Vector3& baseRot,
+                                    const Chaso::Vector3& offset) {
   if (offset.x == 0.0f && offset.y == 0.0f && offset.z == 0.0f) return basePos;
   return Vector3Transform(offset, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, baseRot, basePos));
 }
@@ -22,11 +23,11 @@ inline RC::Vector3 ApplyLocalOffset(const RC::Vector3& basePos,
 struct DirectionalLightComponent : public IComponent {
     int lightHandle = -1;                            ///< ライトのハンドル（未作成なら -1。保存しない）
     bool visible = true;                             ///< 有効か
-    RC::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
-    RC::Vector3 direction = { 0.0f, -1.0f, 0.0f };   ///< 光の向き
+    Chaso::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
+    Chaso::Vector3 direction = { 0.0f, -1.0f, 0.0f };   ///< 光の向き
     float intensity = 1.0f;                          ///< 光の強さ
     /// @brief 環境光の色。ライトが当たっていない面にも base * ambientColor * ambientIntensity が足される
-    RC::Vector3 ambientColor = { 1.0f, 1.0f, 1.0f };
+    Chaso::Vector3 ambientColor = { 1.0f, 1.0f, 1.0f };
     /// @brief 環境光の強さ。0 でライトの当たった所以外は真っ暗（旧シェーダーの固定値は 0.2 相当）
     float ambientIntensity = 0.0f;
 
@@ -62,7 +63,7 @@ struct DirectionalLightComponent : public IComponent {
 struct PointLightComponent : public IComponent {
     int lightHandle = -1;                            ///< ライトのハンドル（未作成なら -1。保存しない）
     bool visible = true;                             ///< 有効か
-    RC::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
+    Chaso::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
     float intensity = 1.0f;                          ///< 光の強さ
     float radius = 10.0f;                            ///< 光が届く半径
     float decay = 1.0f;                              ///< 減衰率
@@ -118,11 +119,11 @@ struct PointLightComponent : public IComponent {
 struct SpotLightComponent : public IComponent {
     int lightHandle = -1;                            ///< ライトのハンドル（未作成なら -1。保存しない）
     bool visible = true;                             ///< 有効か
-    RC::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
-    RC::Vector3 direction = { 0.0f, -1.0f, 0.0f };   ///< 光の向き
+    Chaso::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
+    Chaso::Vector3 direction = { 0.0f, -1.0f, 0.0f };   ///< 光の向き
     /// @brief エンティティ中心からのローカル空間オフセット。エンティティの回転に追従する
     /// @details 例: 足元に置くなら {0, -0.9f, 0}、顔の少し前なら {0, 1.5f, 0.3f}。
-    RC::Vector3 offset = { 0.0f, 0.0f, 0.0f };
+    Chaso::Vector3 offset = { 0.0f, 0.0f, 0.0f };
     float intensity = 1.0f;   ///< 光の強さ
     float distance = 20.0f;   ///< 光が届く距離
     float decay = 1.0f;       ///< 減衰率
@@ -146,7 +147,7 @@ struct SpotLightComponent : public IComponent {
     /// @param basePos エンティティの位置
     /// @param baseRot エンティティの回転（オイラー角、ラジアン）
     /// @return offset をエンティティの回転で回して加えたワールド座標
-    RC::Vector3 ResolvePosition(const RC::Vector3& basePos, const RC::Vector3& baseRot) const {
+    Chaso::Vector3 ResolvePosition(const Chaso::Vector3& basePos, const Chaso::Vector3& baseRot) const {
       return ApplyLocalOffset(basePos, baseRot, offset);
     }
 
@@ -191,7 +192,7 @@ struct SpotLightComponent : public IComponent {
 struct AreaLightComponent : public IComponent {
     int lightHandle = -1;                            ///< ライトのハンドル（未作成なら -1。保存しない）
     bool visible = true;                             ///< 有効か
-    RC::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
+    Chaso::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  ///< 光の色
     float intensity = 1.0f;                          ///< 光の強さ
     float range = 10.0f;                             ///< 光が届く距離
     float decay = 1.0f;                              ///< 減衰率
@@ -201,9 +202,9 @@ struct AreaLightComponent : public IComponent {
     float halfHeight = 1.0f;
     bool twoSided = false; ///< 両面に光るか
     /// @brief 面の右方向（幅方向）。Tube ライトではこの方向に線分が伸びる。
-    RC::Vector3 right = { 1.0f, 0.0f, 0.0f };
+    Chaso::Vector3 right = { 1.0f, 0.0f, 0.0f };
     /// @brief 面の上方向（高さ方向）。right と直交させること。
-    RC::Vector3 up = { 0.0f, 1.0f, 0.0f };
+    Chaso::Vector3 up = { 0.0f, 1.0f, 0.0f };
     /// @brief 影を落とす（壁などに遮られる）か。
     /// @details 全方位に光る光源なので、キューブマップの代わりに「ライト位置から真下向きの
     ///          広角シャドウ」1 枚で遮蔽を判定する（壁が垂直である前提。詳細はシェーダの
@@ -259,3 +260,5 @@ struct AreaLightComponent : public IComponent {
       if (j.contains("shadowPriority")) shadowPriority = j["shadowPriority"].get<int>();
     }
 };
+
+} // namespace Chaso

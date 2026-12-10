@@ -1,9 +1,10 @@
 #pragma once
 #include "IComponent.h"
 #include "Math/MathTypes.h"
-#include "struct.h" // AABB
+#include "EngineTypes.h" // AABB
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class ColliderComponent
 /// @brief 衝突判定用のコンポーネント
 /// @details 形状（AABB / 球 / カプセル）とそのパラメータ、衝突レイヤーを持つ。
@@ -20,9 +21,9 @@ public:
   Shape shape = Shape::AABB; ///< 現在の形状
 
   AABB aabb; ///< AABB のパラメータ
-  RC::Vector3 size = {1.0f, 1.0f, 1.0f}; ///< ボックスのサイズ
+  Chaso::Vector3 size = {1.0f, 1.0f, 1.0f}; ///< ボックスのサイズ
 
-  RC::Vector3 center = {0.0f, 0.0f, 0.0f}; ///< 中心位置（ローカル）
+  Chaso::Vector3 center = {0.0f, 0.0f, 0.0f}; ///< 中心位置（ローカル）
   float radius = 1.0f;                      ///< 半径
 
   uint32_t layer = 0xFFFFFFFF; ///< 衝突レイヤー（ビットマスク）
@@ -70,3 +71,5 @@ public:
     if (j.contains("isTrigger")) isTrigger = j["isTrigger"].get<bool>();
   }
 };
+
+} // namespace Chaso

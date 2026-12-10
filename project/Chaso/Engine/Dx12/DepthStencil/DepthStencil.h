@@ -3,6 +3,7 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 
+namespace Chaso {
 class DescriptorHeap; // 前方宣言（ヘッダ循環防止）
 
 /// @class DepthStencil
@@ -60,10 +61,10 @@ public:
 
 private:
   /// @brief 深度ステンシルリソースを生成する
-  void createResource();
+  void CreateResource();
   /// @brief 深度ステンシルビュー（DSV）を生成する
   /// @param dsvHeap DSV のスロットを確保するディスクリプタヒープ
-  void createView(DescriptorHeap &dsvHeap);
+  void CreateView(DescriptorHeap &dsvHeap);
 
 private:
   Microsoft::WRL::ComPtr<ID3D12Device> device_; ///< デバイス
@@ -73,3 +74,5 @@ private:
   DXGI_FORMAT texFormat_ = DXGI_FORMAT_D24_UNORM_S8_UINT; ///< テクスチャフォーマット
   DXGI_FORMAT dsvFormat_ = DXGI_FORMAT_D24_UNORM_S8_UINT; ///< DSV フォーマット
 };
+
+} // namespace Chaso

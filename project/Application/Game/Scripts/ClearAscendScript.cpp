@@ -13,6 +13,7 @@
 #include "Game/Framework/StageProgress.h"
 #include "Game/Framework/StateMachine.h"
 #include "Game/Framework/WaterCameraFx.h"
+#include "Game/Framework/UiLayout.h"
 
 #if RC_ENABLE_IMGUI
 #include "imgui/imgui.h"
@@ -55,7 +56,7 @@
 ///     chart : "chartHold" / "chartUnroll" / "chartInk" / "chartLinger" / "chartBleach" / "chartDim" / "chartSkippable"
 ///     ascend: "delay" / "anticipation" / "dip" / "launch" / "height" /
 ///             "lookUpPitch" / "fovBoost" / "whiteStart" / "whiteEv"
-class ClearAscendScript : public ScriptableEntity {
+class ClearAscendScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 待機状態（クリアを待つ）で作る
   ClearAscendScript() {
@@ -144,7 +145,7 @@ protected:
     t_ = 0.0f;
     requested_ = false;
     // 前回のプレイで保存された分を消す（DeathSinkScript と同じタグ）
-    if (Entity *self = GetEntity()) {
+    if (Chaso::Entity *self = GetEntity()) {
       self->ClearTag(kOwnerTag);
       self->ClearTag(kChartTag);
     }
@@ -155,7 +156,7 @@ protected:
   /// @param dt 前フレームからの経過時間（秒）
   void OnUpdate(float dt) override {
     if (dt <= 0.0f || !enabled) return;
-    Entity *self = GetEntity();
+    Chaso::Entity *self = GetEntity();
     if (!self) return;
 
     // 待機中: IdleState 自身がクリアを検知し、引き受けるなら Wait / Chart、引き受けないなら Off へ切り替える。
@@ -175,11 +176,7 @@ protected:
   void OnOverlayRender() override {
     // 画面サイズはウィンドウから取得し、取れなければ 1280x720 を仮定する
     float w = 1280.0f, h = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      w = static_cast<float>(rc.Ctx()->app->width);
-      h = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(w, h);
     if (chart_.IsActive()) {
       chart_.Draw(w, h); // 最後の白い幕も含む
       return;
@@ -187,7 +184,7 @@ protected:
     const float a = ascend_.WhiteAlpha();
     if (a <= 0.0f) return;
     // SceneManager が Ascend 遷移で抜ける白（kAscendScreenColor）と揃える
-    RC::DrawBox({0.0f, 0.0f}, {w, h}, {0.97f, 0.98f, 1.0f, a});
+    Chaso::DrawBox({0.0f, 0.0f}, {w, h}, {0.97f, 0.98f, 1.0f, a});
   }
 
   /// @brief 演出中なら打ち切り、遷移担当タグを外してフォントを解放する
@@ -196,7 +193,7 @@ protected:
     chart_.End();
     chart_.UnloadFonts();
     fontsLoaded_ = false;
-    if (Entity *self = GetEntity()) {
+    if (Chaso::Entity *self = GetEntity()) {
       self->ClearTag(kOwnerTag);
       self->ClearTag(kChartTag);
     }
@@ -210,9 +207,9 @@ private:
   public:
     /// @brief クリアを検知し、引き受けるなら Chart / Wait、引き受けないなら Off へ
     void OnUpdate(ClearAscendScript &o, StateMachine<ClearAscendScript> &m, float) override {
-      Entity *self = o.GetEntity();
-      SceneContext *ctx = o.GetSceneContext();
-      if (!ctx || !ctx->isPlaying()) return;
+      Chaso::Entity *self = o.GetEntity();
+      Chaso::SceneContext *ctx = o.GetSceneContext();
+      if (!ctx || !ctx->IsPlaying()) return;
       if (!GameSession::Get().IsCleared()) return;
       // 力尽きたほうが先なら DeathSinkScript の担当
       if (self->GetTagInt("game_over", 0) == 1 || self->GetTagInt(kOwnerTag, 0) == 1) {
@@ -221,7 +218,7 @@ private:
       }
       std::string transition;
       if (!o.LookupTransition(kTriggerCleared, o.target_, transition) || o.target_.empty() ||
-          transition != SceneTransitions::kAscend) {
+          transition != Chaso::SceneTransitions::kAscend) {
         // 遷移表の演出が ascend 以外なら DataDrivenScene の自動遷移に任せる
         m.ChangeState<OffState>();
         return;
@@ -238,7 +235,7 @@ private:
       } else {
         m.ChangeState<WaitState>();
       }
-      Log::Print("[ClearAscendScript] begin (" + o.style + ") -> " + o.target_);
+      Chaso::Log::Print("[ClearAscendScript] begin (" + o.style + ") -> " + o.target_);
     }
     /// @brief 状態名
     const char *Name() const override { return "idle"; }
@@ -250,10 +247,10 @@ private:
     /// @brief 待ち終わったら跳ね上がりを始めて Ascend へ（カメラが無ければ演出なしで Done へ）
     void OnUpdate(ClearAscendScript &o, StateMachine<ClearAscendScript> &m, float) override {
       if (o.t_ < o.delay) return;
-      Scene *scene = o.GetScene();
+      Chaso::Scene *scene = o.GetScene();
       if (!o.ascend_.Begin(WaterCameraFx::FindMainCamera(scene), WaterCameraFx::FindWaterY(scene), o.ascend)) {
         // カメラが見つからない。演出なしで送る
-        Log::Print("[ClearAscendScript] camera not found, changing scene directly");
+        Chaso::Log::Print("[ClearAscendScript] camera not found, changing scene directly");
         o.t_ = 0.0f;
         m.ChangeState<DoneState>();
         return;
@@ -307,15 +304,15 @@ private:
     void OnUpdate(ClearAscendScript &o, StateMachine<ClearAscendScript> &, float dt) override {
       if (o.ascend_.IsActive()) o.ascend_.Update(dt); // 遷移が始まるまで上がり続ける
       if (o.requested_) return;
-      o.requested_ = o.RequestSceneChange(o.target_, SceneTransitions::kAscend);
+      o.requested_ = o.RequestSceneChange(o.target_, Chaso::SceneTransitions::kAscend);
       if (!o.requested_ && o.t_ > 1.5f) {
         // 何らかの理由で通らない（遷移中など）。素の遷移で送る
-        Log::Print("[ClearAscendScript] transition refused, falling back");
+        Chaso::Log::Print("[ClearAscendScript] transition refused, falling back");
         o.requested_ = o.RequestSceneChange(o.target_);
         if (!o.requested_ && o.t_ > 3.0f) {
           o.ascend_.End(true);
           o.chart_.End();
-          if (Entity *self = o.GetEntity()) {
+          if (Chaso::Entity *self = o.GetEntity()) {
             self->ClearTag(kOwnerTag);
             self->ClearTag(kChartTag);
           }
@@ -350,7 +347,7 @@ private:
   void LoadChartFonts() {
     if (fontsLoaded_) return;
     float w = 1280.0f, h = 720.0f;
-    if (SceneContext *ctx = GetSceneContext()) {
+    if (Chaso::SceneContext *ctx = GetSceneContext()) {
       if (ctx->app && ctx->app->width > 0 && ctx->app->height > 0) {
         w = static_cast<float>(ctx->app->width);
         h = static_cast<float>(ctx->app->height);
@@ -362,7 +359,7 @@ private:
 
   /// @brief 海図の演出を始め、HUD を消す合図のタグを立てる（段階の切り替えは呼び出し側の状態が行う）
   /// @param self 自分のエンティティ
-  void BeginChart(Entity &self) {
+  void BeginChart(Chaso::Entity &self) {
     LoadChartFonts();
     // ステージに入るたびに RailShooterGameMode が SetCurrentScene するので、ここで面の番号が引ける
     // （ステージ外なら -1。海図は航路の強調なしで出る）
@@ -374,7 +371,7 @@ private:
   /// @brief 早送りの決定入力（アクション "Confirm" か左クリック）があったか
   /// @return このフレームに押されたら true
   bool SkipPressed() const {
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     if (!ctx || !ctx->input) return false;
     return GameInput::Triggered(GameInput::kConfirm) || ctx->input->IsMouseTrigger(0);
   }

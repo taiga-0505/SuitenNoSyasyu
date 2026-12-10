@@ -4,6 +4,7 @@
 #include <string>
 #include "GameStateBase.h"
 
+namespace Chaso {
 // 前方宣言
 struct SceneContext;
 class Scene;
@@ -115,3 +116,5 @@ private:
     /// @note 関数内 static にして、静的初期化順序に依存せず SetFactory を呼べるようにしている
     static Factory& FactoryStorage();
 };
+
+} // namespace Chaso

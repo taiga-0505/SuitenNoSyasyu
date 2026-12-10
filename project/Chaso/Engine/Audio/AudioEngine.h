@@ -1,6 +1,6 @@
 #pragma once
 #include "AudioHrtf.h"      // Steam Audio の HRTF エフェクト
-#include "Math/MathTypes.h" // RC::Vector3 / RC::Matrix4x4
+#include "Math/MathTypes.h" // Chaso::Vector3 / Chaso::Matrix4x4
 #include "Sound.h"          // SoundData / SoundLoadAudio / SoundUnload
 #include <chrono>
 #include <condition_variable>
@@ -15,6 +15,7 @@
 #include <wrl/client.h>
 #include <xaudio2.h>
 
+namespace Chaso {
 /// @brief 音を流す先のバス（ミキサーのグループ）
 /// @details バスごとに音量を持ち、再生の性質もバスで決まる。
 ///          BGM      … 常に 1 本だけ鳴る。同じクリップの再要求は「継続」になるので、
@@ -126,8 +127,8 @@ enum class AudioOutputType : int {
 /// @details AudioSourceComponent が毎フレーム作って Play() / SetVoiceEmitter() に渡す。
 ///          位置・速度はワールド座標。距離の単位はワールド単位（このエンジンでは 1 = 1m 想定）。
 struct AudioEmitter {
-  RC::Vector3 position{0.0f, 0.0f, 0.0f}; ///< 音源のワールド座標
-  RC::Vector3 velocity{0.0f, 0.0f, 0.0f}; ///< 音源の速度（ワールド単位/秒）。ドップラー効果に使う
+  Chaso::Vector3 position{0.0f, 0.0f, 0.0f}; ///< 音源のワールド座標
+  Chaso::Vector3 velocity{0.0f, 0.0f, 0.0f}; ///< 音源の速度（ワールド単位/秒）。ドップラー効果に使う
   float spatialBlend = 1.0f;              ///< 0 = 2D（位置に関係なく鳴る）、1 = 完全に 3D。中間はブレンド
   float minDistance = 1.0f;               ///< この距離までは減衰しない（最大音量）
   float maxDistance = 50.0f;              ///< この距離で無音になる
@@ -147,10 +148,10 @@ struct AudioEmitter {
 /// @brief 3D 音響のリスナー（聞き手）の姿勢
 /// @details 通常は描画中のカメラ。AudioListenerComponent を置けばそのエンティティになる。
 struct AudioListenerPose {
-  RC::Vector3 position{0.0f, 0.0f, 0.0f}; ///< ワールド座標
-  RC::Vector3 forward{0.0f, 0.0f, 1.0f};  ///< 正面方向（正規化済み）
-  RC::Vector3 up{0.0f, 1.0f, 0.0f};       ///< 上方向（正規化済み、forward と直交）
-  RC::Vector3 velocity{0.0f, 0.0f, 0.0f}; ///< 速度（ワールド単位/秒）。ドップラー効果に使う
+  Chaso::Vector3 position{0.0f, 0.0f, 0.0f}; ///< ワールド座標
+  Chaso::Vector3 forward{0.0f, 0.0f, 1.0f};  ///< 正面方向（正規化済み）
+  Chaso::Vector3 up{0.0f, 1.0f, 0.0f};       ///< 上方向（正規化済み、forward と直交）
+  Chaso::Vector3 velocity{0.0f, 0.0f, 0.0f}; ///< 速度（ワールド単位/秒）。ドップラー効果に使う
 };
 
 /// @brief ダッキング（Voice バスが鳴っている間、他のバスを自動で下げる）の設定
@@ -492,12 +493,12 @@ public:
   /// @param forward  正面方向（正規化していなくてよい）
   /// @param up       上方向（正規化していなくてよい。forward と直交していなければ直交化する）
   /// @param dt       前フレームからの経過時間（秒）。0 以下なら速度は 0 とする
-  void SetListenerPose(const RC::Vector3 &position, const RC::Vector3 &forward, const RC::Vector3 &up, float dt);
+  void SetListenerPose(const Chaso::Vector3 &position, const Chaso::Vector3 &forward, const Chaso::Vector3 &up, float dt);
 
   /// @brief カメラのビュー行列からリスナーを設定する（AudioListenerComponent が無いシーン用）
   /// @param view ワールド → ビューの行列（CameraController::GetView()）
   /// @param dt   前フレームからの経過時間（秒）
-  void SetListenerFromView(const RC::Matrix4x4 &view, float dt);
+  void SetListenerFromView(const Chaso::Matrix4x4 &view, float dt);
 
   /// @brief 現在のリスナーを取得する
   /// @return リスナーの姿勢
@@ -515,12 +516,12 @@ public:
   /// @brief エンティティのワールド行列からリスナー姿勢を作る（Transform の +Z を正面、+Y を上とする）
   /// @param world ワールド行列
   /// @return リスナー姿勢（速度は 0）
-  static AudioListenerPose PoseFromWorldMatrix(const RC::Matrix4x4 &world);
+  static AudioListenerPose PoseFromWorldMatrix(const Chaso::Matrix4x4 &world);
 
   /// @brief カメラのビュー行列からリスナー姿勢を作る
   /// @param view ワールド → ビューの行列
   /// @return リスナー姿勢（速度は 0）
-  static AudioListenerPose PoseFromViewMatrix(const RC::Matrix4x4 &view);
+  static AudioListenerPose PoseFromViewMatrix(const Chaso::Matrix4x4 &view);
 
   /// @brief 距離減衰を計算する（Inspector のプレビュー表示などにも使える）
   /// @param distance    音源とリスナーの距離
@@ -985,6 +986,8 @@ private:
   uint32_t channelMask_ = 0;              ///< スピーカー構成（WAVEFORMATEXTENSIBLE.dwChannelMask 形式）
   float speedOfSound_ = 343.5f;           ///< 音速（ワールド単位/秒）
   AudioListenerPose listener_{};          ///< 現在のリスナー
-  RC::Vector3 listenerPrevPos_{0.0f, 0.0f, 0.0f}; ///< 前回のリスナー位置（速度推定用）
+  Chaso::Vector3 listenerPrevPos_{0.0f, 0.0f, 0.0f}; ///< 前回のリスナー位置（速度推定用）
   bool listenerHasPrev_ = false;          ///< listenerPrevPos_ が有効か
 };
+
+} // namespace Chaso

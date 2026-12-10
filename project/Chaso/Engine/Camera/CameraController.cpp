@@ -1,10 +1,9 @@
 #include "CameraController.h"
-#include "RC.h"
+#include "Chaso.h"
 #include "imGui/imGui.h"
 #include "imgui/ImGuizmo.h"
 
-namespace RC {
-
+namespace Chaso {
 // 画角やクリップは共通、初期姿勢だけ可変にしておく
 void CameraController::Initialize(Input *input, const Vector3 &mainPos,
                                   const Vector3 &mainRot, float fovY,
@@ -42,10 +41,11 @@ void CameraController::Update(float dt) {
     // Viewport 上にあるかドラッグ中なら、キーボード（WASD 等）もカメラに渡す
     bool captureKeyboard = ImGui::GetIO().WantCaptureKeyboard && !(input_->IsViewportHovered() || isDraggingCamera_);
 
-    if (!(captureMouse || captureKeyboard) && !isGuizmoActive) {
+    const bool cameraInputBlocked = captureMouse || captureKeyboard || isGuizmoActive;
 #else
-if (true) {
+    const bool cameraInputBlocked = false; // エディタが無ければカメラ操作を妨げるものは無い
 #endif
+    if (!cameraInputBlocked) {
       debug_.Update(dt);
     }
   } else {
@@ -115,4 +115,4 @@ void CameraController::SetMainRotation(const Vector3 &rot) {
   main_.SetRotation(rot);
 }
 
-} // namespace RC
+} // namespace Chaso

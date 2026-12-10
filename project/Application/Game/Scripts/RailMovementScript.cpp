@@ -7,6 +7,7 @@
 #include "Scene.h"
 #include "RenderCommon.h"
 #include "Game/Framework/GameSession.h"
+#include "Game/Framework/TuningTable.h"
 #include <algorithm>
 #include <array>
 #include <vector>
@@ -16,6 +17,7 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "Game/Framework/TagCodec.h"
 #if RC_ENABLE_IMGUI
 #include "imgui/imgui.h"
 #endif
@@ -35,8 +37,8 @@ struct RailBranch;
 
 /// @brief 分岐条件の判定に使う周辺情報
 struct RailBranchContext {
-    Entity* self = nullptr; ///< レールを載せているエンティティ（タグの参照先が空のとき使う）
-    Scene* scene = nullptr; ///< タグの参照先を名前で探すシーン
+    Chaso::Entity* self = nullptr; ///< レールを載せているエンティティ（タグの参照先が空のとき使う）
+    Chaso::Scene* scene = nullptr; ///< タグの参照先を名前で探すシーン
 };
 
 // =====================================================================
@@ -119,7 +121,7 @@ struct RailBranch {
 
 /// @brief レール上の1点
 struct Waypoint {
-    RC::Vector3 pos;
+    Chaso::Vector3 pos;
     float waitTime = 0.0f;
     /// @brief この地点に到達したときに評価する分岐リスト（先頭から順に判定し、最初に成立したものを採用）
     std::vector<RailBranch> branches;
@@ -182,8 +184,8 @@ public:
     /// @brief エンティティ名・タグキー・比較値の入力欄を出す
     /// @param b 編集対象の分岐定義
     void DrawParamEditor(RailBranch& b) const override {
-        char nameBuf[64] = {};
-        char keyBuf[64] = {};
+        char nameBuf[kTextBufferSize] = {};
+        char keyBuf[kTextBufferSize] = {};
         std::snprintf(nameBuf, sizeof(nameBuf), "%s", b.entityName.c_str());
         std::snprintf(keyBuf, sizeof(keyBuf), "%s", b.tagKey.c_str());
         if (ImGui::InputText("Entity", nameBuf, sizeof(nameBuf))) b.entityName = nameBuf;
@@ -200,6 +202,8 @@ protected:
     virtual bool Compare(int tagValue, int value) const = 0;
 
 private:
+    static constexpr size_t kTextBufferSize = 64; ///< エンティティ名・タグキーを編集する入力欄のバッファ長
+
     /// @brief 分岐が参照するエンティティの int タグを読む
     /// @param b 参照先エンティティ名とタグキーを持つ分岐定義
     /// @param ctx 周辺情報
@@ -208,7 +212,7 @@ private:
         if (b.tagKey.empty()) return INT_MIN;
 
         // エンティティ名が空なら自分自身、そうでなければ名前でシーンから探す
-        Entity* target = nullptr;
+        Chaso::Entity* target = nullptr;
         if (b.entityName.empty()) {
             target = ctx.self;
         } else if (ctx.scene) {
@@ -262,17 +266,20 @@ public:
     bool IsSatisfied(const RailBranch& b, const RailBranchContext& ctx) const override {
         (void)ctx;
         // DIK コードの有効範囲（1〜255）外は不成立
-        if (b.keyCode <= 0 || b.keyCode > 255) return false;
-        auto* input = Input::GetInstance();
+        if (b.keyCode <= 0 || b.keyCode > kMaxKeyCode) return false;
+        auto* input = Chaso::Input::GetInstance();
         return input && input->IsKeyPressed(static_cast<uint8_t>(b.keyCode));
     }
 #if RC_ENABLE_IMGUI
     /// @brief DIK コードの入力欄を出す
     /// @param b 編集対象の分岐定義
     void DrawParamEditor(RailBranch& b) const override {
-        ImGui::DragInt("DIK Code", &b.keyCode, 1.0f, 0, 255);
+        ImGui::DragInt("DIK Code", &b.keyCode, 1.0f, 0, kMaxKeyCode);
     }
 #endif
+
+private:
+    static constexpr int kMaxKeyCode = 255; ///< DIK コードの最大値（キー状態配列の最後の添字）
 };
 
 /// @brief chance の確率で成立（0.0〜1.0）
@@ -378,7 +385,7 @@ int RailBranchConditions::IndexOf(const IRailBranchCondition* condition) {
 // JSON の isMoving の意味を保つための橋渡しが必要になり、かえって複雑になる。
 
 /// @brief レール移動（パス移動）を制御するスクリプトコンポーネント
-class RailMovementScript : public ScriptableEntity {
+class RailMovementScript : public Chaso::ScriptableEntity {
 public:
     // -----------------------------------------------------------------
     // 外部スクリプトから使う API
@@ -391,7 +398,7 @@ public:
     /// @return 受理したら true
     bool ForceNextWaypoint(int index) {
         if (index < 0 || index >= static_cast<int>(waypoints_.size())) {
-            Log::Print("[RailMovementScript] ForceNextWaypoint: index out of range");
+            Chaso::Log::Print("[RailMovementScript] ForceNextWaypoint: index out of range");
             return false;
         }
         currentWaypointIndex_ = index;
@@ -458,7 +465,7 @@ public:
     /// @note isEnd / waveId / branches は既定値なら省略する
     nlohmann::json Serialize() override {
         nlohmann::json j;
-        j["speed"] = speed_;
+        TuningTable::Save(j, TuningFields_());
         // ウェーブ待機中の停止は「一時的な状態」であって設定値ではない。
         // そのまま false を書くと、待機中にシーンを保存したときに
         // 二度と動かないレールがデータに焼き付く（D-09 と同じ形の事故）ため、
@@ -504,7 +511,7 @@ public:
     /// @brief JSON から設定とウェイポイント（分岐含む）を読み込む
     /// @param j 読み込む JSON（無いキーは現在値のまま）
     void Deserialize(const nlohmann::json& j) override {
-        if (j.contains("speed")) speed_ = j["speed"].get<float>();
+        TuningTable::Load(j, TuningFields_());
         if (j.contains("isMoving")) isMoving_ = j["isMoving"].get<bool>();
         if (j.contains("loop")) loop_ = j["loop"].get<bool>();
         if (j.contains("drawPath")) drawPath_ = j["drawPath"].get<bool>();
@@ -565,7 +572,7 @@ public:
         // 基本設定
         ImGui::Checkbox("Is Moving", &isMoving_);
         ImGui::Checkbox("Loop", &loop_);
-        ImGui::DragFloat("Speed", &speed_, 0.1f, 0.1f, 100.0f);
+        TuningTable::Draw(TuningFields_(), nullptr);
         ImGui::Checkbox("Draw Path", &drawPath_);
         if (drawPath_) {
             ImGui::ColorEdit4("Path Color", &pathColor_.x);
@@ -575,7 +582,7 @@ public:
 
         // WaveManager 名の編集（InputText 用に固定長バッファへ写して編集する）
         {
-            char mgrBuf[64] = {};
+            char mgrBuf[kTextBufferSize] = {};
             std::snprintf(mgrBuf, sizeof(mgrBuf), "%s", waveManagerName_.c_str());
             if (ImGui::InputText("Wave Manager", mgrBuf, sizeof(mgrBuf))) {
                 waveManagerName_ = mgrBuf;
@@ -594,11 +601,11 @@ public:
 
         // A-03 のウェーブ待機状況。止まっている理由がここで分かるようにしておく。
         if (waitingWaveId_ != 0) {
-            ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f),
+            ImGui::TextColored(ImVec4(kWarningColor.x, kWarningColor.y, kWarningColor.z, kWarningColor.w),
                                "Waiting for WAVE %d (at WP %d)", waitingWaveId_, waveWaypointIndex_);
             ImGui::SameLine();
             if (ImGui::SmallButton("Skip Wave")) {
-                if (Entity* manager = FindWaveManager()) {
+                if (Chaso::Entity* manager = FindWaveManager()) {
                     manager->SetTag("wave_force_clear", waitingWaveId_);
                 }
             }
@@ -623,9 +630,9 @@ public:
             reachedCount_ = 0;
             railFinishedNotified_ = false;
             isMoving_ = true;
-            if (Entity* self = GetEntity()) self->ClearTag("rail_finished");
+            if (Chaso::Entity* self = GetEntity()) self->ClearTag("rail_finished");
             if (!waypoints_.empty()) {
-                if (auto* tr = GetComponent<TransformComponent>()) {
+                if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
                     tr->position = waypoints_[0].pos;
                 }
             }
@@ -639,7 +646,7 @@ public:
                 wp.pos = waypoints_.back().pos;
                 wp.waitTime = 0.0f;
                 waypoints_.push_back(wp);
-            } else if (auto* tr = GetComponent<TransformComponent>()) {
+            } else if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
                 waypoints_.push_back({ tr->position, 0.0f, {} });
             } else {
                 waypoints_.push_back({ {0,0,0}, 0.0f, {} });
@@ -653,9 +660,9 @@ public:
             ImGui::PushID(static_cast<int>(i));
             ImGui::Text("WP %zu", i);
             ImGui::SameLine();
-            ImGui::DragFloat3("##pos", &waypoints_[i].pos.x, 0.1f);
+            ImGui::DragFloat3("##pos", &waypoints_[i].pos.x, kWaypointDragSpeed);
             ImGui::SameLine();
-            ImGui::DragFloat("Wait(s)", &waypoints_[i].waitTime, 0.1f, 0.0f, 60.0f);
+            ImGui::DragFloat("Wait(s)", &waypoints_[i].waitTime, kWaypointDragSpeed, 0.0f, kMaxWaitTimeSec);
             ImGui::SameLine();
             ImGui::Checkbox("End", &waypoints_[i].isEnd);
             ImGui::SameLine();
@@ -672,8 +679,8 @@ public:
             if (!erased) {
                 // A-03: この地点で発生させるウェーブ。0 なら通過するだけ。
                 ImGui::Indent();
-                ImGui::SetNextItemWidth(80.0f);
-                ImGui::DragInt("Wave ID", &waypoints_[i].waveId, 1.0f, 0, 99);
+                ImGui::SetNextItemWidth(kWaveIdFieldWidth);
+                ImGui::DragInt("Wave ID", &waypoints_[i].waveId, 1.0f, 0, kMaxWaveId);
                 if (waypoints_[i].waveId != 0) {
                     ImGui::SameLine();
                     ImGui::TextColored(ImVec4(waveColor_.x, waveColor_.y, waveColor_.z, 1.0f),
@@ -700,17 +707,18 @@ public:
                 const bool isBranchPoint = !waypoints_[i].branches.empty();
                 const bool isEndPoint = waypoints_[i].isEnd;
                 const bool isWavePoint = (waypoints_[i].waveId != 0);
-                RC::DrawWireSphere3D(waypoints_[i].pos,
-                                     isEndPoint ? 1.2f : (isBranchPoint ? 0.9f : 0.5f),
+                Chaso::DrawWireSphere3D(waypoints_[i].pos,
+                                     isEndPoint ? kEndPointRadius : (isBranchPoint ? kBranchPointRadius : kWaypointRadius),
                                      isWavePoint ? waveColor_ : (isBranchPoint ? branchColor_ : pathColor_),
-                                     16, 16, true);
+                                     kSphereSegments, kSphereSegments, true);
                 // ウェーブ地点は二重丸にして、分岐点と一目で見分けられるようにする
                 if (isWavePoint) {
-                    RC::DrawWireSphere3D(waypoints_[i].pos, 1.6f, waveColor_, 16, 16, true);
+                    Chaso::DrawWireSphere3D(waypoints_[i].pos, kWaveRingRadius, waveColor_,
+                                         kSphereSegments, kSphereSegments, true);
                 }
                 // 終点からは直進線を引かない（次の index は別ルートの起点になりうる）
                 if (i < waypoints_.size() - 1 && !isEndPoint) {
-                    RC::DrawLine3D(waypoints_[i].pos, waypoints_[i + 1].pos, pathColor_, true);
+                    Chaso::DrawLine3D(waypoints_[i].pos, waypoints_[i + 1].pos, pathColor_, true);
                 }
             }
             // 分岐リンクは直進線と別色で描く（同じ線に重なると区別できないため
@@ -718,20 +726,20 @@ public:
             for (size_t i = 0; i < waypoints_.size(); ++i) {
                 for (const auto& b : waypoints_[i].branches) {
                     if (b.target < 0 || b.target >= static_cast<int>(waypoints_.size())) continue;
-                    const RC::Vector3 from = waypoints_[i].pos;
-                    const RC::Vector3 to   = waypoints_[b.target].pos;
-                    const RC::Vector3 mid  = {
+                    const Chaso::Vector3 from = waypoints_[i].pos;
+                    const Chaso::Vector3 to   = waypoints_[b.target].pos;
+                    const Chaso::Vector3 mid  = {
                         (from.x + to.x) * 0.5f,
-                        (from.y + to.y) * 0.5f + 2.0f, // 直進線と分離するための持ち上げ
+                        (from.y + to.y) * 0.5f + kBranchLinkLift, // 直進線と分離するための持ち上げ
                         (from.z + to.z) * 0.5f
                     };
-                    RC::DrawLine3D(from, mid, branchColor_, true);
-                    RC::DrawLine3D(mid, to, branchColor_, true);
+                    Chaso::DrawLine3D(from, mid, branchColor_, true);
+                    Chaso::DrawLine3D(mid, to, branchColor_, true);
                 }
             }
             // ループ時は末尾から先頭へ戻る線も引く
             if (loop_ && waypoints_.size() >= 2) {
-                RC::DrawLine3D(waypoints_.back().pos, waypoints_.front().pos, pathColor_, true);
+                Chaso::DrawLine3D(waypoints_.back().pos, waypoints_.front().pos, pathColor_, true);
             }
         }
 #endif
@@ -742,7 +750,7 @@ protected:
     void OnCreate() override {
         // 初期化時に何もウェイポイントがなければ、現在位置を追加しておく
         if (waypoints_.empty()) {
-            if (auto* tr = GetComponent<TransformComponent>()) {
+            if (auto* tr = GetComponent<Chaso::TransformComponent>()) {
                 waypoints_.push_back({ tr->position, 0.0f, {} });
             }
         }
@@ -750,7 +758,7 @@ protected:
         // ランタイム専用タグの消し込み。
         // タグは Entity::Serialize で JSON に往復するので、前回のプレイ中に保存された
         // rail_finished が残っていると、リトライした瞬間に Result へ飛んでしまう。
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->ClearTag("rail_finished");
             // 動作確認のために公開しているタグも同じくランタイム専用。
             // 特に rail_branch_count は加算なので、消さないと保存のたびに
@@ -778,12 +786,12 @@ protected:
     ///          傾いたり、地点に着いた瞬間に元の高さへ跳んだりするので、
     ///          レールはずらす前の高さで進め、進めたあとでずらしを足し直す。
     void OnUpdate(float deltaTime) override {
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (tr) tr->position.y -= appliedDiveOffset_; // 前フレームに足したずらしを外す
         UpdateRail(deltaTime);
         appliedDiveOffset_ = 0.0f;
-        if (Entity* self = GetEntity()) {
-            appliedDiveOffset_ = static_cast<float>(self->GetTagInt("dive_offset_mm", 0)) / 1000.0f;
+        if (Chaso::Entity* self = GetEntity()) {
+            appliedDiveOffset_ = TagCodec::FromMilli(self->GetTagInt("dive_offset_mm", 0));
         }
         if (tr) tr->position.y += appliedDiveOffset_;
     }
@@ -794,7 +802,7 @@ protected:
         // いま向かっているウェイポイント番号を外へ公開する（動作確認用）。
         // 早期 return の前に置いてあるのは、待機中や終点でも最後の番号が
         // 残っていてほしいため。
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->SetTag("rail_wp", currentWaypointIndex_);
         }
 
@@ -807,17 +815,17 @@ protected:
         if (waypoints_.empty()) return;
 
         // 見せ用デモ（ClearRunDemo）：暗転中に終点の手前（値は cm）へ移る。読んだらタグは消す
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             const int jumpCm = self->GetTagInt("demo_rail_jump", 0);
             if (jumpCm > 0) {
                 self->ClearTag("demo_rail_jump");
-                DemoJumpNearEnd(static_cast<float>(jumpCm) / 100.0f);
+                DemoJumpNearEnd(static_cast<float>(jumpCm) / kCentimetersPerMeter);
             }
         }
 
         // 開始演出（DeepRiseIntroScript が深海から浮上させている）のあいだは出発しない。
         // タグは同じエンティティに立つ。演出が終わると外れるので、そこからレールが動く。
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             if (self->GetTagInt("intro_playing", 0) == 1) return;
             // 決着後の演出（ClearAscendScript / DeathSinkScript）がカメラを動かしている間は進まない
             if (self->GetTagInt("result_transition_owner", 0) == 1) return;
@@ -828,7 +836,7 @@ protected:
         // ゲームオーバー判定
         // ウェーブ待機の解除より先に見る。プレイヤーが力尽きたあとに
         // 生き残った敵が消えてウェーブがクリア扱いになり、動き出すのを防ぐため。
-        if (Scene* scene = GetScene()) {
+        if (Chaso::Scene* scene = GetScene()) {
             for (auto& e : scene->GetEntities()) {
                 if (e->GetTagInt("game_over", 0) == 1) {
                     return; // 移動停止
@@ -865,15 +873,15 @@ protected:
             return; // 待機中は移動しない
         }
 
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (!tr) return;
 
         // 目標地点までの距離と今フレームの移動量を比べ、届くなら到達処理、届かないなら等速で近づく
-        RC::Vector3 targetPos = waypoints_[currentWaypointIndex_].pos;
-        RC::Vector3 diff = RC::Sub(targetPos, tr->position);
-        float dist = RC::Length(diff);
+        Chaso::Vector3 targetPos = waypoints_[currentWaypointIndex_].pos;
+        Chaso::Vector3 diff = Chaso::Sub(targetPos, tr->position);
+        float dist = Chaso::Length(diff);
 
-        float moveAmount = speed_ * deltaTime;
+        float moveAmount = p_.speed * deltaTime;
 
         if (dist <= moveAmount) {
             // ターゲット地点に到達した
@@ -890,8 +898,8 @@ protected:
             AdvanceFrom(arrivedIndex);
         } else {
             // まだ到達していないので進む
-            RC::Vector3 dir = RC::SafeNormalize(diff);
-            tr->position = RC::Add(tr->position, RC::Mul(dir, moveAmount));
+            Chaso::Vector3 dir = Chaso::SafeNormalize(diff);
+            tr->position = Chaso::Add(tr->position, Chaso::Mul(dir, moveAmount));
 
             // TODO: カメラやプレイヤーの向き（Rotation）を進行方向に向ける処理を将来的に追加する
         }
@@ -914,9 +922,9 @@ private:
 
     /// @brief WaveManager のエンティティを waveManagerName で引く
     /// @return 見つかったエンティティ（名前が空・シーン無し・居ない場合は nullptr）
-    Entity* FindWaveManager() {
+    Chaso::Entity* FindWaveManager() {
         if (waveManagerName_.empty()) return nullptr;
-        Scene* scene = GetScene();
+        Chaso::Scene* scene = GetScene();
         if (!scene) return nullptr;
         return scene->FindEntityByName(waveManagerName_);
     }
@@ -929,15 +937,15 @@ private:
         if (waveId == 0) return false;
         if (IsWaveAlreadyCleared(waveId)) return false;
         // 見せ用デモ（ClearRunDemo）が終盤へ飛ばしたあとは、ウェーブ地点で止まらない
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             if (self->GetTagInt("demo_skip_waves", 0) == 1) return false;
         }
 
-        Entity* manager = FindWaveManager();
+        Chaso::Entity* manager = FindWaveManager();
         if (!manager) {
             // WaveManager が居ないシーンではウェーブ地点をただの通過点として扱う。
             // 止まったまま進めなくなるより、素通りして先へ行けたほうが原因が見えやすい。
-            Log::Print("[RailMovementScript] wave manager '" + waveManagerName_ +
+            Chaso::Log::Print("[RailMovementScript] wave manager '" + waveManagerName_ +
                        "' not found. skipping wave " + std::to_string(waveId));
             return false;
         }
@@ -953,7 +961,7 @@ private:
     /// @brief 待っているウェーブが決着したか
     /// @return WaveManager の wave_cleared_id が待機中の id と一致すれば true（WaveManager が居なくなった場合も true）
     bool IsWaitingWaveCleared() {
-        Entity* manager = FindWaveManager();
+        Chaso::Entity* manager = FindWaveManager();
         if (!manager) return true; // 途中で居なくなったら止まり続けない
         return manager->GetTagInt("wave_cleared_id", 0) == waitingWaveId_;
     }
@@ -961,7 +969,7 @@ private:
     /// @brief 終点に到達したことをシーンへ知らせる
     void NotifyRailFinished() {
         if (railFinishedNotified_) return;
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->SetTag("rail_finished", 1);
             railFinishedNotified_ = true;
         }
@@ -1000,14 +1008,14 @@ private:
             if (waypoints_[i].isEnd) { end = i; break; }
         }
         if (end <= 0) return;
-        auto* tr = GetComponent<TransformComponent>();
+        auto* tr = GetComponent<Chaso::TransformComponent>();
         if (!tr) return;
-        const RC::Vector3 a = waypoints_[end - 1].pos;
-        const RC::Vector3 b = waypoints_[end].pos;
-        const RC::Vector3 seg = RC::Sub(b, a);
-        const float len = RC::Length(seg);
+        const Chaso::Vector3 a = waypoints_[end - 1].pos;
+        const Chaso::Vector3 b = waypoints_[end].pos;
+        const Chaso::Vector3 seg = Chaso::Sub(b, a);
+        const float len = Chaso::Length(seg);
         const float d = (std::min)(distance, len);
-        tr->position = (len > 1e-4f) ? RC::Sub(b, RC::Mul(RC::SafeNormalize(seg), d)) : a;
+        tr->position = (len > kMinSegmentLength) ? Chaso::Sub(b, Chaso::Mul(Chaso::SafeNormalize(seg), d)) : a;
         waitingWaveId_ = 0;
         waveWaypointIndex_ = -1;
         currentWaypointIndex_ = end;
@@ -1015,7 +1023,7 @@ private:
         isMoving_ = true;
         reachedCount_ = (std::max)(reachedCount_, end);
         lastBranchLog_ = "demo jump -> " + std::to_string(end);
-        Log::Print("[RailMovementScript] demo jump near end (WP " + std::to_string(end) + ")");
+        Chaso::Log::Print("[RailMovementScript] demo jump near end (WP " + std::to_string(end) + ")");
     }
 
     /// @brief 分岐条件が成立しているか判定する
@@ -1047,19 +1055,19 @@ private:
             if (!IsBranchTaken(b)) continue;
 
             if (b.target < 0 || b.target >= static_cast<int>(waypoints_.size())) {
-                Log::Print("[RailMovementScript] branch target out of range at WP " +
+                Chaso::Log::Print("[RailMovementScript] branch target out of range at WP " +
                            std::to_string(arrivedIndex));
                 continue;
             }
             // 自分自身へ戻す分岐は毎フレーム到達判定が成立して進まなくなるため弾く
             if (b.target == arrivedIndex) {
-                Log::Print("[RailMovementScript] branch target points to itself at WP " +
+                Chaso::Log::Print("[RailMovementScript] branch target points to itself at WP " +
                            std::to_string(arrivedIndex));
                 continue;
             }
             lastBranchLog_ = std::string(b.condition->Name()) + " -> " + std::to_string(b.target);
             // 分岐が成立したことを外から読めるようにしておく（動作確認用）
-            if (Entity* self = GetEntity()) {
+            if (Chaso::Entity* self = GetEntity()) {
                 self->SetTag("rail_branch_to", b.target);
                 self->SetTag("rail_branch_count",
                              self->GetTagInt("rail_branch_count", 0) + 1);
@@ -1069,7 +1077,7 @@ private:
 
         // どの分岐も成立しなければ直進
         lastBranchLog_ = "straight -> " + std::to_string(arrivedIndex + 1);
-        if (Entity* self = GetEntity()) {
+        if (Chaso::Entity* self = GetEntity()) {
             self->SetTag("rail_branch_to", -1);
         }
         return arrivedIndex + 1;
@@ -1099,7 +1107,7 @@ private:
 
         // 分岐ごとの編集。ID はウェイポイント側の PushID と衝突しないよう +1000 する
         for (size_t bi = 0; bi < wp.branches.size(); ++bi) {
-            ImGui::PushID(static_cast<int>(bi) + 1000);
+            ImGui::PushID(static_cast<int>(bi) + kBranchImGuiIdOffset);
             auto& b = wp.branches[bi];
 
             int cond = RailBranchConditions::IndexOf(b.condition);
@@ -1130,8 +1138,39 @@ private:
     }
 #endif
 
+    // --- 定数 ---
+    static constexpr size_t kTextBufferSize = 64;        ///< WaveManager 名を編集する入力欄のバッファ長
+    static constexpr Chaso::Vector4 kWarningColor = { 1.0f, 0.6f, 0.2f, 1.0f }; ///< ウェーブ待機中の表示色（橙）
+    static constexpr float kWaypointDragSpeed = 0.1f;    ///< ウェイポイントの位置・待ち時間のドラッグ 1 ピクセルあたりの変化量
+    static constexpr float kMaxWaitTimeSec = 60.0f;      ///< インスペクタで設定できる待ち時間の上限（秒）
+    static constexpr float kWaveIdFieldWidth = 80.0f;    ///< Wave ID 入力欄の幅（ピクセル）
+    static constexpr int kMaxWaveId = 99;                ///< インスペクタで設定できるウェーブ id の上限
+    static constexpr int kBranchImGuiIdOffset = 1000;    ///< 分岐の ImGui ID をウェイポイントの ID とずらすための加算値
+    static constexpr float kWaypointRadius = 0.5f;       ///< 通常のウェイポイントの球の半径
+    static constexpr float kBranchPointRadius = 0.9f;    ///< 分岐点の球の半径
+    static constexpr float kEndPointRadius = 1.2f;       ///< 終点の球の半径
+    static constexpr float kWaveRingRadius = 1.6f;       ///< ウェーブ地点の外側の球（二重丸）の半径
+    static constexpr int kSphereSegments = 16;           ///< ウェイポイントの球の分割数
+    static constexpr float kBranchLinkLift = 2.0f;       ///< 分岐リンクの折れ線を直進線から持ち上げる高さ(m)
+    static constexpr float kCentimetersPerMeter = 100.0f; ///< cm を m に直す係数（demo_rail_jump タグは cm）
+    static constexpr float kMinSegmentLength = 1e-4f;    ///< これより短い区間は方向を求めず始点に置く
+
     // --- インスペクタ / JSON から設定する項目 ---
-    float speed_ = 5.0f;                ///< 移動速度（m/秒）
+    /// @struct Params
+    /// @brief 調整値（シーン JSON に保存し、Inspector で調整する）
+    struct Params {
+        float speed = 5.0f; ///< 移動速度（m/秒）
+    };
+    Params p_; ///< 調整値
+
+    /// @brief 調整値の表（保存・読み込み・Inspector で共通に使う）
+    /// @return 表
+    std::array<TuningTable::Field, 1> TuningFields_() {
+        return {{
+            {"speed", &p_.speed, 0.1f, 0.1f, 100.0f, "移動速度（m/秒）"},
+        }};
+    }
+
     float appliedDiveOffset_ = 0.0f;    ///< いまカメラに足している潜航のずらし（m。負で下。OnUpdate が足し外しする）
     std::vector<Waypoint> waypoints_;   ///< レールのウェイポイント列（分岐を含む）
     int currentWaypointIndex_ = 0;      ///< 現在向かっているウェイポイント index
@@ -1142,9 +1181,9 @@ private:
     std::string waveManagerName_ = "WaveManager";
 
     bool drawPath_ = true;                                  ///< デバッグ用パス描画フラグ
-    RC::Vector4 pathColor_ = { 1.0f, 1.0f, 0.0f, 1.0f };    ///< 直進パスの色（黄）
-    RC::Vector4 branchColor_ = { 0.0f, 0.8f, 1.0f, 1.0f };  ///< 分岐パスの色（シアン）
-    RC::Vector4 waveColor_ = { 1.0f, 0.35f, 0.1f, 1.0f };   ///< ウェーブ地点の色（橙）
+    Chaso::Vector4 pathColor_ = { 1.0f, 1.0f, 0.0f, 1.0f };    ///< 直進パスの色（黄）
+    Chaso::Vector4 branchColor_ = { 0.0f, 0.8f, 1.0f, 1.0f };  ///< 分岐パスの色（シアン）
+    Chaso::Vector4 waveColor_ = { 1.0f, 0.35f, 0.1f, 1.0f };   ///< ウェーブ地点の色（橙）
 
     // --- 実行時の状態 ---
     float currentWaitTimer_ = 0.0f; ///< 到達した地点での残り待ち時間（秒）

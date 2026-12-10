@@ -2,6 +2,7 @@
 #include "SRVManager/SRVManager.h"
 #include <cassert>
 
+namespace Chaso {
 void StructuredBufferManager::Init(SRVManager *srvMgr) {
   assert(srvMgr);
   srvMgr_ = srvMgr;
@@ -133,3 +134,5 @@ void StructuredBufferManager::Destroy(BufferID id) {
   e.stride = 0;
   e.count = 0;
 }
+
+} // namespace Chaso

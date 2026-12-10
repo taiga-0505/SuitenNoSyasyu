@@ -3,8 +3,7 @@
 #include <cmath>
 #include <string>
 
-namespace RC {
-
+namespace Chaso {
 /// @brief 度をラジアンに変換する
 /// @param deg 角度（度）
 /// @return 角度（ラジアン）
@@ -35,12 +34,12 @@ void SpotLightSource::SetAngleRad(float rad) {
   data_.cosAngle = std::cos(rad);
 }
 
-::SpotLight SpotLightSource::DataForGPU() const {
-  ::SpotLight out = data_;
+::Chaso::SpotLight SpotLightSource::DataForGPU() const {
+  ::Chaso::SpotLight out = data_;
   if (!enabled_) {
     out.intensity = 0.0f;
   }
   return out;
 }
 
-} // namespace RC
+} // namespace Chaso

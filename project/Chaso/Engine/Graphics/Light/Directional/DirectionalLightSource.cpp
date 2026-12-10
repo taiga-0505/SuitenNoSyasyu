@@ -2,8 +2,7 @@
 #include <cmath>
 #include <string>
 
-namespace RC {
-
+namespace Chaso {
 DirectionalLightSource::DirectionalLightSource() {
   // デフォルトは上からの白いライト
   data_.color = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -51,4 +50,4 @@ DirectionalLight DirectionalLightSource::DataForGPU() const {
   return out;
 }
 
-} // namespace RC
+} // namespace Chaso

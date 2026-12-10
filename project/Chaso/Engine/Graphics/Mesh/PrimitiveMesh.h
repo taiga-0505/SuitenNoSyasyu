@@ -1,13 +1,14 @@
 #pragma once
-#include "struct.h"
+#include "EngineTypes.h"
 #include "Math/MathTypes.h"
 #include "Math/BoundingBox.h"
-#include "function/function.h"
-#include "Render/FrameResource.h" // RC::DynamicCB
+#include "BufferUtil.h"
+#include "Render/FrameResource.h" // Chaso::DynamicCB
 #include <d3d12.h>
 #include <vector>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class PrimitiveMesh
 /// @brief 単一のプリミティブメッシュを管理・描画するクラス
 /// @details 頂点バッファ、インデックスバッファ、定数バッファ（WVP / Material）を個別に保持する。
@@ -33,7 +34,7 @@ public:
   /// @brief 指定したワールド行列で描画する
   /// @param cmdList グラフィックスコマンドリスト
   /// @param world   適用するワールド行列
-  void Draw(ID3D12GraphicsCommandList *cmdList, const RC::Matrix4x4 &world);
+  void Draw(ID3D12GraphicsCommandList *cmdList, const Chaso::Matrix4x4 &world);
 
   /// @brief 用意済みのマテリアル CB・インスタンス配列でインスタンス描画する
   /// @details Object3DInstancing ルートシグネチャ（object3d_inst 系 PSO）用。
@@ -103,7 +104,7 @@ public:
   bool Visible() const { return visible_; }
   /// @brief 頂点から求めたローカル空間の境界箱を取得する（視錐台カリング用）
   /// @return Initialize で渡された頂点を囲む軸平行境界箱（頂点が無ければ IsValid() == false）
-  const RC::BoundingBox &LocalBounds() const { return localBounds_; }
+  const Chaso::BoundingBox &LocalBounds() const { return localBounds_; }
 
 private:
   /// @brief 頂点バッファを作成してアップロードする
@@ -130,18 +131,18 @@ private:
     uint32_t indexCount = 0;                         ///< インデックス数
   };
 
-  /// @struct CB_WVP
+  /// @struct WvpCB
   /// @brief WVP 用定数バッファ（値は CPU 側。バインド時に今フレームの領域へ送る）
-  struct CB_WVP {
-    RC::DynamicCB<TransformationMatrix> dyn; ///< 行列の値
+  struct WvpCB {
+    Chaso::DynamicCB<TransformationMatrix> dyn; ///< 行列の値
   };
 
-  /// @struct CB_Material
+  /// @struct MaterialCB
   /// @brief マテリアル用定数バッファ（値は CPU 側。バインド時に今フレームの領域へ送る）
   /// @details 以前は Map しっぱなしの固定 CB だった。CPU と GPU を並行させると、
   ///          GPU が前フレームを描いている最中に上書きしてしまうため変更した。
-  struct CB_Material {
-    RC::DynamicCB<Material> dyn; ///< マテリアルの値
+  struct MaterialCB {
+    Chaso::DynamicCB<Material> dyn; ///< マテリアルの値
   };
 
 private:
@@ -149,15 +150,17 @@ private:
 
   VB vb_{};       ///< 頂点バッファ
   IB ib_{};       ///< インデックスバッファ
-  CB_WVP cbWvp_{};   ///< 行列用定数バッファ
-  CB_Material cbMat_{}; ///< マテリアル用定数バッファ
+  WvpCB cbWvp_{};   ///< 行列用定数バッファ
+  MaterialCB cbMat_{}; ///< マテリアル用定数バッファ
   D3D12_GPU_DESCRIPTOR_HANDLE textureSrv_{}; ///< 使用テクスチャの GPU ハンドル
   D3D12_GPU_DESCRIPTOR_HANDLE normalMapSrv_{}; ///< 使用法線マップの GPU ハンドル
   D3D12_GPU_DESCRIPTOR_HANDLE roughnessMapSrv_{}; ///< 使用粗さマップの GPU ハンドル
 
   Transform transform_{{1, 1, 1}, {0, 0, 0}, {0, 0, 0}}; ///< ローカルトランスフォーム
   bool visible_ = true; ///< 可視フラグ
-  RC::BoundingBox localBounds_ = RC::BoundingBox::Empty(); ///< ローカル空間の境界箱（Initialize で頂点から求める）
+  Chaso::BoundingBox localBounds_ = Chaso::BoundingBox::Empty(); ///< ローカル空間の境界箱（Initialize で頂点から求める）
 
   int lightingModeOverride_ = -1; ///< -1: DirectionalLight に追従 / 0 以上: 固定 LightingMode
 };
+
+} // namespace Chaso

@@ -12,7 +12,7 @@
 #include "Dx12/Dx12Core.h"
 #include "Dx12/PipelineManager.h"
 #include "Dx12/Utility/ScreenCapture.h"
-#include "RC.h"
+#include "Chaso.h"
 #include "../Game/Scene/Scene.h"
 #include "../Game/Scene/Prefab.h"
 #include "Render/RenderContext.h"
@@ -27,7 +27,7 @@
 #include "ECS/CameraComponent.h"
 #include "ECS/AnimationComponent.h"
 #include "ECS/BoneAttachmentComponent.h"
-#include "Graphics/Model/Animation.h" // RC::GetAnimationCount
+#include "Graphics/Model/Animation.h" // Chaso::GetAnimationCount
 #include "ECS/PrimitiveMeshComponent.h"
 #include "ECS/TextMeshComponent.h"
 #include "ECS/SpriteRendererComponent.h"
@@ -60,6 +60,7 @@
 #include <nlohmann/json.hpp>
 #include <set>
 
+namespace Chaso {
 namespace {
 
 /// @brief 2D（スクリーン座標）で描かれるエンティティか（Text / Sprite）
@@ -79,16 +80,16 @@ bool Is2DEntity(const Entity& e) {
 /// @param outMin 矩形の左上（出力）
 /// @param outMax 矩形の右下（出力）
 /// @return 矩形を持つなら true
-bool Get2DRect(const Entity& e, RC::Vector2& outMin, RC::Vector2& outMax) {
+bool Get2DRect(const Entity& e, Chaso::Vector2& outMin, Chaso::Vector2& outMax) {
   auto* tr = e.GetComponent<TransformComponent>();
   if (!tr) return false;
   const float x = tr->position.x;
   const float y = tr->position.y;
 
   if (auto* txt = e.GetComponent<TextRendererComponent>()) {
-    RC::Vector2 size{0.0f, 0.0f};
+    Chaso::Vector2 size{0.0f, 0.0f};
     if (txt->HasFont()) {
-      size = RC::MeasureString(txt->fontHandle, txt->text, txt->scale, txt->lineSpacing);
+      size = Chaso::MeasureString(txt->fontHandle, txt->text, txt->scale, txt->lineSpacing);
     }
     // フォント未ロード・空文字でも掴めるように最小サイズを確保
     const float minH = txt->fontSize * txt->scale;
@@ -116,23 +117,23 @@ void EditorManager::Initialize() {
 #if RC_ENABLE_IMGUI
   playState_ = PlayState::Stopped;
 
-  playIconTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/play.png");
-  pauseIconTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/pause.png");
-  stopIconTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/stop.png");
-  restartIconTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/step_back.png");
+  playIconTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/play.png");
+  pauseIconTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/pause.png");
+  stopIconTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/stop.png");
+  restartIconTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/step_back.png");
 
-  eyeVisibleTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/eye_visible.png");
-  eyeHiddenTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/eye_hidden.png");
-  lockLockedTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/lock_locked.png");
-  lockUnlockedTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/lock_unlocked.png");
+  eyeVisibleTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/eye_visible.png");
+  eyeHiddenTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/eye_hidden.png");
+  lockLockedTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/lock_locked.png");
+  lockUnlockedTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/lock_unlocked.png");
 
-  folderIconTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/folder.png");
-  fileIconTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/file.png");
-  fileImageTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/file_image.png");
-  file3DTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/file_3d.png");
-  fileMaterialTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/file_material.png");
-  fileDocTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/file_doc.png");
-  fileFontTex_ = RC::GetRenderContext().Textures().LoadID("Resources/icons/file_font.png");
+  folderIconTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/folder.png");
+  fileIconTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/file.png");
+  fileImageTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/file_image.png");
+  file3DTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/file_3d.png");
+  fileMaterialTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/file_material.png");
+  fileDocTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/file_doc.png");
+  fileFontTex_ = Chaso::GetRenderContext().Textures().LoadID("Resources/icons/file_font.png");
 
   ApplyDarkTheme();
 
@@ -726,35 +727,35 @@ void EditorManager::Update(Dx12Core* core, const std::function<void()>& onMenuAp
             e->AddComponent<TransformComponent>();
             auto& pm = e->AddComponent<PrimitiveMeshComponent>();
             pm.type = PrimitiveType::Box;
-            pm.meshHandle = RC::GenerateBox();
+            pm.meshHandle = Chaso::GenerateBox();
           }
           if (ImGui::MenuItem("Sphere")) {
             auto e = currentScene->CreateEntity("Sphere");
             e->AddComponent<TransformComponent>();
             auto& pm = e->AddComponent<PrimitiveMeshComponent>();
             pm.type = PrimitiveType::Sphere;
-            pm.meshHandle = RC::GenerateSphere();
+            pm.meshHandle = Chaso::GenerateSphere();
           }
           if (ImGui::MenuItem("Plane")) {
             auto e = currentScene->CreateEntity("Plane");
             e->AddComponent<TransformComponent>();
             auto& pm = e->AddComponent<PrimitiveMeshComponent>();
             pm.type = PrimitiveType::Plane;
-            pm.meshHandle = RC::GeneratePlane();
+            pm.meshHandle = Chaso::GeneratePlane();
           }
           if (ImGui::MenuItem("Cylinder")) {
             auto e = currentScene->CreateEntity("Cylinder");
             e->AddComponent<TransformComponent>();
             auto& pm = e->AddComponent<PrimitiveMeshComponent>();
             pm.type = PrimitiveType::Cylinder;
-            pm.meshHandle = RC::GenerateCylinder();
+            pm.meshHandle = Chaso::GenerateCylinder();
           }
           if (ImGui::MenuItem("Cone")) {
             auto e = currentScene->CreateEntity("Cone");
             e->AddComponent<TransformComponent>();
             auto& pm = e->AddComponent<PrimitiveMeshComponent>();
             pm.type = PrimitiveType::Cone;
-            pm.meshHandle = RC::GenerateCone();
+            pm.meshHandle = Chaso::GenerateCone();
           }
           ImGui::Separator();
           if (ImGui::MenuItem("3D Text (立体文字)")) {
@@ -776,13 +777,13 @@ void EditorManager::Update(Dx12Core* core, const std::function<void()>& onMenuAp
             auto e = currentScene->CreateEntity("Skydome");
             e->AddComponent<TransformComponent>();
             auto& sd = e->AddComponent<SkydomeComponent>();
-            sd.skydomeHandle = RC::GenerateSkydomeEx(-1);
+            sd.skydomeHandle = Chaso::GenerateSkydomeEx(-1);
           }
           if (ImGui::MenuItem("Water")) {
             auto e = currentScene->CreateEntity("Water");
             e->AddComponent<TransformComponent>();
             auto& water = e->AddComponent<WaterComponent>();
-            water.meshHandle = RC::GenerateWaterPlane(
+            water.meshHandle = Chaso::GenerateWaterPlane(
                 water.planeWidth, water.planeHeight, water.segments);
           }
           ImGui::EndMenu();
@@ -939,7 +940,7 @@ void EditorManager::Update(Dx12Core* core, const std::function<void()>& onMenuAp
     } else {
       ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Button));
     }
-    ImTextureID playId = (ImTextureID)RC::GetRenderContext().Textures().GetSrv(playIconTex_).ptr;
+    ImTextureID playId = (ImTextureID)Chaso::GetRenderContext().Textures().GetSrv(playIconTex_).ptr;
     if (ImGui::ImageButton("##Play", playId, ImVec2(16.0f, 16.0f))) {
       playState_ = PlayState::Playing;
     }
@@ -953,7 +954,7 @@ void EditorManager::Update(Dx12Core* core, const std::function<void()>& onMenuAp
     } else {
       ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Button));
     }
-    ImTextureID pauseId = (ImTextureID)RC::GetRenderContext().Textures().GetSrv(pauseIconTex_).ptr;
+    ImTextureID pauseId = (ImTextureID)Chaso::GetRenderContext().Textures().GetSrv(pauseIconTex_).ptr;
     if (ImGui::ImageButton("##Pause", pauseId, ImVec2(16.0f, 16.0f))) {
       playState_ = PlayState::Paused;
     }
@@ -963,7 +964,7 @@ void EditorManager::Update(Dx12Core* core, const std::function<void()>& onMenuAp
 
     // Restart ボタン
     ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Button));
-    ImTextureID restartId = (ImTextureID)RC::GetRenderContext().Textures().GetSrv(restartIconTex_).ptr;
+    ImTextureID restartId = (ImTextureID)Chaso::GetRenderContext().Textures().GetSrv(restartIconTex_).ptr;
     if (ImGui::ImageButton("##Restart", restartId, ImVec2(16.0f, 16.0f))) {
       restartRequested_ = true;
       playState_ = PlayState::Playing;
@@ -978,7 +979,7 @@ void EditorManager::Update(Dx12Core* core, const std::function<void()>& onMenuAp
     } else {
       ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_Button));
     }
-    ImTextureID stopId = (ImTextureID)RC::GetRenderContext().Textures().GetSrv(stopIconTex_).ptr;
+    ImTextureID stopId = (ImTextureID)Chaso::GetRenderContext().Textures().GetSrv(stopIconTex_).ptr;
     if (ImGui::ImageButton("##Stop", stopId, ImVec2(16.0f, 16.0f))) {
       // 停止ボタンが押された場合、App 側で検知してシーンをリロードさせる
       playState_ = PlayState::Stopped;
@@ -1110,7 +1111,7 @@ void EditorManager::DrawEntityNode(const std::shared_ptr<Entity>& e, Scene* curr
     // --- 目アイコン（可視切り替え） ---
     {
       int texId = e->IsVisible() ? eyeVisibleTex_ : eyeHiddenTex_;
-      auto srv = RC::GetRenderContext().Textures().GetSrv(texId);
+      auto srv = Chaso::GetRenderContext().Textures().GetSrv(texId);
       ImVec4 tint = e->IsVisible() ? ImVec4(1,1,1,1) : ImVec4(0.7f,0.7f,0.7f,0.9f);
       ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0,0,0,0));
       ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.3f,0.3f,0.3f,0.5f));
@@ -1139,7 +1140,7 @@ void EditorManager::DrawEntityNode(const std::shared_ptr<Entity>& e, Scene* curr
     // --- 鍵アイコン（ロック切り替え） ---
     {
       int texId = e->IsLocked() ? lockLockedTex_ : lockUnlockedTex_;
-      auto srv = RC::GetRenderContext().Textures().GetSrv(texId);
+      auto srv = Chaso::GetRenderContext().Textures().GetSrv(texId);
       ImVec4 tint = e->IsLocked() ? ImVec4(1,0.8f,0.2f,1) : ImVec4(0.7f,0.7f,0.7f,0.9f);
       ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0,0,0,0));
       ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.3f,0.3f,0.3f,0.5f));
@@ -1159,7 +1160,7 @@ void EditorManager::DrawEntityNode(const std::shared_ptr<Entity>& e, Scene* curr
 
     // フォルダアイコンの表示（isFolder の場合）
     if (e->IsFolder()) {
-        auto srv = RC::GetRenderContext().Textures().GetSrv(folderIconTex_);
+        auto srv = Chaso::GetRenderContext().Textures().GetSrv(folderIconTex_);
         if (srv.ptr) {
             ImGui::Image((ImTextureID)srv.ptr, ImVec2(16, 16));
             ImGui::SameLine(0, 4);
@@ -1370,10 +1371,10 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                           core->CaptureMs());
           }
           {
-              const auto st = RC::GetModelInstancingStats();
+              const auto st = Chaso::GetModelInstancingStats();
               ImGui::Text("Instancing: %u drawn / %u batches / %u draws (flush %.2f ms)",
                           st.instancesDrawn, st.batches, st.drawCalls, st.flushMs);
-              const auto ep = RC::GetEffectParticleStats();
+              const auto ep = Chaso::GetEffectParticleStats();
               ImGui::Text("Effect particles: %u alive / %u drawn / %u draws (all passes)",
                           ep.alive, ep.drawn, ep.drawCalls);
           }
@@ -1514,7 +1515,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
   // Render Queue パネル
   if (showRenderQueue_) {
     if (ImGui::Begin("Render Queue", &showRenderQueue_)) {
-      const auto& queue = RC::GetRenderContext().GetLastCommandHistory();
+      const auto& queue = Chaso::GetRenderContext().GetLastCommandHistory();
       ImGui::Text("Total Commands: %zu", queue.size());
 
       ImGui::SameLine();
@@ -1538,11 +1539,11 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
             if (cmd.debugIndex >= 0) {
               std::string resourceName = "";
               if (cmd.debugName.find("Model") != std::string::npos) {
-                if (auto* m = RC::GetRenderContext().Models().Get(cmd.debugIndex)) {
+                if (auto* m = Chaso::GetRenderContext().Models().Get(cmd.debugIndex)) {
                   resourceName = std::filesystem::path(m->GetFilePath()).filename().string();
                 }
               } else if (cmd.debugName.find("Sprite") != std::string::npos) {
-                if (auto* s = RC::GetRenderContext().Sprites().Get(cmd.debugIndex)) {
+                if (auto* s = Chaso::GetRenderContext().Sprites().Get(cmd.debugIndex)) {
                   resourceName = std::filesystem::path(s->GetFilePath()).filename().string();
                 }
               }
@@ -1626,7 +1627,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
             auto e = currentScene->CreateEntity("Environment (Skydome)");
             e->AddComponent<TransformComponent>();
             auto& sd = e->AddComponent<SkydomeComponent>();
-            sd.skydomeHandle = RC::GenerateSkydomeEx(-1);
+            sd.skydomeHandle = Chaso::GenerateSkydomeEx(-1);
             selectedEntity_ = e;
           }
           if (ImGui::Button("Create Skybox")) {
@@ -1644,7 +1645,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
   // Post Effect Settings パネル
   if (showPostEffectWindow_) {
     if (ImGui::Begin("Post Effect Settings", &showPostEffectWindow_)) {
-      if (auto* postProcess = RC::GetRenderContext().GetPostProcess()) {
+      if (auto* postProcess = Chaso::GetRenderContext().GetPostProcess()) {
           postProcess->DrawImGui("Post Process Effects");
       } else {
           ImGui::Text("No PostProcess instance.");
@@ -1714,13 +1715,13 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
       // ===== 2D 要素（Text / Sprite）の枠表示・クリック選択・ドラッグ移動 =====
       // 3D のギズモの代わりに、スクリーン座標の矩形を直接ドラッグして位置を変える
       bool consumed2DClick = false;
-      if (currentScene && (!currentScene->GetContext() || !currentScene->GetContext()->isPlaying())) {
+      if (currentScene && (!currentScene->GetContext() || !currentScene->GetContext()->IsPlaying())) {
           float gameW = width, gameH = height;
           if (core) { gameW = core->Viewport().Width; gameH = core->Viewport().Height; }
-          else if (auto* sctx = RC::GetRenderContext().Ctx(); sctx && sctx->app) { gameW = (float)sctx->app->width; gameH = (float)sctx->app->height; }
+          else if (auto* sctx = Chaso::GetRenderContext().Ctx(); sctx && sctx->app) { gameW = (float)sctx->app->width; gameH = (float)sctx->app->height; }
           const float sx = (gameW > 0.0f) ? width / gameW : 1.0f;
           const float sy = (gameH > 0.0f) ? height / gameH : 1.0f;
-          auto toScreen = [&](const RC::Vector2& g) { return ImVec2(vMin.x + g.x * sx, vMin.y + g.y * sy); };
+          auto toScreen = [&](const Chaso::Vector2& g) { return ImVec2(vMin.x + g.x * sx, vMin.y + g.y * sy); };
 
           ImDrawList* dl = ImGui::GetWindowDrawList();
           const ImVec2 mouse = ImGui::GetMousePos();
@@ -1732,7 +1733,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
           for (auto it = ents.rbegin(); it != ents.rend(); ++it) {
               const auto& e = *it;
               if (!e || e->IsPendingDestroy() || !e->IsVisible() || !e->IsActive()) continue;
-              RC::Vector2 mn, mx;
+              Chaso::Vector2 mn, mx;
               if (!Get2DRect(*e, mn, mx)) continue;
               const ImVec2 a = toScreen(mn), b = toScreen(mx);
               if (isHoveringImage && mouse.x >= a.x && mouse.x <= b.x && mouse.y >= a.y && mouse.y <= b.y) {
@@ -1744,7 +1745,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
           // 選択中の 2D 要素の矩形と四隅ハンドルのホバー判定
           const float kHandleHit = 7.0f; // ハンドルの当たり半径（画面 px）
           int hoveredCorner = -1;        // 0=左上 1=右上 2=左下 3=右下
-          RC::Vector2 selMin{}, selMax{};
+          Chaso::Vector2 selMin{}, selMax{};
           const bool selectedIs2D = selected && Is2DEntity(*selected) && selected->IsVisible() && Get2DRect(*selected, selMin, selMax);
           if (selectedIs2D && isHoveringImage) {
               const ImVec2 a = toScreen(selMin), b = toScreen(selMax);
@@ -1761,7 +1762,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
           for (const auto& e : ents) {
               if (!e || e->IsPendingDestroy() || !e->IsVisible() || !e->IsActive()) continue;
               if (e != selected && e != hovered2D) continue;
-              RC::Vector2 mn, mx;
+              Chaso::Vector2 mn, mx;
               if (!Get2DRect(*e, mn, mx)) continue;
               const ImVec2 a = toScreen(mn), b = toScreen(mx);
               if (e == selected) {
@@ -1892,17 +1893,17 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
 
       // ===== マウスピッキング =====
       if (!consumed2DClick && ImGui::IsMouseClicked(0) && isHoveringImage && !ImGui::IsMouseDragging(0) && currentScene &&
-          (!currentScene->GetContext() || !currentScene->GetContext()->isPlaying()) &&
+          (!currentScene->GetContext() || !currentScene->GetContext()->IsPlaying()) &&
           !ImGuizmo::IsOver()) {
           float mouseX = ImGui::GetMousePos().x - vMin.x;
           float mouseY = ImGui::GetMousePos().y - vMin.y;
-          RC::CameraController* cam = RC::GetRenderContext().Ctx()->camera;
+          Chaso::CameraController* cam = Chaso::GetRenderContext().Ctx()->camera;
           if (cam) {
-              RC::Vector2 mousePosVec = { mouseX, mouseY };
-              RC::Vector2 screenSize = { width, height };
-              RC::Matrix4x4 view = cam->GetView();
-              RC::Matrix4x4 proj = cam->GetProjection();
-              RC::Ray ray = RC::CameraMath::ScreenPointToRay(mousePosVec, screenSize, view, proj);
+              Chaso::Vector2 mousePosVec = { mouseX, mouseY };
+              Chaso::Vector2 screenSize = { width, height };
+              Chaso::Matrix4x4 view = cam->GetView();
+              Chaso::Matrix4x4 proj = cam->GetProjection();
+              Chaso::Ray ray = Chaso::CameraMath::ScreenPointToRay(mousePosVec, screenSize, view, proj);
 
               float minHitDistance = 999999.0f;
               std::shared_ptr<Entity> hitEntity = nullptr;
@@ -1918,46 +1919,46 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
 
                   if (auto* col = e->GetComponent<ColliderComponent>()) {
                       if (col->IsEnabled()) {
-                          RC::Vector3 scaledCenter = {
+                          Chaso::Vector3 scaledCenter = {
                               col->center.x * tr->scale.x,
                               col->center.y * tr->scale.y,
                               col->center.z * tr->scale.z
                           };
-                          RC::Vector3 worldCenter = {
+                          Chaso::Vector3 worldCenter = {
                               tr->position.x + scaledCenter.x,
                               tr->position.y + scaledCenter.y,
                               tr->position.z + scaledCenter.z
                           };
                           if (col->shape == ColliderComponent::Shape::Sphere) {
                               float maxScale = (std::max)((std::max)(std::abs(tr->scale.x), std::abs(tr->scale.y)), std::abs(tr->scale.z));
-                              hit = RC::IntersectRaySphere(ray, worldCenter, col->radius * maxScale, dist);
+                              hit = Chaso::IntersectRaySphere(ray, worldCenter, col->radius * maxScale, dist);
                           } else if (col->shape == ColliderComponent::Shape::AABB) {
-                              RC::Vector3 scaledSize = {
+                              Chaso::Vector3 scaledSize = {
                                   std::abs(col->size.x * tr->scale.x),
                                   std::abs(col->size.y * tr->scale.y),
                                   std::abs(col->size.z * tr->scale.z)
                               };
-                              RC::Vector3 halfSize = { scaledSize.x * 0.5f, scaledSize.y * 0.5f, scaledSize.z * 0.5f };
-                              hit = RC::IntersectRayAABB(ray, ::Subtract(worldCenter, halfSize), ::Add(worldCenter, halfSize), dist);
+                              Chaso::Vector3 halfSize = { scaledSize.x * 0.5f, scaledSize.y * 0.5f, scaledSize.z * 0.5f };
+                              hit = Chaso::IntersectRayAABB(ray, ::Chaso::Subtract(worldCenter, halfSize), ::Chaso::Add(worldCenter, halfSize), dist);
                           }
                       }
                   } else if (auto* mr = e->GetComponent<ModelRendererComponent>()) {
                       if (mr->visible && mr->IsEnabled()) {
-                          hit = RC::IntersectRaySphere(ray, tr->position, 1.0f, dist);
+                          hit = Chaso::IntersectRaySphere(ray, tr->position, 1.0f, dist);
                       }
                   } else if (auto* pm = e->GetComponent<PrimitiveMeshComponent>()) {
                       if (pm->visible && pm->IsEnabled()) {
-                          hit = RC::IntersectRaySphere(ray, tr->position, 1.0f, dist);
+                          hit = Chaso::IntersectRaySphere(ray, tr->position, 1.0f, dist);
                       }
                   } else if (auto* tm = e->GetComponent<TextMeshComponent>()) {
                       if (tm->visible && tm->IsEnabled() && tm->HasMesh()) {
                           // 生成時のローカル AABB を位置・スケールに合わせて拡げた箱で判定（回転は無視）
-                          const RC::Vector3 sc = { std::abs(tr->scale.x), std::abs(tr->scale.y), std::abs(tr->scale.z) };
-                          RC::Vector3 lo = { tm->info.min.x * sc.x, tm->info.min.y * sc.y, tm->info.min.z * sc.z };
-                          RC::Vector3 hi = { tm->info.max.x * sc.x, tm->info.max.y * sc.y, tm->info.max.z * sc.z };
+                          const Chaso::Vector3 sc = { std::abs(tr->scale.x), std::abs(tr->scale.y), std::abs(tr->scale.z) };
+                          Chaso::Vector3 lo = { tm->info.min.x * sc.x, tm->info.min.y * sc.y, tm->info.min.z * sc.z };
+                          Chaso::Vector3 hi = { tm->info.max.x * sc.x, tm->info.max.y * sc.y, tm->info.max.z * sc.z };
                           // 厚さ 0 でも掴めるように最小厚を確保
                           if (hi.z - lo.z < 0.1f) { lo.z -= 0.05f; hi.z += 0.05f; }
-                          hit = RC::IntersectRayAABB(ray, ::Add(tr->position, lo), ::Add(tr->position, hi), dist);
+                          hit = Chaso::IntersectRayAABB(ray, ::Chaso::Add(tr->position, lo), ::Chaso::Add(tr->position, hi), dist);
                       }
                   }
 
@@ -1987,38 +1988,38 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                   // ドラッグ先の座標計算（スクリーン座標からワールド座標へ）
                   float mouseX = ImGui::GetMousePos().x - vMin.x;
                   float mouseY = ImGui::GetMousePos().y - vMin.y;
-                  RC::Vector3 dropPos = {0, 0, 0};
+                  Chaso::Vector3 dropPos = {0, 0, 0};
 
                   // エディタ（またはゲーム）の現在のカメラを取得
-                  RC::CameraController* cam = RC::GetRenderContext().Ctx()->camera;
+                  Chaso::CameraController* cam = Chaso::GetRenderContext().Ctx()->camera;
                   if (cam) {
                       // NDC 座標（-1.0〜1.0）
                       float ndcX = (2.0f * mouseX) / width - 1.0f;
                       float ndcY = 1.0f - (2.0f * mouseY) / height;
 
                       // ビュー・プロジェクション行列の計算
-                      RC::Matrix4x4 view = cam->GetView();
-                      RC::Matrix4x4 proj = cam->GetProjection();
-                      RC::Matrix4x4 viewProj = ::Multiply(view, proj);
-                      RC::Matrix4x4 invViewProj = ::Inverse(viewProj);
+                      Chaso::Matrix4x4 view = cam->GetView();
+                      Chaso::Matrix4x4 proj = cam->GetProjection();
+                      Chaso::Matrix4x4 viewProj = ::Chaso::Multiply(view, proj);
+                      Chaso::Matrix4x4 invViewProj = ::Chaso::Inverse(viewProj);
 
                       // Far 平面上の点を計算
-                      RC::Vector3 farPoint = ::Vector3Transform({ndcX, ndcY, 1.0f}, invViewProj);
-                      RC::Vector3 camPos = cam->GetWorldPos();
+                      Chaso::Vector3 farPoint = ::Chaso::Vector3Transform({ndcX, ndcY, 1.0f}, invViewProj);
+                      Chaso::Vector3 camPos = cam->GetWorldPos();
 
                       // カメラから Far 点へのレイ
-                      RC::Vector3 rayDir = ::Normalize(::Subtract(farPoint, camPos));
+                      Chaso::Vector3 rayDir = ::Chaso::Normalize(::Chaso::Subtract(farPoint, camPos));
 
                       // Y=0 の平面（地面）との交差を求める
                       if (std::abs(rayDir.y) > 0.001f) {
                           float t = -camPos.y / rayDir.y;
                           if (t > 0.0f) {
-                              dropPos = ::Add(camPos, ::Multiply(rayDir, t));
+                              dropPos = ::Chaso::Add(camPos, ::Chaso::Multiply(rayDir, t));
                           } else {
-                              dropPos = ::Add(camPos, ::Multiply(rayDir, 10.0f)); // カメラの後ろ側を向いてる場合は適当に前に置く
+                              dropPos = ::Chaso::Add(camPos, ::Chaso::Multiply(rayDir, 10.0f)); // カメラの後ろ側を向いてる場合は適当に前に置く
                           }
                       } else {
-                          dropPos = ::Add(camPos, ::Multiply(rayDir, 10.0f)); // 水平に見ている場合は適当に前に置く
+                          dropPos = ::Chaso::Add(camPos, ::Chaso::Multiply(rayDir, 10.0f)); // 水平に見ている場合は適当に前に置く
                       }
                   }
                   // プレハブ（*.prefab.json）はドロップした位置に生成する
@@ -2035,10 +2036,10 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                       if (ext == ".gltf" || ext == ".obj") {
                           auto& ren = e->AddComponent<ModelRendererComponent>();
                           ren.modelPath = droppedPath;
-                          ren.modelHandle = RC::LoadModel(p.string());
+                          ren.modelHandle = Chaso::LoadModel(p.string());
                           // アニメーションを含むモデルには AnimationComponent を自動で付ける。
                           // モデルのロードは非同期なので、ハンドル経由ではなくファイルを直接見て判定する。
-                          if (RC::GetAnimationCount(p.string()) > 0) {
+                          if (Chaso::GetAnimationCount(p.string()) > 0) {
                               e->AddComponent<AnimationComponent>();
                           }
                       } else if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
@@ -2082,7 +2083,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
           );
 
           // シェーディングモード切替ボタンの描画を実行
-          RC::DrawViewShadingModeImGui("");
+          Chaso::DrawViewShadingModeImGui("");
 
           // ギズモ操作モード用 UI を左上に描画
           ImGui::SetCursorScreenPos(ImVec2(vMin.x + 10.0f, vMin.y + 24.0f));
@@ -2121,15 +2122,15 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
           // 選択されているオブジェクトがあればギズモを表示
           if (auto hitEntity = selectedEntity_.lock(); hitEntity && !Is2DEntity(*hitEntity)) {
               if (auto* tr = hitEntity->GetComponent<TransformComponent>()) {
-                  RC::CameraController* cam = RC::GetRenderContext().Ctx()->camera;
+                  Chaso::CameraController* cam = Chaso::GetRenderContext().Ctx()->camera;
                   if (cam) {
-                      RC::Matrix4x4 view = cam->GetView();
-                      RC::Matrix4x4 proj = cam->GetProjection();
+                      Chaso::Matrix4x4 view = cam->GetView();
+                      Chaso::Matrix4x4 proj = cam->GetProjection();
 
                       float* viewPtr = reinterpret_cast<float*>(&view);
                       float* projPtr = reinterpret_cast<float*>(&proj);
 
-                      RC::Matrix4x4 worldMat = MakeAffineMatrix(tr->scale, tr->rotation, tr->position);
+                      Chaso::Matrix4x4 worldMat = MakeAffineMatrix(tr->scale, tr->rotation, tr->position);
                       float* matrixPtr = reinterpret_cast<float*>(&worldMat);
 
                       ImGuizmo::Manipulate(viewPtr, projPtr, (ImGuizmo::OPERATION)gizmoOperation_, (ImGuizmo::MODE)gizmoMode_, matrixPtr);
@@ -2335,7 +2336,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                ImGui::DragFloat3("Position (位置)", &tr->position.x, 0.1f);
 
                // オイラー角の変換（度 <-> ラジアン）
-               RC::Vector3 eulerDegrees = { tr->rotation.x * 180.0f / 3.14159265f, tr->rotation.y * 180.0f / 3.14159265f, tr->rotation.z * 180.0f / 3.14159265f };
+               Chaso::Vector3 eulerDegrees = { tr->rotation.x * 180.0f / 3.14159265f, tr->rotation.y * 180.0f / 3.14159265f, tr->rotation.z * 180.0f / 3.14159265f };
                if (ImGui::DragFloat3("Rotation (回転)", &eulerDegrees.x, 1.0f)) {
                    tr->rotation = { eulerDegrees.x * 3.14159265f / 180.0f, eulerDegrees.y * 3.14159265f / 180.0f, eulerDegrees.z * 3.14159265f / 180.0f };
                }
@@ -2379,7 +2380,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                            ren->texturePath = droppedPath;
-                           ren->texOverride = RC::LoadTex(droppedPath);
+                           ren->texOverride = Chaso::LoadTex(droppedPath);
                        }
                    }
                    ImGui::EndDragDropTarget();
@@ -2405,8 +2406,8 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                            ren->normalMapPath = droppedPath;
-                           ren->normalMapOverride = RC::LoadTex(droppedPath);
-                           RC::SetModelNormalMap(ren->modelHandle, ren->normalMapOverride);
+                           ren->normalMapOverride = Chaso::LoadTex(droppedPath);
+                           Chaso::SetModelNormalMap(ren->modelHandle, ren->normalMapOverride);
                        }
                    }
                    ImGui::EndDragDropTarget();
@@ -2416,7 +2417,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    if (ImGui::Button("X##NmapModel", ImVec2(22, 0))) {
                        ren->normalMapPath.clear();
                        ren->normalMapOverride = -1;
-                       RC::SetModelNormalMap(ren->modelHandle, -1);
+                       Chaso::SetModelNormalMap(ren->modelHandle, -1);
                    }
                }
 
@@ -2433,8 +2434,8 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                            ren->roughnessMapPath = droppedPath;
-                           ren->roughnessMapOverride = RC::LoadTex(droppedPath);
-                           RC::SetModelRoughnessMap(ren->modelHandle, ren->roughnessMapOverride);
+                           ren->roughnessMapOverride = Chaso::LoadTex(droppedPath);
+                           Chaso::SetModelRoughnessMap(ren->modelHandle, ren->roughnessMapOverride);
                        }
                    }
                    ImGui::EndDragDropTarget();
@@ -2444,14 +2445,14 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    if (ImGui::Button("X##RmapModel", ImVec2(22, 0))) {
                        ren->roughnessMapPath.clear();
                        ren->roughnessMapOverride = -1;
-                       RC::SetModelRoughnessMap(ren->modelHandle, -1);
+                       Chaso::SetModelRoughnessMap(ren->modelHandle, -1);
                    }
                }
 
                ImGui::Separator();
 
                // -- GPU 側マテリアルのプロパティ --
-               if (Material* mat = RC::GetModelMaterialPtr(ren->modelHandle)) {
+               if (Material* mat = Chaso::GetModelMaterialPtr(ren->modelHandle)) {
                    // Lighting Mode（Follow Light: シーンの DirectionalLight に追従 / それ以外: 個別固定）
                    const char* lightingModes[] = { "Follow Light (ライトに従う)", "None", "Lambert", "Half Lambert" };
                    int lightMode = ren->lightingMode + 1; // -1..2 -> 0..3
@@ -2460,9 +2461,9 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    if (ImGui::Combo("Lighting (ライティング)##Model", &lightMode, lightingModes, 4)) {
                        ren->lightingMode = lightMode - 1;
                        if (ren->lightingMode >= 0) {
-                           RC::SetModelLightingMode(ren->modelHandle, static_cast<LightingMode>(ren->lightingMode));
+                           Chaso::SetModelLightingMode(ren->modelHandle, static_cast<LightingMode>(ren->lightingMode));
                        } else {
-                           RC::ClearModelLightingModeOverride(ren->modelHandle);
+                           Chaso::ClearModelLightingModeOverride(ren->modelHandle);
                        }
                    }
                    if (ren->lightingMode < 0) {
@@ -2540,7 +2541,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                            pm->texturePath = droppedPath;
-                           pm->texOverride = RC::LoadTex(droppedPath);
+                           pm->texOverride = Chaso::LoadTex(droppedPath);
                        }
                    }
                    ImGui::EndDragDropTarget();
@@ -2566,8 +2567,8 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                            pm->normalMapPath = droppedPath;
-                           pm->normalMapOverride = RC::LoadTex(droppedPath);
-                           RC::SetPrimitiveMeshNormalMap(pm->meshHandle, pm->normalMapOverride);
+                           pm->normalMapOverride = Chaso::LoadTex(droppedPath);
+                           Chaso::SetPrimitiveMeshNormalMap(pm->meshHandle, pm->normalMapOverride);
                        }
                    }
                    ImGui::EndDragDropTarget();
@@ -2577,7 +2578,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    if (ImGui::Button("X##NmapPM", ImVec2(22, 0))) {
                        pm->normalMapPath.clear();
                        pm->normalMapOverride = -1;
-                       RC::SetPrimitiveMeshNormalMap(pm->meshHandle, -1);
+                       Chaso::SetPrimitiveMeshNormalMap(pm->meshHandle, -1);
                    }
                }
 
@@ -2594,8 +2595,8 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                            pm->roughnessMapPath = droppedPath;
-                           pm->roughnessMapOverride = RC::LoadTex(droppedPath);
-                           RC::SetPrimitiveMeshRoughnessMap(pm->meshHandle, pm->roughnessMapOverride);
+                           pm->roughnessMapOverride = Chaso::LoadTex(droppedPath);
+                           Chaso::SetPrimitiveMeshRoughnessMap(pm->meshHandle, pm->roughnessMapOverride);
                        }
                    }
                    ImGui::EndDragDropTarget();
@@ -2605,14 +2606,14 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    if (ImGui::Button("X##RmapPM", ImVec2(22, 0))) {
                        pm->roughnessMapPath.clear();
                        pm->roughnessMapOverride = -1;
-                       RC::SetPrimitiveMeshRoughnessMap(pm->meshHandle, -1);
+                       Chaso::SetPrimitiveMeshRoughnessMap(pm->meshHandle, -1);
                    }
                }
 
                ImGui::Separator();
 
                // -- GPU 側マテリアルのプロパティ --
-               if (Material* mat = RC::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
+               if (Material* mat = Chaso::GetPrimitiveMeshMaterialPtr(pm->meshHandle)) {
                    // 基本色
                    // NOTE: コンポーネント側（pm->color）を編集元にする。
                    //       GPU 側 Material のみを書き換えるとシリアライズ対象外になり、
@@ -2629,9 +2630,9 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    if (ImGui::Combo("Lighting (ライティング)##PM", &lightMode, lightingModes, 4)) {
                        pm->lightingMode = lightMode - 1;
                        if (pm->lightingMode >= 0) {
-                           RC::SetPrimitiveMeshLightingMode(pm->meshHandle, static_cast<LightingMode>(pm->lightingMode));
+                           Chaso::SetPrimitiveMeshLightingMode(pm->meshHandle, static_cast<LightingMode>(pm->lightingMode));
                        } else {
-                           RC::ClearPrimitiveMeshLightingModeOverride(pm->meshHandle);
+                           Chaso::ClearPrimitiveMeshLightingModeOverride(pm->meshHandle);
                        }
                    }
                    if (pm->lightingMode < 0) {
@@ -2671,8 +2672,8 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
             bool headerOpen = ImGui::CollapsingHeader("Text Mesh (立体文字)", ImGuiTreeNodeFlags_DefaultOpen);
             if (ImGui::BeginPopupContextItem()) {
                 if (ImGui::MenuItem("Remove Component")) pendingRemove = [e, tm](){
-                    if (tm->meshHandle >= 0) RC::UnloadPrimitiveMesh(tm->meshHandle);
-                    if (tm->outlineMeshHandle >= 0) RC::UnloadPrimitiveMesh(tm->outlineMeshHandle);
+                    if (tm->meshHandle >= 0) Chaso::UnloadPrimitiveMesh(tm->meshHandle);
+                    if (tm->outlineMeshHandle >= 0) Chaso::UnloadPrimitiveMesh(tm->outlineMeshHandle);
                     e->RemoveComponent<TextMeshComponent>();
                 };
                 ImGui::EndPopup();
@@ -2801,7 +2802,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                            std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                            if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                                path = droppedPath;
-                               handle = RC::LoadTex(droppedPath);
+                               handle = Chaso::LoadTex(droppedPath);
                                onChanged();
                            }
                        }
@@ -2821,16 +2822,16 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                // Texture は描画時に texOverride として毎フレーム渡されるので差し替えは即時反映（再生成不要）
                textureSlot("Texture (テクスチャ)", "TexTM", tm->texturePath, tm->texOverride, []() {});
                textureSlot("Normal Map (法線マップ)", "NmapTM", tm->normalMapPath, tm->normalMapOverride, [&]() {
-                   if (tm->HasMesh()) RC::SetPrimitiveMeshNormalMap(tm->meshHandle, tm->normalMapOverride);
+                   if (tm->HasMesh()) Chaso::SetPrimitiveMeshNormalMap(tm->meshHandle, tm->normalMapOverride);
                });
                textureSlot("Roughness Map (粗さマップ)", "RmapTM", tm->roughnessMapPath, tm->roughnessMapOverride, [&]() {
-                   if (tm->HasMesh()) RC::SetPrimitiveMeshRoughnessMap(tm->meshHandle, tm->roughnessMapOverride);
+                   if (tm->HasMesh()) Chaso::SetPrimitiveMeshRoughnessMap(tm->meshHandle, tm->roughnessMapOverride);
                });
 
                ImGui::Separator();
 
                // GPU Material（メッシュ未生成でもコンポーネント側の値は編集でき、生成時に反映される）
-               Material* mat = tm->HasMesh() ? RC::GetPrimitiveMeshMaterialPtr(tm->meshHandle) : nullptr;
+               Material* mat = tm->HasMesh() ? Chaso::GetPrimitiveMeshMaterialPtr(tm->meshHandle) : nullptr;
 
                if (ImGui::ColorEdit4("Base Color (基本色)##TM", &tm->color.x)) {
                    if (mat) mat->color = tm->color;
@@ -2841,8 +2842,8 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                if (ImGui::Combo("Lighting (ライティング)##TM", &lightMode, lightingModes, 4)) {
                    tm->lightingMode = lightMode - 1;
                    if (tm->HasMesh()) {
-                       if (tm->lightingMode >= 0) RC::SetPrimitiveMeshLightingMode(tm->meshHandle, static_cast<LightingMode>(tm->lightingMode));
-                       else RC::ClearPrimitiveMeshLightingModeOverride(tm->meshHandle);
+                       if (tm->lightingMode >= 0) Chaso::SetPrimitiveMeshLightingMode(tm->meshHandle, static_cast<LightingMode>(tm->lightingMode));
+                       else Chaso::ClearPrimitiveMeshLightingModeOverride(tm->meshHandle);
                    }
                }
                if (tm->lightingMode < 0 && mat) {
@@ -3078,7 +3079,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    ? (animRen ? animRen->modelPath : std::string())
                    : anim->animationPath;
                if (anim->clipCount_ < 0 && !animEffPath.empty()) {
-                   anim->clipCount_ = RC::GetAnimationCount(animEffPath);
+                   anim->clipCount_ = Chaso::GetAnimationCount(animEffPath);
                }
                if (anim->clipCount_ > 1) {
                    int clip = anim->animIndex;
@@ -3182,7 +3183,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                ImGui::Separator();
 
                // スキンデータがあるモデルのみ Show Skeleton を表示
-               if (animRen && animRen->HasModel() && RC::HasModelSkinData(animRen->modelHandle)) {
+               if (animRen && animRen->HasModel() && Chaso::HasModelSkinData(animRen->modelHandle)) {
                    ImGui::Checkbox("Show Skeleton (骨格表示)", &anim->showSkeleton);
                }
                ImGui::Unindent(8.0f);
@@ -3195,7 +3196,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                 if (ImGui::MenuItem("Remove Component")) pendingRemove = [e](){
                     // 上書きしたまま外すとモデルがその場に固定されるので、先に解除する
                     if (auto* r = e->GetComponent<ModelRendererComponent>()) {
-                        if (r->HasModel()) RC::ClearModelWorldOverride(r->modelHandle);
+                        if (r->HasModel()) Chaso::ClearModelWorldOverride(r->modelHandle);
                     }
                     e->RemoveComponent<BoneAttachmentComponent>();
                 };
@@ -3245,9 +3246,9 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                // GetModelJointNames は毎フレーム呼ぶと重いので、対象変更時のみ取得してキャッシュする
                if (baTarget) {
                    auto* baTRen = baTarget->GetComponent<ModelRendererComponent>();
-                   if (baTRen && baTRen->HasModel() && RC::IsModelReady(baTRen->modelHandle)) {
+                   if (baTRen && baTRen->HasModel() && Chaso::IsModelReady(baTRen->modelHandle)) {
                        if (ba->jointNamesDirty_) {
-                           ba->jointNamesCache_ = RC::GetModelJointNames(baTRen->modelHandle);
+                           ba->jointNamesCache_ = Chaso::GetModelJointNames(baTRen->modelHandle);
                            ba->jointNamesDirty_ = false;
                        }
                        if (ba->jointNamesCache_.empty()) {
@@ -3305,10 +3306,10 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
 
                // -- プロシージャル空との切り替え（切り替えたらハンドルを作り直す） --
                if (ImGui::Checkbox("Procedural (プロシージャル空)##Skybox", &skybox->procedural)) {
-                   if (skybox->skyboxHandle >= 0) RC::UnloadSkyBox(skybox->skyboxHandle);
+                   if (skybox->skyboxHandle >= 0) Chaso::UnloadSkyBox(skybox->skyboxHandle);
                    skybox->skyboxHandle = -1;
-                   if (skybox->procedural) skybox->skyboxHandle = RC::CreateProceduralSkyBox();
-                   else if (!skybox->skyboxPath.empty()) skybox->skyboxHandle = RC::CreateSkyBox(skybox->skyboxPath);
+                   if (skybox->procedural) skybox->skyboxHandle = Chaso::CreateProceduralSkyBox();
+                   else if (!skybox->skyboxPath.empty()) skybox->skyboxHandle = Chaso::CreateSkyBox(skybox->skyboxPath);
                }
 
                if (skybox->procedural) {
@@ -3354,8 +3355,8 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".dds") {
                            skybox->skyboxPath = droppedPath;
-                           if (skybox->skyboxHandle >= 0) RC::UnloadSkyBox(skybox->skyboxHandle);
-                           skybox->skyboxHandle = RC::CreateSkyBox(droppedPath);
+                           if (skybox->skyboxHandle >= 0) Chaso::UnloadSkyBox(skybox->skyboxHandle);
+                           skybox->skyboxHandle = Chaso::CreateSkyBox(droppedPath);
                        }
                    }
                    ImGui::EndDragDropTarget();
@@ -3364,7 +3365,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                    ImGui::SameLine();
                    if (ImGui::Button("X##TexSkybox", ImVec2(22, 0))) {
                        skybox->skyboxPath.clear();
-                       if (skybox->skyboxHandle >= 0) RC::UnloadSkyBox(skybox->skyboxHandle);
+                       if (skybox->skyboxHandle >= 0) Chaso::UnloadSkyBox(skybox->skyboxHandle);
                        skybox->skyboxHandle = -1;
                    }
                }
@@ -3394,9 +3395,9 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
 
                if (ImGui::ColorEdit4("Color (色)##Skydome", &skydome->color.x)) {
                    if (skydome->skydomeHandle < 0) {
-                       skydome->skydomeHandle = RC::GenerateSkydomeEx(-1);
+                       skydome->skydomeHandle = Chaso::GenerateSkydomeEx(-1);
                    }
-                   RC::SetSkydomeColor(skydome->skydomeHandle, skydome->color);
+                   Chaso::SetSkydomeColor(skydome->skydomeHandle, skydome->color);
                }
 
                // -- テクスチャ --
@@ -3412,9 +3413,9 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
                        if (ext == ".png" || ext == ".jpg" || ext == ".dds") {
                            skydome->texturePath = droppedPath;
-                           skydome->texOverride = RC::LoadTex(droppedPath);
+                           skydome->texOverride = Chaso::LoadTex(droppedPath);
                            if (skydome->skydomeHandle < 0) {
-                               skydome->skydomeHandle = RC::GenerateSkydomeEx(skydome->texOverride);
+                               skydome->skydomeHandle = Chaso::GenerateSkydomeEx(skydome->texOverride);
                            }
                        }
                    }
@@ -3517,7 +3518,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
         // ライト
         // ============================================
         auto* tr = e->GetComponent<TransformComponent>();
-        RC::Vector3 pos = tr ? tr->position : RC::Vector3{0, 0, 0};
+        Chaso::Vector3 pos = tr ? tr->position : Chaso::Vector3{0, 0, 0};
 
         if (auto* dirLight = e->GetComponent<DirectionalLightComponent>()) {
             bool headerOpen = ImGui::CollapsingHeader("Directional Light (平行光源)", ImGuiTreeNodeFlags_DefaultOpen);
@@ -3927,7 +3928,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
                         if (audio->HasTransform()) {
                             const float dist = audio->DistanceToListener();
                             const float gain = audio->CurrentRolloffGain();
-                            const RC::Vector3& v = audio->CurrentVelocity();
+                            const Chaso::Vector3& v = audio->CurrentVelocity();
                             ImGui::TextDisabled("Listener: %.1f 先 / 減衰 %.0f%% / 速度 %.1f",
                                                 dist, gain * 100.0f, std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
                         }
@@ -4358,7 +4359,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
 
           if (entry.is_directory()) {
             // ディレクトリをアイコンで表示
-            ImTextureID iconId = (ImTextureID)RC::GetRenderContext().Textures().GetSrv(folderIconTex_).ptr;
+            ImTextureID iconId = (ImTextureID)Chaso::GetRenderContext().Textures().GetSrv(folderIconTex_).ptr;
             ImGui::BeginGroup();
             bool clicked = ImGui::ImageButton(filename.c_str(), iconId, ImVec2(cellSize - 30, cellSize - 30));
             ImGui::TextWrapped("%s", filename.c_str());
@@ -4379,7 +4380,7 @@ void EditorManager::DrawUI(D3D12_GPU_DESCRIPTOR_HANDLE viewportSrv, Dx12Core* co
             else if (ext == ".md" || ext == ".txt" || ext == ".json") iconTexId = fileDocTex_;
             else if (ext == ".ttf" || ext == ".otf") iconTexId = fileFontTex_;
 
-            ImTextureID iconId = (ImTextureID)RC::GetRenderContext().Textures().GetSrv(iconTexId).ptr;
+            ImTextureID iconId = (ImTextureID)Chaso::GetRenderContext().Textures().GetSrv(iconTexId).ptr;
             ImGui::BeginGroup();
             ImGui::ImageButton(filename.c_str(), iconId, ImVec2(cellSize - 30, cellSize - 30));
 
@@ -4647,7 +4648,7 @@ void EditorManager::SetPlayState(PlayState state) {
 }
 
 void EditorManager::ExportRenderQueueDump() {
-  const auto& queue = RC::GetRenderContext().GetLastCommandHistory();
+  const auto& queue = Chaso::GetRenderContext().GetLastCommandHistory();
   auto now = std::chrono::system_clock::now();
   std::string timeStr = std::format("{:%Y-%m-%d_%H-%M-%S}", std::chrono::current_zone()->to_local(now));
 
@@ -4665,11 +4666,11 @@ void EditorManager::ExportRenderQueueDump() {
       if (cmd.debugIndex >= 0) {
         std::string resourceName = "";
         if (cmd.debugName.find("Model") != std::string::npos) {
-          if (auto* m = RC::GetRenderContext().Models().Get(cmd.debugIndex)) {
+          if (auto* m = Chaso::GetRenderContext().Models().Get(cmd.debugIndex)) {
             resourceName = std::filesystem::path(m->GetFilePath()).filename().string();
           }
         } else if (cmd.debugName.find("Sprite") != std::string::npos) {
-          if (auto* s = RC::GetRenderContext().Sprites().Get(cmd.debugIndex)) {
+          if (auto* s = Chaso::GetRenderContext().Sprites().Get(cmd.debugIndex)) {
             resourceName = std::filesystem::path(s->GetFilePath()).filename().string();
           }
         }
@@ -4782,3 +4783,5 @@ void EditorManager::RenderParticlePreview(ID3D12GraphicsCommandList* cl, Dx12Cor
   // SRV へ状態遷移（ImGui で描画するため）
   peRenderTexture_.TransitionToShaderResource(cl);
 }
+
+} // namespace Chaso

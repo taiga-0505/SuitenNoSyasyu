@@ -8,6 +8,7 @@
 #include <wrl/client.h>
 #include <xaudio2.h>
 
+namespace Chaso {
 using Microsoft::WRL::ComPtr;
 
 #pragma comment(lib, "xaudio2.lib")
@@ -96,3 +97,5 @@ bool SoundCollapseExtensibleFormat(WAVEFORMATEX &wfex, size_t cb);
 /// @return 解析できたら true（失敗理由はログに出す）
 bool SoundParseWaveHeader(std::istream &file, int64_t fileSize, WAVEFORMATEX &fmt, int64_t &dataOffset,
                           uint64_t &dataSize, const std::string &nameForLog);
+
+} // namespace Chaso

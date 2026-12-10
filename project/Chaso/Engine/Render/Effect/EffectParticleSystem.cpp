@@ -12,8 +12,7 @@
 #include <cstring>
 #include <numeric>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 constexpr float kPi = 3.14159f; // 旧スクリプトと同じ値（角度の乱数に使う）
@@ -509,4 +508,4 @@ void EffectParticleSystem::EmitGroup_(RenderContext &ctx, DrawGroup group,
       -1);
 }
 
-} // namespace RC
+} // namespace Chaso

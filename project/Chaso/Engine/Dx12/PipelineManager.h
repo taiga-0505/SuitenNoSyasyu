@@ -11,6 +11,7 @@
 #include <vector>
 #include <filesystem>
 
+namespace Chaso {
 /// @enum InputLayoutType
 /// @brief 入力レイアウトの事前定義タイプ
 enum class InputLayoutType {
@@ -169,7 +170,7 @@ private:
   /// @param cachedPSO キャッシュされた PSO データ
   /// @return 生成された GraphicsPipeline へのポインタ
   /// @note キャッシュ無しで作成した場合は、生成結果を PSO キャッシュに記録する。
-  GraphicsPipeline *createFromBlobs_(const std::string &key,
+  GraphicsPipeline *CreateFromBlobs_(const std::string &key,
                                      const PipelineDesc &desc, IDxcBlob *vs,
                                      IDxcBlob *ps,
                                      const D3D12_CACHED_PIPELINE_STATE &cachedPSO);
@@ -187,7 +188,7 @@ private:
   /// @param key  登録名
   /// @param desc パイプライン設定（現状は未使用）
   /// @return キャッシュキー（現状は登録名そのまま）
-  std::string makePsoCacheKey_(const std::string &key, const PipelineDesc &desc) const;
+  std::string MakePsoCacheKey_(const std::string &key, const PipelineDesc &desc) const;
 
 private:
   /// @brief 登録済みパイプラインのエントリ
@@ -204,7 +205,7 @@ private:
   };
 
   /// @brief ファイルパスを比較できる形にする（区切り・大文字小文字・"./" をそろえる）
-  static std::wstring normalizePathForCompare_(const std::filesystem::path &p);
+  static std::wstring NormalizePathForCompare_(const std::filesystem::path &p);
 
   ID3D12Device *device_ = nullptr; ///< デバイス（非所有）
   DXGI_FORMAT rtvFmt_{DXGI_FORMAT_R8G8B8A8_UNORM_SRGB}; ///< 既定の RTV フォーマット
@@ -217,3 +218,5 @@ private:
   std::unordered_map<std::string, PsoCache> psoCache_; ///< PSO キャッシュマップ
   bool cacheUpdated_ = false; ///< キャッシュが更新されたかどうかのフラグ
 };
+
+} // namespace Chaso

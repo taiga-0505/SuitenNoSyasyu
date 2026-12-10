@@ -1,5 +1,6 @@
 #include "ScriptRegistry.h"
 
+namespace Chaso {
 std::unordered_map<std::string, ScriptRegistry::InstantiateFn>& ScriptRegistry::GetRegistry() {
     static std::unordered_map<std::string, InstantiateFn> registry;
     return registry;
@@ -30,3 +31,5 @@ std::unique_ptr<ScriptableEntity> ScriptRegistry::Instantiate(const std::string&
 const std::vector<std::string>& ScriptRegistry::GetScriptNames() {
     return GetNames();
 }
+
+} // namespace Chaso

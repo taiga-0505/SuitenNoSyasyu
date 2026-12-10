@@ -5,6 +5,7 @@
 #include <d3d12.h>
 #include <string>
 
+namespace Chaso {
 /// @class Window
 /// @brief Win32 のウィンドウを生成・管理するクラス
 /// @details ウィンドウの生成・サイズ変更・タイトル変更と、画面クリア色の保持・クリア実行を受け持つ。
@@ -97,3 +98,5 @@ private:
   RECT wrc{0, 0, kDefaultWidth, kDefaultHeight}; ///< クライアント矩形（既定サイズ）
   HWND hwnd{};                                   ///< ウィンドウハンドル
 };
+
+} // namespace Chaso

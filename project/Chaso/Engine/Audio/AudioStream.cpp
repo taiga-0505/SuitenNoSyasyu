@@ -13,6 +13,7 @@
 #include <mfreadwrite.h>
 #include <propidl.h> // PROPVARIANT / PropVariantClear
 
+namespace Chaso {
 namespace {
 
 // ================================================================
@@ -325,3 +326,5 @@ std::unique_ptr<AudioStreamReader> AudioStreamReader::Open(const std::string &pa
   Log::Print("[AudioStream] Unsupported audio format: " + resolved);
   return nullptr;
 }
+
+} // namespace Chaso

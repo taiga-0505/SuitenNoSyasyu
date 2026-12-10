@@ -1,6 +1,7 @@
 #pragma once
 #include <nlohmann/json_fwd.hpp>
 
+namespace Chaso {
 /// @brief コンポーネントの更新順（Entity::UpdateAll はこの値の小さい順に Update を呼ぶ）
 /// @details 同じ値どうしは TypeName() の辞書順。これで毎フレーム・毎回の起動で順番が変わらない。
 ///          自作コンポーネントで順番を指定したいときは IComponent::UpdateOrder() を override する。
@@ -67,3 +68,5 @@ protected:
   class Entity* entity_ = nullptr; ///< 親 Entity へのポインタ
   friend class Entity;
 };
+
+} // namespace Chaso

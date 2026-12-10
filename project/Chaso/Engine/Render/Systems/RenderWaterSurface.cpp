@@ -12,8 +12,7 @@
 #include <cstring>
 #include <vector>
 
-namespace RC {
-
+namespace Chaso {
 namespace {
 
 /// @brief WaterSurface.CS.hlsl の cbuffer SurfaceParams と同じ並び
@@ -55,7 +54,7 @@ struct ReadbackSlot {
 
 Microsoft::WRL::ComPtr<ID3D12Resource> s_heightMap; ///< 高さマップ（ずっと UAV のまま。コピーのときだけ COPY_SOURCE）
 SRVManager::Handle s_uav;                           ///< 高さマップの UAV
-RC::DynamicCB<SurfaceCB> s_cb;                      ///< 範囲の定数バッファ
+Chaso::DynamicCB<SurfaceCB> s_cb;                      ///< 範囲の定数バッファ
 
 ReadbackSlot s_readback[kReadbackCount];            ///< 読み戻しリング
 int s_writeIdx = 0;                                 ///< このフレームにコピーを書き込むスロット
@@ -325,4 +324,4 @@ Vector3 SampleWaterWaveNormal(float worldX, float worldZ) {
 
 bool IsWaterSurfaceReady() { return HasFreshData(); }
 
-} // namespace RC
+} // namespace Chaso

@@ -2,6 +2,7 @@
 
 #include <utility>
 
+namespace Chaso {
 namespace EditorExtension {
 
 std::vector<Panel> &Panels() {
@@ -19,3 +20,5 @@ void AddPanel(std::string name, std::function<void(Scene *scene)> draw,
 }
 
 } // namespace EditorExtension
+
+} // namespace Chaso

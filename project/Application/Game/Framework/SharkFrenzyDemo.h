@@ -38,16 +38,16 @@ public:
 
   /// @brief 見た目だけのサメを非表示で作っておく（2 回目以降は何もしない）
   /// @param scene 作成先のシーン
-  void Prepare(Scene *scene) {
+  void Prepare(Chaso::Scene *scene) {
     if (prepared_ || !scene) return;
     for (int i = 0; i < Count(); ++i) {
       auto e = scene->CreateEntity("DemoFrenzyShark");
       if (!e) continue;
       e->SetTag("transient", 1);
-      auto &tr = e->AddComponent<TransformComponent>();
+      auto &tr = e->AddComponent<Chaso::TransformComponent>();
       tr.position = {0.0f, -500.0f, 0.0f};
       tr.scale = {kSharkScale, kSharkScale, kSharkScale};
-      auto &mr = e->AddComponent<ModelRendererComponent>();
+      auto &mr = e->AddComponent<Chaso::ModelRendererComponent>();
       mr.modelPath = kModelPath;
       scene->InitDynamicEntityRuntime(*e);
       e->SetActive(false);
@@ -60,10 +60,10 @@ public:
   /// @param cam 襲われるカメラ
   /// @param waterY 水面の高さ
   /// @return 始めたら true（未準備・開始済みなら false）
-  bool Begin(const TransformComponent &cam, float waterY) {
+  bool Begin(const Chaso::TransformComponent &cam, float waterY) {
     if (!prepared_ || started_) return false;
     const float camYaw = cam.rotation.y;
-    const RC::Vector3 camPos = cam.position;
+    const Chaso::Vector3 camPos = cam.position;
     // 水面より上にいれば水中から飛び出させ、水中にいれば少し下から突き上げる
     const float approachY = (std::min)(camPos.y, waterY) - kApproachDepth;
     for (int i = 0; i < Count(); ++i) {
@@ -89,28 +89,28 @@ public:
     started_ = true;
     bitten_ = false;
     t_ = 0.0f;
-    Log::Print("[SharkFrenzy] begin (" + std::to_string(Count()) + " sharks)");
+    Chaso::Log::Print("[SharkFrenzy] begin (" + std::to_string(Count()) + " sharks)");
     return true;
   }
 
   /// @brief 突進・噛みつき・暴れる動きを進める
   /// @param cam 襲われているカメラ（沈んでいく位置にも追従する）
   /// @param dt 前フレームからの経過時間（秒）
-  void Update(const TransformComponent &cam, float dt) {
+  void Update(const Chaso::TransformComponent &cam, float dt) {
     if (!started_) return;
     t_ += dt;
     for (int i = 0; i < Count(); ++i) {
       Shark &s = sharks_[static_cast<size_t>(i)];
       if (!s.arrived) {
         const float u = std::clamp((t_ - s.delay) / (std::max)(kLungeTime, 1e-3f), 0.0f, 1.0f);
-        const RC::Vector3 bite = {cam.position.x + s.biteOffset.x, cam.position.y + s.biteOffset.y,
+        const Chaso::Vector3 bite = {cam.position.x + s.biteOffset.x, cam.position.y + s.biteOffset.y,
                                   cam.position.z + s.biteOffset.z};
         // 水平は加速しながら詰め、高さは前半は水中を進んで後半で一気に飛び出す
         const float h = 0.3f * u + 0.7f * u * u;
         const float v = Smooth01((u - 0.45f) / 0.55f);
-        const RC::Vector3 p = {s.start.x + (bite.x - s.start.x) * h, s.start.y + (bite.y - s.start.y) * v,
+        const Chaso::Vector3 p = {s.start.x + (bite.x - s.start.x) * h, s.start.y + (bite.y - s.start.y) * v,
                                s.start.z + (bite.z - s.start.z) * h};
-        const RC::Vector3 d = {p.x - s.pos.x, p.y - s.pos.y, p.z - s.pos.z};
+        const Chaso::Vector3 d = {p.x - s.pos.x, p.y - s.pos.y, p.z - s.pos.z};
         const float hl = std::sqrt(d.x * d.x + d.z * d.z);
         if (hl > 1e-4f) {
           s.yaw = std::atan2(d.x, d.z);
@@ -122,19 +122,19 @@ public:
         if (u >= 1.0f) {
           s.arrived = true;
           s.holdT = 0.0f;
-          if (!bitten_) Log::Print("[SharkFrenzy] bite");
+          if (!bitten_) Chaso::Log::Print("[SharkFrenzy] bite");
           bitten_ = true;
         }
       } else {
         // 食らいついたまま首を振って暴れる。位置はカメラに追従（沈めば一緒に引きずり込む）
         s.holdT += dt;
-        RC::Vector3 p = {cam.position.x + s.biteOffset.x, cam.position.y + s.biteOffset.y,
+        Chaso::Vector3 p = {cam.position.x + s.biteOffset.x, cam.position.y + s.biteOffset.y,
                          cam.position.z + s.biteOffset.z};
         p.x += 0.15f * std::sin(s.holdT * 21.0f + s.phase);
         p.y += 0.12f * std::sin(s.holdT * 17.0f + s.phase * 0.7f);
         p.z += 0.15f * std::cos(s.holdT * 19.0f + s.phase);
         s.pos = p;
-        const RC::Vector3 d = {cam.position.x - p.x, cam.position.y - p.y, cam.position.z - p.z};
+        const Chaso::Vector3 d = {cam.position.x - p.x, cam.position.y - p.y, cam.position.z - p.z};
         const float hl = std::sqrt(d.x * d.x + d.z * d.z);
         if (hl > 1e-4f) {
           s.yaw = std::atan2(d.x, d.z);
@@ -187,10 +187,10 @@ private:
   }};
 
   struct Shark {
-    std::weak_ptr<Entity> e;
-    RC::Vector3 start{};
-    RC::Vector3 biteOffset{}; ///< 噛みついたときのカメラからの位置（ワールドの向き）
-    RC::Vector3 pos{};
+    std::weak_ptr<Chaso::Entity> e;
+    Chaso::Vector3 start{};
+    Chaso::Vector3 biteOffset{}; ///< 噛みついたときのカメラからの位置（ワールドの向き）
+    Chaso::Vector3 pos{};
     float delay = 0.0f;
     float yaw = 0.0f;
     float pitchUp = 0.0f;
@@ -216,9 +216,9 @@ private:
   static void Pose(const Shark &s) {
     auto e = s.e.lock();
     if (!e) return;
-    auto *tr = e->GetComponent<TransformComponent>();
+    auto *tr = e->GetComponent<Chaso::TransformComponent>();
     if (!tr) return;
-    using namespace PartPose;
+    using PartPose::BodyMatrix, PartPose::Mat3, PartPose::MatMul, PartPose::RotY, PartPose::ToEngineEuler, PartPose::kDeg;
     tr->position = s.pos;
     const Mat3 m = MatMul(RotY(kModelYawDeg * kDeg), BodyMatrix(s.yaw + s.wag, s.pitchUp, s.roll));
     tr->rotation = ToEngineEuler(m);

@@ -5,6 +5,7 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 
+namespace Chaso {
 /// @class SwapChain
 /// @brief DXGI スワップチェインを管理するクラス
 /// @details 画面表示のためのダブル／トリプルバッファリング、フリップ、リサイズを制御する。
@@ -81,10 +82,10 @@ public:
 private:
   /// @brief スワップチェイン本体を生成する
   /// @param hwnd ウィンドウハンドル
-  void createSwapChain(HWND hwnd);
+  void CreateSwapChain(HWND hwnd);
 
   /// @brief バックバッファを取得し、RTV を生成する
-  void createBackBufferRTVs();
+  void CreateBackBufferRTVs();
 
 private:
   Microsoft::WRL::ComPtr<IDXGIFactory6> factory_;   ///< DXGI ファクトリ
@@ -103,3 +104,5 @@ private:
   UINT frameCount_ = 2; ///< バッファ数
   bool allowTearing_ = true; ///< テアリング許可フラグ
 };
+
+} // namespace Chaso

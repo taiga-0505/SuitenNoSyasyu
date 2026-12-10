@@ -21,14 +21,15 @@
 #include "Math/MathTypes.h"
 #include <cstdint>
 
+namespace Chaso {
 class Entity;
 
 /// @struct RaycastHit
 /// @brief レイ / 球を飛ばしたときに当たった物の情報
 struct RaycastHit {
   Entity *entity = nullptr;             ///< 当たったエンティティ（シーンが保持している間だけ有効）
-  RC::Vector3 point{0.0f, 0.0f, 0.0f};  ///< 当たった位置（ワールド座標。相手の表面上）
-  RC::Vector3 normal{0.0f, 1.0f, 0.0f}; ///< 当たった面の法線（相手の外向き、正規化済み）
+  Chaso::Vector3 point{0.0f, 0.0f, 0.0f};  ///< 当たった位置（ワールド座標。相手の表面上）
+  Chaso::Vector3 normal{0.0f, 1.0f, 0.0f}; ///< 当たった面の法線（相手の外向き、正規化済み）
   float distance = 0.0f;                ///< 起点から当たった位置までの距離（SphereCast は球の中心が進んだ距離）
 };
 
@@ -39,3 +40,5 @@ struct QueryFilter {
   bool includeTriggers = false;     ///< isTrigger のコライダーも対象にするか
   const Entity *ignore = nullptr;   ///< 無視するエンティティ（撃った本人など）
 };
+
+} // namespace Chaso

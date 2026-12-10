@@ -4,13 +4,14 @@
 #include <wrl/client.h>
 
 #include "Math/Math.h"
-#include "function/function.h"
+#include "BufferUtil.h"
 
+namespace Chaso {
 /// @struct SpriteVertex
 /// @brief スプライト描画に使用する頂点データ構造体
 struct SpriteVertex {
-  RC::Vector4 position; ///< 座標（0〜1 の単位クアッド空間）
-  RC::Vector2 texcoord; ///< テクスチャ座標（0〜1）
+  Chaso::Vector4 position; ///< 座標（0〜1 の単位クアッド空間）
+  Chaso::Vector2 texcoord; ///< テクスチャ座標（0〜1）
 };
 
 /// @class SpriteMesh2D
@@ -58,3 +59,5 @@ private:
   D3D12_VERTEX_BUFFER_VIEW vbv_{}; ///< 頂点バッファビュー
   D3D12_INDEX_BUFFER_VIEW ibv_{};  ///< インデックスバッファビュー
 };
+
+} // namespace Chaso

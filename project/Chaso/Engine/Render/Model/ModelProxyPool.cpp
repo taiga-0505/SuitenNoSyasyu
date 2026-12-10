@@ -4,8 +4,7 @@
 #include "Model/ModelManager.h"
 #include "Graphics/Model/ModelObject.h"
 
-namespace RC {
-
+namespace Chaso {
 // ============================================================================
 // 生成・破棄
 // ============================================================================
@@ -132,7 +131,7 @@ void ModelProxyPool::UpdateDirty(ModelManager &models) {
   for (const uint32_t slot : dirtySlots_) {
     if ((flags_[slot] & kAlive) == 0) continue; // 破棄済み
 
-    const ::ModelObject *m = models.Get(modelHandle_[slot]);
+    const ::Chaso::ModelObject *m = models.Get(modelHandle_[slot]);
     if (!m || !m->IsReady() || !m->GetMesh() || !m->GetMesh()->Ready()) {
       // テンプレートのロード待ち。境界箱が決まらないので次フレームへ持ち越す
       pendingSlots_.push_back(slot);
@@ -156,4 +155,4 @@ void ModelProxyPool::UpdateDirty(ModelManager &models) {
   pendingSlots_.clear();
 }
 
-} // namespace RC
+} // namespace Chaso

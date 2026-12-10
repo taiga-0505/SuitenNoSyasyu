@@ -21,6 +21,7 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 
+namespace Chaso {
 // =========================
 // ユーティリティ
 // =========================
@@ -426,3 +427,5 @@ void SoundUnload(SoundData *soundData) {
   soundData->bufferSize = 0;
   soundData->wfex = {};
 }
+
+} // namespace Chaso

@@ -13,8 +13,10 @@
 #include <cstdlib>
 #include <filesystem>
 #include "Render/RenderContext.h"
+#include "Graphics/PostProcess/PostProcess.h" // PostEffectType を使うため
 
-namespace RC { class CameraController; }
+namespace Chaso {
+ class CameraController; 
 
 class FadeOutState;
 class FadeInState;
@@ -22,8 +24,6 @@ class GrayscaleIntroState;
 class NormalState;
 class LoadingState;
 
-// PostEffectType を使うため
-#include "Graphics/PostProcess/PostProcess.h"
 
 namespace {
 
@@ -31,13 +31,13 @@ namespace {
 /// @details 関数内 static にしておくと、Application 側の静的初期化から
 ///          SetDiveScreenColor を呼ばれても初期化順の問題が起きない。
 /// @return 画面色の保存先への参照（初期値は黒）
-RC::Vector4 &DiveScreenColorStorage() {
-  static RC::Vector4 color = {0.0f, 0.0f, 0.0f, 1.0f};
+Chaso::Vector4 &DiveScreenColorStorage() {
+  static Chaso::Vector4 color = {0.0f, 0.0f, 0.0f, 1.0f};
   return color;
 }
 
 /// @brief Ascend 遷移（空へ抜ける）で抜ける画面色。飛び出す側はこの白まで飛ばしてから要求する
-constexpr RC::Vector4 kAscendScreenColor = {0.97f, 0.98f, 1.0f, 1.0f};
+constexpr Chaso::Vector4 kAscendScreenColor = {0.97f, 0.98f, 1.0f, 1.0f};
 
 /// @brief 遷移演出ごとのフェード時間を取得する
 /// @param transition 遷移演出
@@ -80,27 +80,27 @@ void ApplyDissolveLook(SceneTransition transition) {
   if (transition == SceneTransition::Dive) {
     // 飛び込み側は画面をこの色まで暗くしてから要求してくるので、
     // 同じ色へ抜けると継ぎ目が見えない。縁も光らせない（暗い水の中で橙は浮く）。
-    const RC::Vector4 c = DiveScreenColorStorage();
-    RC::SetDissolveBaseColor(c.x, c.y, c.z, 1.0f);
-    RC::SetDissolveEdgeColor(c.x, c.y, c.z);
+    const Chaso::Vector4 c = DiveScreenColorStorage();
+    Chaso::SetDissolveBaseColor(c.x, c.y, c.z, 1.0f);
+    Chaso::SetDissolveEdgeColor(c.x, c.y, c.z);
   } else if (transition == SceneTransition::Ascend) {
     // 飛び出す側は画面を白く飛ばしてから要求してくるので、同じ白へ抜ける
-    const RC::Vector4 &c = kAscendScreenColor;
-    RC::SetDissolveBaseColor(c.x, c.y, c.z, 1.0f);
-    RC::SetDissolveEdgeColor(c.x, c.y, c.z);
+    const Chaso::Vector4 &c = kAscendScreenColor;
+    Chaso::SetDissolveBaseColor(c.x, c.y, c.z, 1.0f);
+    Chaso::SetDissolveEdgeColor(c.x, c.y, c.z);
   } else {
-    RC::SetDissolveBaseColor(0.0f, 0.0f, 0.0f, 1.0f); // トランジションは黒で抜く
-    RC::SetDissolveEdgeColor(1.0f, 0.4f, 0.3f);       // PostProcess の既定の縁色
+    Chaso::SetDissolveBaseColor(0.0f, 0.0f, 0.0f, 1.0f); // トランジションは黒で抜く
+    Chaso::SetDissolveEdgeColor(1.0f, 0.4f, 0.3f);       // PostProcess の既定の縁色
   }
 }
 
 } // namespace
 
-void Scene::SceneManager::SetDiveScreenColor(const RC::Vector4 &color) {
+void Scene::SceneManager::SetDiveScreenColor(const Chaso::Vector4 &color) {
   DiveScreenColorStorage() = color;
 }
 
-const RC::Vector4 &Scene::SceneManager::DiveScreenColor() {
+const Chaso::Vector4 &Scene::SceneManager::DiveScreenColor() {
   return DiveScreenColorStorage();
 }
 
@@ -247,12 +247,12 @@ void NormalState::Update(Scene::SceneManager &sm, SceneContext &ctx) {
                TransitionLogName(sm.transition_) + ")");
 
     // Dissolve エフェクトを開始
-    RC::AddPostEffect(PostEffectType::Dissolve);
+    Chaso::AddPostEffect(PostEffectType::Dissolve);
 
     // 固定ノイズ（インデックス 0）を使用する
-    RC::SetDissolveNoiseIndex(0);
+    Chaso::SetDissolveNoiseIndex(0);
 
-    RC::SetDissolveThreshold(0.0f);
+    Chaso::SetDissolveThreshold(0.0f);
     ApplyDissolveLook(sm.transition_); // Dissolve は黒、Dive は DiveScreenColor へ抜く
 
     sm.ChangeState(std::make_unique<FadeOutState>());
@@ -275,7 +275,7 @@ void FadeOutState::Update(Scene::SceneManager &sm, SceneContext &ctx) {
   if (counter_ > fadeTime) counter_ = fadeTime;
 
   float threshold = counter_ / fadeTime;
-  RC::SetDissolveThreshold(threshold);
+  Chaso::SetDissolveThreshold(threshold);
 
   // フェードアウト中は旧シーンの Update も継続
   if (sm.current_ && counter_ < fadeTime) {
@@ -309,8 +309,8 @@ void LoadingState::Update(Scene::SceneManager &sm, SceneContext &ctx) {
     loaded_ = true;
 
     // ChangeImmediately 内で ClearPostEffects が呼ばれるため、再度 Dissolve を適用
-    RC::AddPostEffect(PostEffectType::Dissolve);
-    RC::SetDissolveThreshold(1.0f);
+    Chaso::AddPostEffect(PostEffectType::Dissolve);
+    Chaso::SetDissolveThreshold(1.0f);
     ApplyDissolveLook(sm.transition_);
 
     // シークエンシャルなオープニング演出準備：初期を白黒状態にセットして静止させる。
@@ -331,9 +331,9 @@ void LoadingState::Update(Scene::SceneManager &sm, SceneContext &ctx) {
       // （輪郭・水中など）が Dissolve の後ろに積まれる。Dissolve は「画面全体を
       // 隠す幕」なので、いったん外して末尾へ積み直し、必ず最後に掛かるようにする。
       // パラメータ（閾値・色）は PostProcess 側に残るので積み直しても消えない。
-      if (RC::HasPostEffect(PostEffectType::Dissolve)) {
-        RC::RemovePostEffect(PostEffectType::Dissolve);
-        RC::AddPostEffect(PostEffectType::Dissolve);
+      if (Chaso::HasPostEffect(PostEffectType::Dissolve)) {
+        Chaso::RemovePostEffect(PostEffectType::Dissolve);
+        Chaso::AddPostEffect(PostEffectType::Dissolve);
       }
     }
   }
@@ -341,8 +341,8 @@ void LoadingState::Update(Scene::SceneManager &sm, SceneContext &ctx) {
 void LoadingState::Render(Scene::SceneManager &sm, SceneContext &ctx,
                           ID3D12GraphicsCommandList *cl) {
   // 画面は完全に Dissolve された状態
-  RC::PreDraw3D(ctx, cl);
-  RC::PreDraw2D(ctx, cl);
+  Chaso::PreDraw3D(ctx, cl);
+  Chaso::PreDraw2D(ctx, cl);
 }
 
 // =================================================================
@@ -355,12 +355,12 @@ void FadeInState::Update(Scene::SceneManager &sm, SceneContext &ctx) {
   if (counter_ > fadeTime) counter_ = fadeTime;
 
   float threshold = 1.0f - (counter_ / fadeTime);
-  RC::SetDissolveThreshold(threshold);
+  Chaso::SetDissolveThreshold(threshold);
 
   // 演出が終わるまでシーンの Update は意図的に呼ばない（ゲーム進行を止めておく）
 
   if (counter_ >= fadeTime) {
-    RC::RemovePostEffect(PostEffectType::Dissolve);
+    Chaso::RemovePostEffect(PostEffectType::Dissolve);
     if (SkipsGrayscaleIntro(sm.transition_)) {
       // 飛び込み・空へ抜ける遷移はここで終わり。深海／空に置かれたカメラを次のシーンの
       // スクリプト（DeepRiseIntroScript / ResultScreenScript など）が動かすので、すぐにシーンを動かし始める。
@@ -430,9 +430,9 @@ void Scene::SceneManager::Init(SceneContext &ctx) {
   float height = float(ctx.app->height);
 
   // エディタカメラの初期化（全シーンで共有）
-  camera_ = std::make_unique<RC::CameraController>();
-  camera_->Initialize(ctx.input, RC::Vector3{0.0f, 0.35f, -15.0f},
-                      RC::Vector3{0, 0, 0}, 0.45f, width / height, 0.1f, 100.0f);
+  camera_ = std::make_unique<Chaso::CameraController>();
+  camera_->Initialize(ctx.input, Chaso::Vector3{0.0f, 0.35f, -15.0f},
+                      Chaso::Vector3{0, 0, 0}, 0.45f, width / height, 0.1f, 100.0f);
 #if RC_ENABLE_IMGUI
   camera_->SetUseDebug(true);
 #else
@@ -535,7 +535,7 @@ void Scene::SceneManager::ChangeImmediately(const std::string &name,
                                             SceneContext &ctx) {
   Log::Print("[Scene] シーン切り替え: " + (currentName_.empty() ? "None" : currentName_) + " -> " + name);
   
-  RC::ClearPostEffects();
+  Chaso::ClearPostEffects();
 
   // OnExit から OnEnter・ロード待ちまでの所要時間を計測してログに出す
   auto start = std::chrono::high_resolution_clock::now();
@@ -546,11 +546,11 @@ void Scene::SceneManager::ChangeImmediately(const std::string &name,
   // 次のシーンが「どう入って来たか」を OnEnter より前に知らせる。
   // 演出付きの要求（RequestChange）以外は None（起動直後・エディタからの切り替え）。
   ctx.lastTransition = transition_;
-  current_ = get_(name);
+  current_ = Get_(name);
   if (current_) {
     current_->OnEnter(ctx);
     // ロード完了を自動待機（ユーザーが WaitAllLoads を書かなくても済むように）
-    RC::WaitAllLoads();
+    Chaso::WaitAllLoads();
   }
   currentName_ = name;
   requested_.clear();
@@ -560,23 +560,23 @@ void Scene::SceneManager::ChangeImmediately(const std::string &name,
   Log::Print(std::format("[Scene] Load time: {:.4f} sec", elapsed.count()));
 
   // 新しいシーンでのテクスチャログ出力を許可するためにリセット
-  RC::ClearTextureLogHistory();
+  Chaso::ClearTextureLogHistory();
 
 #if RC_ENABLE_IMGUI
   // シーン切り替え直後のフレームで描画コマンドの順序をダンプする（エディタ付きのビルドだけ）。
   // 数十〜数百行をそのフレームにまとめてログへ書くので、配布用ビルドではフェードインの頭が引っかかる
-  RC::GetRenderContext().RequestDumpCommandOrder();
+  Chaso::GetRenderContext().RequestDumpCommandOrder();
 #endif
 }
 
 void Scene::SceneManager::ReloadCurrentScene(SceneContext &ctx) {
   if (current_) {
     Log::Print("[Scene] Reloading scene: " + currentName_);
-    RC::ClearPostEffects();
+    Chaso::ClearPostEffects();
     current_->OnExit(ctx);
     current_->OnEnter(ctx);
-    RC::WaitAllLoads();
-    RC::ClearTextureLogHistory();
+    Chaso::WaitAllLoads();
+    Chaso::ClearTextureLogHistory();
   }
 }
 
@@ -594,7 +594,7 @@ void Scene::SceneManager::RestoreCurrentScene(SceneContext &ctx) {
     if (current_) {
         if (auto* dds = dynamic_cast<DataDrivenScene*>(current_)) {
             Log::Print("[Scene] Restoring scene from backup: " + currentName_);
-            RC::ClearPostEffects();
+            Chaso::ClearPostEffects();
             dds->RestoreState(ctx);
         }
     }
@@ -623,7 +623,7 @@ void Scene::SceneManager::Update(SceneContext &ctx) {
   // カメラ更新 & ビュー/プロジェクション反映（全シーン共通）
   if (camera_) {
     camera_->Update();
-    RC::SetCamera(camera_->GetView(), camera_->GetProjection(), camera_->GetWorldPos());
+    Chaso::SetCamera(camera_->GetView(), camera_->GetProjection(), camera_->GetWorldPos());
   }
 }
 
@@ -646,7 +646,7 @@ void Scene::SceneManager::ChangeState(std::unique_ptr<ISceneState> newState) {
   state_ = std::move(newState);
 }
 
-Scene *Scene::SceneManager::get_(const std::string &name) {
+Scene *Scene::SceneManager::Get_(const std::string &name) {
   auto it = scenes_.find(name);
   return (it == scenes_.end()) ? nullptr : it->second.get();
 }
@@ -758,3 +758,5 @@ bool Scene::SceneManager::SaveCurrentScene() {
   Log::Print("[SceneManager] Current scene is not a DataDrivenScene, cannot save.");
   return false;
 }
+
+} // namespace Chaso

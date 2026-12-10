@@ -6,7 +6,8 @@
 #include <unordered_map>
 #include <vector>
 
-namespace RC { class CameraController; }
+namespace Chaso {
+ class CameraController; 
 
 // 前方宣言
 class ISceneState;
@@ -35,11 +36,11 @@ public:
   ///          色はゲームごとに違うので、エンジンは既定の黒だけを持ち、
   ///          Application 側が起動時（静的初期化でも可）に設定する。
   /// @param color 抜ける画面色（RGBA）
-  static void SetDiveScreenColor(const RC::Vector4 &color);
+  static void SetDiveScreenColor(const Chaso::Vector4 &color);
 
   /// @brief Dive 遷移で抜ける画面色を取得する
   /// @return 設定済みの画面色（未設定なら黒）
-  static const RC::Vector4 &DiveScreenColor();
+  static const Chaso::Vector4 &DiveScreenColor();
 
 public:
   /// @brief 初期化
@@ -150,7 +151,7 @@ private:
   /// @brief 登録済みシーンを名前で検索する内部ヘルパー
   /// @param name シーン名
   /// @return 見つかったシーンのポインタ（なければ nullptr）
-  Scene *get_(const std::string &name);
+  Scene *Get_(const std::string &name);
 
 private:
   std::unordered_map<std::string, std::unique_ptr<Scene>> scenes_; ///< 登録済みシーンのマップ
@@ -162,7 +163,7 @@ private:
   SceneTransition transition_ = SceneTransition::None;
 
   std::unique_ptr<ISceneState> state_; ///< 現在のマネージャー状態（NormalState / FadeOutState など）
-  std::unique_ptr<RC::CameraController> camera_; ///< エディタカメラ（全シーン共有）
+  std::unique_ptr<Chaso::CameraController> camera_; ///< エディタカメラ（全シーン共有）
 
   // 状態クラスからのアクセスを許可
   friend class NormalState;
@@ -171,3 +172,5 @@ private:
   friend class FadeInState;
   friend class GrayscaleIntroState;
 };
+
+} // namespace Chaso

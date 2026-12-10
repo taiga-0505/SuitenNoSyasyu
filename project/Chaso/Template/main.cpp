@@ -13,9 +13,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
   (void)hrCom;
 
   // ログシステム初期化（ファイル出力開始）
-  Log::Initialize();
+  Chaso::Log::Initialize();
 
-  App app;
+  Chaso::App app;
   if (!app.Init()) {
     CoUninitialize();
     return -1;
@@ -26,7 +26,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
   app.Term();
 
   // ログシステム終了（ファイルクローズ）
-  Log::Finalize();
+  Chaso::Log::Finalize();
 
   CoUninitialize();
   return code;

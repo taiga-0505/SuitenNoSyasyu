@@ -2,8 +2,7 @@
 
 #include <cassert>
 
-namespace RC {
-
+namespace Chaso {
 // ============================================================================
 // ノード管理（フリーリスト）
 // ============================================================================
@@ -317,4 +316,4 @@ bool DynamicBVH::Validate() const {
   return ok;
 }
 
-} // namespace RC
+} // namespace Chaso

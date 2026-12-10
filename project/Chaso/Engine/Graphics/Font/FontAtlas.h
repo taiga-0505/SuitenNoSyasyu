@@ -9,6 +9,7 @@
 
 #include "SRVManager/SRVManager.h"
 
+namespace Chaso {
 /// @struct GlyphInfo
 /// @brief アトラス上に登録された 1 文字分の情報
 /// @details 座標はすべてピクセル単位。offsetX / offsetY はペン位置（ベースライン上）から
@@ -186,3 +187,5 @@ private:
   };
   Staging staging_[kStagingCount]{}; ///< フレームごとに使い回すステージングのリング
 };
+
+} // namespace Chaso

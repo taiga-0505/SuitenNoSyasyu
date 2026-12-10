@@ -4,18 +4,19 @@
 #include "Math/MathTypes.h"
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class ModelRendererComponent
 /// @brief 3D モデルを描画するコンポーネント
 /// @details モデルハンドルを保持し、RenderSystem が自動で描画する。
 class ModelRendererComponent : public IComponent {
 public:
-  int modelHandle = -1;   ///< モデルハンドル（RC::LoadModel() の戻り値）
+  int modelHandle = -1;   ///< モデルハンドル（Chaso::LoadModel() の戻り値）
   int texOverride = -1;   ///< 差し替えるテクスチャのハンドル（-1 なら既定のテクスチャ）
   int normalMapOverride = -1; ///< 差し替える法線マップのハンドル
   int roughnessMapOverride = -1; ///< 差し替えるラフネスマップのハンドル
   bool visible = true;    ///< 表示するか
   int blendMode = 0;      ///< ブレンドモード
-  RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
+  Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
   float environmentCoeff = 0.0f; ///< 環境マップの映り込み係数
   int lightingMode = -1;  ///< -1: DirectionalLight の設定に従う / 0: なし 1: Lambert 2: Half Lambert
 
@@ -66,3 +67,5 @@ public:
     if (j.contains("lightingMode")) lightingMode = j["lightingMode"].get<int>();
   }
 };
+
+} // namespace Chaso

@@ -5,14 +5,15 @@
 #include <string>
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class SkydomeComponent
 /// @brief スカイドームを描画するコンポーネント
-/// @details RC::GenerateSkydomeEx() などで作ったハンドルを保持する。
+/// @details Chaso::GenerateSkydomeEx() などで作ったハンドルを保持する。
 class SkydomeComponent : public IComponent {
 public:
   int skydomeHandle = -1; ///< スカイドームのハンドル（未設定なら -1）
   bool visible = true;    ///< 表示するか
-  RC::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
+  Chaso::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f}; ///< 乗算色
   int texOverride = -1;   ///< 差し替えるテクスチャのハンドル（-1 なら既定のテクスチャ）
 
   /// @brief 有効なハンドルが設定されているかを返す
@@ -49,3 +50,5 @@ public:
     if (j.contains("texturePath")) texturePath = j["texturePath"].get<std::string>();
   }
 };
+
+} // namespace Chaso

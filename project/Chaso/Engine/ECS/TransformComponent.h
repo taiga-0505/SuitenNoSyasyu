@@ -5,14 +5,15 @@
 #include "Math/Math.h"
 #include <nlohmann/json.hpp>
 
+namespace Chaso {
 /// @class TransformComponent
 /// @brief 位置・回転・スケールを持つコンポーネント
 /// @details 親子階層を持ち、ワールド行列は親をたどって計算する。
 class TransformComponent : public IComponent {
 public:
-  RC::Vector3 position = {0.0f, 0.0f, 0.0f}; ///< 位置（x, y, z）
-  RC::Vector3 rotation = {0.0f, 0.0f, 0.0f}; ///< 回転（オイラー角: x, y, z）
-  RC::Vector3 scale = {1.0f, 1.0f, 1.0f};    ///< スケール（x, y, z）
+  Chaso::Vector3 position = {0.0f, 0.0f, 0.0f}; ///< 位置（x, y, z）
+  Chaso::Vector3 rotation = {0.0f, 0.0f, 0.0f}; ///< 回転（オイラー角: x, y, z）
+  Chaso::Vector3 scale = {1.0f, 1.0f, 1.0f};    ///< スケール（x, y, z）
 
   /// @brief コンポーネントの型名を返す
   /// @return "TransformComponent"
@@ -48,8 +49,8 @@ public:
 
   /// @brief ワールド行列を計算して返す
   /// @return 親の Transform まで反映した最終的なワールド行列
-  RC::Matrix4x4 GetWorldMatrix() const {
-    RC::Matrix4x4 local = MakeAffineMatrix(scale, rotation, position);
+  Chaso::Matrix4x4 GetWorldMatrix() const {
+    Chaso::Matrix4x4 local = MakeAffineMatrix(scale, rotation, position);
     if (parent_) {
       return Multiply(local, parent_->GetWorldMatrix());
     }
@@ -85,3 +86,5 @@ public:
 private:
   TransformComponent *parent_ = nullptr; ///< 親へのポインタ（所有しない）
 };
+
+} // namespace Chaso

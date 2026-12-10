@@ -1,9 +1,8 @@
 #pragma once
-#include "struct.h"
+#include "EngineTypes.h"
 #include <vector>
 
-namespace RC {
-
+namespace Chaso {
 /// @class MeshGenerator
 /// @brief 基本的なプリミティブ形状のメッシュデータを生成する静的クラス
 class MeshGenerator {
@@ -135,4 +134,4 @@ public:
                                     const Vector3 &v2);
 };
 
-} // namespace RC
+} // namespace Chaso

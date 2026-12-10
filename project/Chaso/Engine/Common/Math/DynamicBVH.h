@@ -23,8 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace RC {
-
+namespace Chaso {
 /// @class DynamicBVH
 /// @brief 動的 AABB 木
 class DynamicBVH {
@@ -319,4 +318,4 @@ void DynamicBVH::ForEachProxy(Callback &&cb) const {
   }
 }
 
-} // namespace RC
+} // namespace Chaso

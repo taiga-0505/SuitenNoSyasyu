@@ -11,6 +11,7 @@
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfuuid.lib")
 
+namespace Chaso {
 VideoRecorder::VideoRecorder() {}
 
 VideoRecorder::~VideoRecorder() {
@@ -348,3 +349,5 @@ void VideoRecorder::WriteFrame(const void* data, UINT rowPitch) {
     }
     frameCount_++;
 }
+
+} // namespace Chaso

@@ -6,20 +6,19 @@
 #include <vector>
 #include <map>
 
-namespace RC {
-
+namespace Chaso {
 /// @struct KeyframeVector3
 /// @brief Vector3 値のキーフレーム
 struct KeyframeVector3 {
     float time;        ///< 時刻（秒）
-    RC::Vector3 value; ///< その時刻の値
+    Chaso::Vector3 value; ///< その時刻の値
 };
 
 /// @struct KeyframeQuaternion
 /// @brief Quaternion 値のキーフレーム
 struct KeyframeQuaternion {
     float time;           ///< 時刻（秒）
-    RC::Quaternion value; ///< その時刻の値
+    Chaso::Quaternion value; ///< その時刻の値
 };
 
 /// @struct NodeAnimation
@@ -80,4 +79,4 @@ Vector3 CalculateValue(const std::vector<KeyframeVector3>& keyframes, float time
 /// @return 補間された Quaternion（範囲外は先頭／末尾の値）
 Quaternion CalculateValue(const std::vector<KeyframeQuaternion>& keyframes, float time);
 
-} // namespace RC
+} // namespace Chaso

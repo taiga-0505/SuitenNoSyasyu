@@ -533,7 +533,7 @@
     <ClInclude Include="..\Engine\Camera\MainCamera\MainCamera.h">
       <Filter>Camera\MainCamera</Filter>
     </ClInclude>
-    <ClInclude Include="..\Engine\Common\function\function.h">
+    <ClInclude Include="..\Engine\Common\BufferUtil.h">
       <Filter>Common\function</Filter>
     </ClInclude>
     <ClInclude Include="..\Engine\Common\ResourcePath.h">
@@ -593,10 +593,10 @@
     <ClInclude Include="..\Engine\Common\Math\MathUtils.h">
       <Filter>Common\Math</Filter>
     </ClInclude>
-    <ClInclude Include="..\Engine\Common\RC.h">
+    <ClInclude Include="..\Engine\Common\Chaso.h">
       <Filter>Common</Filter>
     </ClInclude>
-    <ClInclude Include="..\Engine\Common\struct.h">
+    <ClInclude Include="..\Engine\Common\EngineTypes.h">
       <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="Common\SceneContext.h">

@@ -21,31 +21,31 @@ inline constexpr float kUnderwaterCutoffBgm = 1500.0f;
 inline constexpr float kUnderwaterCutoffSe = 700.0f;
 
 /// @brief 洞窟の響きに切り替えたときの部屋
-inline constexpr AudioRoom kCaveRoom = AudioRoom::Cave;
+inline constexpr Chaso::AudioRoom kCaveRoom = Chaso::AudioRoom::Cave;
 
 /// @brief 水上⇔水中のブレンド率に合わせてバスのローパスを掛ける
 /// @param blend 0: 水上（フィルタなし） 〜 1: 完全に水中（範囲外は丸める）
 inline void SetUnderwater(float blend) {
   blend = std::clamp(blend, 0.0f, 1.0f);
-  auto &audio = AudioEngine::Get();
+  auto &audio = Chaso::AudioEngine::Get();
   // 耳の感じ方に合わせ、周波数は対数で補間する（直線だと潜り始めでほとんど変わらない）
   auto cutoff = [blend](float target) {
     if (blend <= 0.001f) return 0.0f; // 0 = フィルタなし
-    const float open = std::log(AudioEngine::kLowPassOpenHz);
+    const float open = std::log(Chaso::AudioEngine::kLowPassOpenHz);
     return std::exp(open + (std::log(target) - open) * blend);
   };
-  audio.SetBusLowPass(AudioBus::BGM, cutoff(kUnderwaterCutoffBgm));
-  audio.SetBusLowPass(AudioBus::SE, cutoff(kUnderwaterCutoffSe));
-  audio.SetBusLowPass(AudioBus::Ambience, cutoff(kUnderwaterCutoffSe));
-  audio.SetBusLowPass(AudioBus::Foley, cutoff(kUnderwaterCutoffSe));
-  audio.SetBusLowPass(AudioBus::Voice, cutoff(kUnderwaterCutoffSe));
+  audio.SetBusLowPass(Chaso::AudioBus::BGM, cutoff(kUnderwaterCutoffBgm));
+  audio.SetBusLowPass(Chaso::AudioBus::SE, cutoff(kUnderwaterCutoffSe));
+  audio.SetBusLowPass(Chaso::AudioBus::Ambience, cutoff(kUnderwaterCutoffSe));
+  audio.SetBusLowPass(Chaso::AudioBus::Foley, cutoff(kUnderwaterCutoffSe));
+  audio.SetBusLowPass(Chaso::AudioBus::Voice, cutoff(kUnderwaterCutoffSe));
 }
 
 /// @brief 洞窟の響きを入れる／外す
 /// @param inCave 洞窟の中なら true
 inline void SetCave(bool inCave) {
-  auto &audio = AudioEngine::Get();
-  const AudioRoom room = inCave ? kCaveRoom : AudioRoom::None;
+  auto &audio = Chaso::AudioEngine::Get();
+  const Chaso::AudioRoom room = inCave ? kCaveRoom : Chaso::AudioRoom::None;
   if (audio.GetRoom() != room) audio.SetRoom(room);
 }
 

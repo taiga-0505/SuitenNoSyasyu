@@ -28,6 +28,7 @@
 #include <utility>
 #include <vector>
 
+namespace Chaso {
 class Entity;
 class TransformComponent;
 class ColliderComponent;
@@ -47,11 +48,11 @@ public:
     ColliderComponent *col = nullptr;      ///< Sync 時点の Collider
     RigidbodyComponent *rb = nullptr;      ///< Sync 時点の Rigidbody（無ければ nullptr）
     NativeScriptComponent *nsc = nullptr;  ///< Sync 時点のスクリプト（無ければ nullptr）
-    RC::Vector3 lastCenter{0.0f, 0.0f, 0.0f}; ///< 前回登録時の中心（移動量の先読み用）
+    Chaso::Vector3 lastCenter{0.0f, 0.0f, 0.0f}; ///< 前回登録時の中心（移動量の先読み用）
     uint32_t entityId = 0;                 ///< 照合用の ID（ポインタ再利用対策）
     uint32_t stamp = 0;                    ///< 最後に Sync で見つかったときの番号
     uint32_t order = 0;                    ///< entities 配列での添え字
-    int32_t proxy = RC::DynamicBVH::kNullNode; ///< BVH の葉番号
+    int32_t proxy = Chaso::DynamicBVH::kNullNode; ///< BVH の葉番号
     bool interesting = false;              ///< 押し出し対象（動的 Rigidbody）か OnCollision を受けるか
     bool inUse = false;                    ///< 使用中か
   };
@@ -75,7 +76,7 @@ public:
   /// @brief box と重なる候補を列挙する
   /// @param box 判定する箱
   /// @param cb  bool(const Entry&)。false を返すと打ち切る
-  template <class Callback> void QueryBox(const RC::BoundingBox &box, Callback &&cb) const {
+  template <class Callback> void QueryBox(const Chaso::BoundingBox &box, Callback &&cb) const {
     bvh_.Query(box, [&](int32_t proxy) {
       const Entry &en = entries_[bvh_.GetUserData(proxy)];
       return cb(en);
@@ -89,7 +90,7 @@ public:
   /// @param inflate 候補の箱を広げる量（レイなら 0、SphereCast なら半径）
   /// @param cb      float(const Entry&, float currentMaxT)。新しい上限を返す（0 以下で打ち切り）
   template <class Callback>
-  void QueryRay(const RC::Vector3 &origin, const RC::Vector3 &dir, float maxT, float inflate,
+  void QueryRay(const Chaso::Vector3 &origin, const Chaso::Vector3 &dir, float maxT, float inflate,
                 Callback &&cb) const {
     bvh_.RayCast(origin, dir, maxT, inflate, [&](int32_t proxy, float currentMaxT) {
       const Entry &en = entries_[bvh_.GetUserData(proxy)];
@@ -130,7 +131,7 @@ public:
   /// @param out 計算した AABB の出力先
   /// @return 有限の値で計算できたら true（NaN / 無限大が混ざったら false）
   static bool ComputeBounds(const TransformComponent &tr, const ColliderComponent &col,
-                            RC::BoundingBox &out);
+                            Chaso::BoundingBox &out);
 
   /// @brief BVH の葉を太らせる量（m）
   /// @details ResolveCollisions のループ中に押し出しで少し動いた物同士も候補に残るよう、
@@ -146,10 +147,12 @@ private:
   /// @param idx 解放する entries_ の添え字
   void ReleaseEntry_(int32_t idx);
 
-  RC::DynamicBVH bvh_{kFatMargin, 2.0f}; ///< 本体の BVH
+  Chaso::DynamicBVH bvh_{kFatMargin, 2.0f}; ///< 本体の BVH
   std::vector<Entry> entries_;           ///< 登録情報の配列（解放分は freeEntries_ で再利用する）
   std::vector<int32_t> freeEntries_;     ///< 空いている entries_ の添え字
   std::vector<int32_t> orderToEntry_; ///< entities の添え字 → entries_ の添え字（-1 = 未登録）
   uint32_t stamp_ = 0;                   ///< Sync ごとに増える番号（0 は使わない）
   bool dirty_ = true;                    ///< Sync が必要か
 };
+
+} // namespace Chaso

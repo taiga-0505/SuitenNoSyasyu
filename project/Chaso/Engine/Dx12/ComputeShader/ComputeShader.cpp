@@ -5,6 +5,7 @@
 #include <cassert>
 #include <format>
 
+namespace Chaso {
 // ============================================================================
 // 初期化
 // ============================================================================
@@ -111,3 +112,5 @@ void ComputeShader::UAVBarrier(ID3D12GraphicsCommandList *cl,
   barrier.UAV.pResource = resource;
   cl->ResourceBarrier(1, &barrier);
 }
+
+} // namespace Chaso

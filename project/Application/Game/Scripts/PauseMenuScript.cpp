@@ -9,6 +9,7 @@
 #include "Game/Framework/GameSettings.h"
 #include "Game/Framework/StateMachine.h"
 #include "Game/Framework/UnderwaterLook.h"
+#include "Game/Framework/UiLayout.h"
 #include "Scene.h"
 #include "SceneFlow.h"
 #include "Common/Tween/Easing.h"
@@ -76,7 +77,7 @@
 ///     演出が "dive" のときは、ポーズを掛けたままメニューを消し、画面を深海色へ沈めてから遷移する
 ///     （遷移先は深海から浮上して始まる。SceneManager の Dive 遷移は同じ深海色へ抜ける）
 ///     "panelColor" / "accentColor" / "dimAlpha"
-class PauseMenuScript : public ScriptableEntity {
+class PauseMenuScript : public Chaso::ScriptableEntity {
 public:
   /// @brief 設定項目を JSON に書き出す
   /// @return 設定項目を格納した JSON
@@ -99,7 +100,7 @@ public:
     auto readS = [&](const char *key, std::string &dst) {
       if (j.contains(key) && j[key].is_string()) dst = j[key].get<std::string>();
     };
-    auto readC = [&](const char *key, RC::Vector4 &dst) {
+    auto readC = [&](const char *key, Chaso::Vector4 &dst) {
       if (!j.contains(key)) return;
       const auto &c = j[key];
       if (c.is_array() && c.size() >= 4) {
@@ -129,12 +130,12 @@ protected:
   /// @brief ポーズを解除し、未保存の設定を保存してフォントを解放する
   void OnDestroy() override {
     // シーンをまたいでポーズが残らないように必ず下ろす
-    if (SceneContext *ctx = GetSceneContext()) ctx->gamePaused = false;
+    if (Chaso::SceneContext *ctx = GetSceneContext()) ctx->gamePaused = false;
     SaveSettingsIfDirty(false);
     SaveKeyConfigIfDirty();
     auto unload = [](int &handle) {
       if (handle >= 0) {
-        RC::UnloadFont(handle);
+        Chaso::UnloadFont(handle);
         handle = -1;
       }
     };
@@ -146,8 +147,8 @@ protected:
   /// @brief 現在の状態（閉じている / メイン / 設定 / 沈む幕 / 遷移待ち）を 1 フレーム進める
   /// @param deltaTime ポーズ中は 0 で来るので使わない。ctx.deltaTime（実時間）で動く
   void OnUpdate(float /*deltaTime*/) override {
-    SceneContext *ctx = GetSceneContext();
-    if (!ctx || !ctx->isPlaying() || !ctx->input) return; // エディタで停止・一時停止中は何もしない
+    Chaso::SceneContext *ctx = GetSceneContext();
+    if (!ctx || !ctx->IsPlaying() || !ctx->input) return; // エディタで停止・一時停止中は何もしない
     const float dt = (std::max)(ctx->deltaTime, 0.0f);
     fsm_.Update(*this, dt);
   }
@@ -246,18 +247,12 @@ private:
   static constexpr float kRepeatInterval = 0.06f; ///< 長押し中の刻み
 
   // 色（Result と共通の生成り／鼠）
-  static constexpr RC::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
-  static constexpr RC::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
-  static constexpr RC::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};
+  static constexpr Chaso::Vector4 kInk = {0.95f, 0.93f, 0.87f, 1.0f};
+  static constexpr Chaso::Vector4 kMuted = {0.66f, 0.70f, 0.76f, 1.0f};
+  static constexpr Chaso::Vector4 kDim = {0.40f, 0.44f, 0.50f, 1.0f};
 
-  /// @brief 1280x720 基準座標を実画面座標へ変換するための倍率とオフセット
-  /// @details s: 拡大率 / ox, oy: レターボックスのずれ / fs: フォント描画時の倍率（s ÷ ロード時の倍率）
-  struct Layout {
-    float s = 1.0f;
-    float ox = 0.0f;
-    float oy = 0.0f;
-    float fs = 1.0f;
-  };
+  /// @brief 基準座標を実画面座標へ変換するための倍率とオフセット（UiLayout.h）
+  using Layout = UiLayout::Layout;
   Layout L_;
 
   /// @brief 実画面の大きさを取得し、1280x720 基準のレイアウトを縦横の小さいほうの倍率で合わせる（余りは均等に空ける）
@@ -266,16 +261,8 @@ private:
   void BeginLayout(float &screenW, float &screenH) {
     screenW = 1280.0f;
     screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
-    L_.s = (std::min)(screenW / kDesignW, screenH / kDesignH);
-    if (L_.s <= 0.0f) L_.s = 1.0f;
-    L_.ox = (screenW - kDesignW * L_.s) * 0.5f;
-    L_.oy = (screenH - kDesignH * L_.s) * 0.5f;
-    L_.fs = (fontScale_ > 0.0f) ? (L_.s / fontScale_) : 1.0f;
+    UiLayout::GetScreenSize(screenW, screenH);
+    L_ = UiLayout::Layout::Fit(screenW, screenH, fontScale_);
   }
 
   /// @brief 基準座標の X を実画面座標へ変換する
@@ -291,11 +278,6 @@ private:
   /// @return 実画面での長さ
   float S(float v) const { return v * L_.s; }
 
-  /// @brief 色の不透明度に係数を掛けた色を作る
-  /// @param c 元の色
-  /// @param a 不透明度に掛ける係数
-  /// @return 不透明度を変えた色
-  static RC::Vector4 WithAlpha(const RC::Vector4 &c, float a) { return {c.x, c.y, c.z, c.w * a}; }
 
   /// @brief 表示中のページ（状態クラス）を取得する
   /// @return 現在のページ。ページを開いていなければメインページ相当の既定値
@@ -362,15 +344,15 @@ private:
 
   /// @brief いまの入力を取得する
   /// @return 入力。シーンコンテキストが無ければ nullptr
-  Input *CurrentInput() const {
-    SceneContext *ctx = GetSceneContext();
+  Chaso::Input *CurrentInput() const {
+    Chaso::SceneContext *ctx = GetSceneContext();
     return ctx ? ctx->input : nullptr;
   }
 
   /// @brief メニューを開く操作（アクション "Pause"。既定は ESC / START ボタン）がこのフレームにあったか調べる
   /// @param in 入力
   /// @return 開く操作があれば true
-  bool WantOpen(Input *in) const {
+  bool WantOpen(Chaso::Input *in) const {
     (void)in;
     // 浜辺モードは操作では開かない（ClosedState がシーン開始から shoreOpenDelay_ 秒で開く）
     if (shoreMode_) return false;
@@ -386,7 +368,7 @@ private:
   /// @return 開いてよければ true
   /// @note 決着がついた後（ゲームオーバー／終点到達）はリザルトへ流れるので開かない
   bool CanOpen() const {
-    Scene *scene = GetScene();
+    Chaso::Scene *scene = GetScene();
     if (!scene) return true;
     for (auto &e : scene->GetEntities()) {
       if (!e) continue;
@@ -411,7 +393,7 @@ private:
   void SaveKeyConfigIfDirty() {
     if (!keyConfigDirty_) return;
     keyConfigDirty_ = false;
-    if (!GameInput::Save()) Log::Print("[PauseMenuScript] failed to save InputActions.json");
+    if (!GameInput::Save()) Chaso::Log::Print("[PauseMenuScript] failed to save InputActions.json");
   }
 
   /// @brief キー設定の「入力を待っている」状態を始める
@@ -441,7 +423,7 @@ private:
   /// @param in 入力
   /// @param page 表示中のページ
   /// @param machine 遷移を予約するステートマシン
-  void HandleInput(Input *in, PageState &page, StateMachine<PauseMenuScript> &machine);
+  void HandleInput(Chaso::Input *in, PageState &page, StateMachine<PauseMenuScript> &machine);
 
   static constexpr const char *kTriggerRetry = "pause_retry"; ///< 遷移表のきっかけ名（はじめから）
   static constexpr const char *kTriggerExit = "pause_exit";   ///< 遷移表のきっかけ名（タイトル／セレクトへ）
@@ -465,20 +447,16 @@ private:
   void DrawSink(float sinkTime) const {
     // 幕の濃さ a は経過時間を smoothstep で 0〜1 にしたもの
     float screenW = 1280.0f, screenH = 720.0f;
-    auto &rc = RC::GetRenderContext();
-    if (rc.Ctx() && rc.Ctx()->app) {
-      screenW = static_cast<float>(rc.Ctx()->app->width);
-      screenH = static_cast<float>(rc.Ctx()->app->height);
-    }
+    UiLayout::GetScreenSize(screenW, screenH);
     const float u = std::clamp(sinkTime / kSinkTime, 0.0f, 1.0f);
     const float a = u * u * (3.0f - 2.0f * u);
 
     // 先に水の青を薄く掛けてから深海色へ（いきなり黒くならず「水に沈む」色の流れにする）
-    const RC::Vector4 &abyss = UnderwaterLook::kAbyssScreenColor;
-    const RC::Vector4 &shallow = UnderwaterLook::kDefaultShallowFog;
+    const Chaso::Vector4 &abyss = UnderwaterLook::kAbyssScreenColor;
+    const Chaso::Vector4 &shallow = UnderwaterLook::kDefaultShallowFog;
     const float blueA = 0.55f * std::sin(3.14159265f * (std::min)(u * 1.4f, 1.0f));
-    RC::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {shallow.x, shallow.y, shallow.z, blueA * (1.0f - a)});
-    RC::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {abyss.x, abyss.y, abyss.z, a});
+    Chaso::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {shallow.x, shallow.y, shallow.z, blueA * (1.0f - a)});
+    Chaso::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {abyss.x, abyss.y, abyss.z, a});
 
     // 泡：位置と速さは番号から決める（毎回同じ並び）。幕が濃くなるにつれて薄れる
     const float s = (std::min)(screenW / kDesignW, screenH / kDesignH);
@@ -495,8 +473,8 @@ private:
       const float y = screenH * (1.05f + fx * 0.25f) - screenH * speed * sinkTime;
       const float x = screenW * (0.08f + fx * 0.84f) + std::sin(sinkTime * 6.0f + i) * 6.0f * s;
       if (y < -r) continue;
-      RC::DrawCircle({x, y}, r, {0.85f, 0.95f, 1.0f, bubbleA * 0.35f});
-      RC::DrawCircle({x, y}, r, {0.9f, 0.97f, 1.0f, bubbleA}, kWire);
+      Chaso::DrawCircle({x, y}, r, {0.85f, 0.95f, 1.0f, bubbleA * 0.35f});
+      Chaso::DrawCircle({x, y}, r, {0.9f, 0.97f, 1.0f, bubbleA}, Chaso::kWire);
     }
   }
 
@@ -534,46 +512,46 @@ private:
   /// @param color 文字色（影の濃さもこの不透明度に比例する）
   /// @param align 横方向のそろえ
   /// @param scale ロードしたサイズに対する倍率
-  void Text(int font, const std::string &text, float x, float y, const RC::Vector4 &color,
-            TextAlign align = TextAlign::Left, float scale = 1.0f) const {
+  void Text(int font, const std::string &text, float x, float y, const Chaso::Vector4 &color,
+            Chaso::TextAlign align = Chaso::TextAlign::Left, float scale = 1.0f) const {
     if (font < 0 || text.empty()) return;
     const float sc = scale * L_.fs;
     const float sh = S(2.0f);
-    RC::DrawString(font, text, {x + sh, y + sh}, {0.0f, 0.02f, 0.05f, 0.55f * color.w}, sc, align);
-    RC::DrawString(font, text, {x, y}, color, sc, align);
+    Chaso::DrawString(font, text, {x + sh, y + sh}, {0.0f, 0.02f, 0.05f, 0.55f * color.w}, sc, align);
+    Chaso::DrawString(font, text, {x, y}, color, sc, align);
   }
   /// @brief フォントの 1 行の高さ（実画面座標）を求める
   /// @param font フォントハンドル
   /// @param scale ロードしたサイズに対する倍率
   /// @return 行の高さ。フォントが無ければ kItemPx を基準にした概算値
   float LineH(int font, float scale = 1.0f) const {
-    return (font >= 0) ? RC::GetFontLineHeight(font, scale * L_.fs) : S(kItemPx) * scale;
+    return (font >= 0) ? Chaso::GetFontLineHeight(font, scale * L_.fs) : S(kItemPx) * scale;
   }
 
   /// @brief 墨のパネル（二重の細枠 ＋ 四隅の飾り。Result と同じ意匠）を描く
   /// @param a 開くアニメーションの不透明度（0〜1）
   void DrawPanel(float a) const {
-    const RC::Vector2 tl = {X(PanelL()), Y(PanelT())};
-    const RC::Vector2 br = {X(PanelL() + PanelW()), Y(PanelT() + PanelH())};
-    RC::DrawBox(tl, br, WithAlpha(panelColor_, a));
+    const Chaso::Vector2 tl = {X(PanelL()), Y(PanelT())};
+    const Chaso::Vector2 br = {X(PanelL() + PanelW()), Y(PanelT() + PanelH())};
+    Chaso::DrawBox(tl, br, UiLayout::WithAlpha(panelColor_, a));
 
     const float in1 = S(6.0f), in2 = S(11.0f);
-    RC::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, WithAlpha(kInk, 0.55f * a), kWire);
-    RC::DrawBox({tl.x + in2, tl.y + in2}, {br.x - in2, br.y - in2}, WithAlpha(kInk, 0.22f * a), kWire);
+    Chaso::DrawBox({tl.x + in1, tl.y + in1}, {br.x - in1, br.y - in1}, UiLayout::WithAlpha(kInk, 0.55f * a), Chaso::kWire);
+    Chaso::DrawBox({tl.x + in2, tl.y + in2}, {br.x - in2, br.y - in2}, UiLayout::WithAlpha(kInk, 0.22f * a), Chaso::kWire);
 
     // 四隅に長さ arm の L 字をアクセント色で描く（左上・右上・左下・右下の順に 2 本ずつ）
     const float arm = S(22.0f);
     const float th = (std::max)(1.0f, S(2.0f));
-    const RC::Vector4 c = WithAlpha(accentColor_, 0.9f * a);
+    const Chaso::Vector4 c = UiLayout::WithAlpha(accentColor_, 0.9f * a);
     const float o = S(2.0f);
-    RC::DrawLine({tl.x + o, tl.y + o}, {tl.x + o + arm, tl.y + o}, c, th);
-    RC::DrawLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
-    RC::DrawLine({br.x - o, tl.y + o}, {br.x - o - arm, tl.y + o}, c, th);
-    RC::DrawLine({br.x - o, tl.y + o}, {br.x - o, tl.y + o + arm}, c, th);
-    RC::DrawLine({tl.x + o, br.y - o}, {tl.x + o + arm, br.y - o}, c, th);
-    RC::DrawLine({tl.x + o, br.y - o}, {tl.x + o, br.y - o - arm}, c, th);
-    RC::DrawLine({br.x - o, br.y - o}, {br.x - o - arm, br.y - o}, c, th);
-    RC::DrawLine({br.x - o, br.y - o}, {br.x - o, br.y - o - arm}, c, th);
+    Chaso::DrawLine({tl.x + o, tl.y + o}, {tl.x + o + arm, tl.y + o}, c, th);
+    Chaso::DrawLine({tl.x + o, tl.y + o}, {tl.x + o, tl.y + o + arm}, c, th);
+    Chaso::DrawLine({br.x - o, tl.y + o}, {br.x - o - arm, tl.y + o}, c, th);
+    Chaso::DrawLine({br.x - o, tl.y + o}, {br.x - o, tl.y + o + arm}, c, th);
+    Chaso::DrawLine({tl.x + o, br.y - o}, {tl.x + o + arm, br.y - o}, c, th);
+    Chaso::DrawLine({tl.x + o, br.y - o}, {tl.x + o, br.y - o - arm}, c, th);
+    Chaso::DrawLine({br.x - o, br.y - o}, {br.x - o - arm, br.y - o}, c, th);
+    Chaso::DrawLine({br.x - o, br.y - o}, {br.x - o, br.y - o - arm}, c, th);
   }
 
   /// @brief パネル上部に見出し・下線・欧文の副題を描く
@@ -583,12 +561,12 @@ private:
   void DrawHeading(const char *title, const char *sub, float a) const {
     const float cx = X(kDesignW * 0.5f);
     const float top = Y(PanelT() + kPanelPadTop);
-    Text(headingFont_, title, cx, top, WithAlpha(kInk, a), TextAlign::Center);
+    Text(headingFont_, title, cx, top, UiLayout::WithAlpha(kInk, a), Chaso::TextAlign::Center);
     // 見出し下の細い線と欧文
     const float lineY = top + LineH(headingFont_) + S(4.0f);
     const float halfW = S(PanelW() * 0.5f - 40.0f);
-    RC::DrawLine({cx - halfW, lineY}, {cx + halfW, lineY}, WithAlpha(accentColor_, 0.7f * a), (std::max)(1.0f, S(1.5f)));
-    Text(labelFont_, sub, cx, lineY + S(6.0f), WithAlpha(kMuted, 0.9f * a), TextAlign::Center, 0.85f);
+    Chaso::DrawLine({cx - halfW, lineY}, {cx + halfW, lineY}, UiLayout::WithAlpha(accentColor_, 0.7f * a), (std::max)(1.0f, S(1.5f)));
+    Text(labelFont_, sub, cx, lineY + S(6.0f), UiLayout::WithAlpha(kMuted, 0.9f * a), Chaso::TextAlign::Center, 0.85f);
   }
 
   /// @brief 行の下地（選択中は金の枠と左の三角マーカー）
@@ -597,25 +575,25 @@ private:
   void DrawRowFrame(int i, float a) const {
     float l, t, r, b;
     RowRect(i, l, t, r, b);
-    const RC::Vector2 tl = {X(l), Y(t)};
-    const RC::Vector2 br = {X(r), Y(b)};
+    const Chaso::Vector2 tl = {X(l), Y(t)};
+    const Chaso::Vector2 br = {X(r), Y(b)};
     const bool sel = (i == selected_);
     if (sel) {
       const float pulse = 0.5f + 0.5f * std::sin(pulse_ * 4.0f);
       const float borderA = (0.55f + 0.45f * pulse) * a;
-      RC::DrawBox(tl, br, WithAlpha(accentColor_, 0.12f * a));
-      RC::DrawBox(tl, br, WithAlpha(accentColor_, borderA), kWire);
+      Chaso::DrawBox(tl, br, UiLayout::WithAlpha(accentColor_, 0.12f * a));
+      Chaso::DrawBox(tl, br, UiLayout::WithAlpha(accentColor_, borderA), Chaso::kWire);
       // 選び直した直後は外側にもう 1 本枠を出し、bump_ の減衰に合わせて縮める
       const float o = S(3.0f) * bump_;
       if (o > 0.0f) {
-        RC::DrawBox({tl.x - o, tl.y - o}, {br.x + o, br.y + o}, WithAlpha(accentColor_, 0.5f * borderA), kWire);
+        Chaso::DrawBox({tl.x - o, tl.y - o}, {br.x + o, br.y + o}, UiLayout::WithAlpha(accentColor_, 0.5f * borderA), Chaso::kWire);
       }
       const float mx = tl.x - S(16.0f);
       const float my = (tl.y + br.y) * 0.5f;
-      RC::DrawTriangle({mx - S(6.0f), my - S(7.0f)}, {mx + S(6.0f), my}, {mx - S(6.0f), my + S(7.0f)},
-                       WithAlpha(accentColor_, a));
+      Chaso::DrawTriangle({mx - S(6.0f), my - S(7.0f)}, {mx + S(6.0f), my}, {mx - S(6.0f), my + S(7.0f)},
+                       UiLayout::WithAlpha(accentColor_, a));
     } else {
-      RC::DrawBox(tl, br, WithAlpha(kDim, 0.35f * a), kWire);
+      Chaso::DrawBox(tl, br, UiLayout::WithAlpha(kDim, 0.35f * a), Chaso::kWire);
     }
   }
 
@@ -624,7 +602,7 @@ private:
   /// @param a 開くアニメーションの不透明度（0〜1）
   void DrawHint(const char *text, float a) const {
     Text(labelFont_, text, X(kDesignW * 0.5f), Y(PanelT() + PanelH() + kHintGap),
-         WithAlpha(kMuted, 0.8f * a), TextAlign::Center, 0.9f);
+         UiLayout::WithAlpha(kMuted, 0.8f * a), Chaso::TextAlign::Center, 0.9f);
   }
 
   // ------------------------------------------------------------------
@@ -632,8 +610,8 @@ private:
   // ------------------------------------------------------------------
   std::string fontPath_ = "Resources/fonts/Kiwi_Maru/KiwiMaru-Medium.ttf";
   std::string titleLabel_ = "タイトルへ";
-  RC::Vector4 panelColor_ = {0.06f, 0.08f, 0.11f, 0.92f}; ///< 墨
-  RC::Vector4 accentColor_ = {0.88f, 0.74f, 0.38f, 1.0f}; ///< 金（選択中）
+  Chaso::Vector4 panelColor_ = {0.06f, 0.08f, 0.11f, 0.92f}; ///< 墨
+  Chaso::Vector4 accentColor_ = {0.88f, 0.74f, 0.38f, 1.0f}; ///< 金（選択中）
   float dimAlpha_ = 0.55f;                                ///< 背後の画面を沈める濃さ
   bool shoreMode_ = false; ///< 浜辺シーンの設定・操作説明として使うか（JSON の "menuMode"）
   float shoreOpenDelay_ = 0.2f;  ///< 浜辺モードで、シーン開始からメニューを開くまで（秒）
@@ -854,7 +832,7 @@ public:
     float r = 0.0f;        ///< 行の右端（基準座標）
     float b = 0.0f;        ///< 行の下端（基準座標）
     bool selected = false; ///< 選択中か
-    RC::Vector4 ink{};     ///< 項目名の色（選択中は生成り、それ以外は鼠）
+    Chaso::Vector4 ink{};     ///< 項目名の色（選択中は生成り、それ以外は鼠）
     float textY = 0.0f;    ///< 文字の上端（実画面座標。行の縦中央にそろえた値）
     float a = 1.0f;        ///< 開くアニメーションの不透明度
   };
@@ -886,7 +864,7 @@ public:
     c.index = index;
     owner.RowRect(index, c.l, c.t, c.r, c.b);
     c.selected = (index == owner.selected_);
-    c.ink = WithAlpha(c.selected ? kInk : kMuted, a);
+    c.ink = UiLayout::WithAlpha(c.selected ? kInk : kMuted, a);
     const float lh = owner.LineH(owner.itemFont_);
     c.textY = owner.Y((c.t + c.b) * 0.5f) - lh * 0.5f;
     c.a = a;
@@ -903,7 +881,7 @@ protected:
   /// @param owner ポーズメニュー本体
   /// @param c 共通部分で求めた値
   void DrawLabelLeft(const PauseMenuScript &owner, const DrawContext &c) const {
-    owner.Text(owner.itemFont_, label_, owner.X(c.l + 22.0f), c.textY, c.ink, TextAlign::Left);
+    owner.Text(owner.itemFont_, label_, owner.X(c.l + 22.0f), c.textY, c.ink, Chaso::TextAlign::Left);
   }
 
   /// @brief 項目名を取得する
@@ -1039,7 +1017,7 @@ protected:
     DrawLabelLeft(owner, c);
     const bool on = GameSettings::Get().InvertY();
     owner.Text(owner.itemFont_, on ? "ON" : "OFF", owner.X(c.r - 18.0f), c.textY,
-               WithAlpha(on ? owner.accentColor_ : kMuted, c.a), TextAlign::Right);
+               UiLayout::WithAlpha(on ? owner.accentColor_ : kMuted, c.a), Chaso::TextAlign::Right);
   }
 };
 
@@ -1059,7 +1037,7 @@ public:
 protected:
   /// @brief 項目名を行の中央に描く
   void DrawContents(const PauseMenuScript &owner, const DrawContext &c) const override {
-    owner.Text(owner.itemFont_, Label(), owner.X((c.l + c.r) * 0.5f), c.textY, c.ink, TextAlign::Center);
+    owner.Text(owner.itemFont_, Label(), owner.X((c.l + c.r) * 0.5f), c.textY, c.ink, Chaso::TextAlign::Center);
   }
 
 private:
@@ -1097,14 +1075,14 @@ protected:
       // 点滅させて「押してください」を目立たせる
       const float blink = 0.6f + 0.4f * std::sin(owner.pulse_ * 8.0f);
       owner.Text(owner.labelFont_, "キー・ボタンを押してください（ESC / BACK で取り消し）", owner.X(c.r - 18.0f), y,
-                 WithAlpha(owner.accentColor_, blink * c.a), TextAlign::Right);
+                 UiLayout::WithAlpha(owner.accentColor_, blink * c.a), Chaso::TextAlign::Right);
       return;
     }
     // 中：キーボード・マウス　右：パッド
     owner.Text(owner.labelFont_, GameInput::BindingsText(action_, true), owner.X(c.l + kKeyColumnX), y, c.ink,
-               TextAlign::Left);
+               Chaso::TextAlign::Left);
     owner.Text(owner.labelFont_, GameInput::BindingsText(action_, false), owner.X(c.r - 18.0f), y,
-               WithAlpha(kMuted, c.a), TextAlign::Right);
+               UiLayout::WithAlpha(kMuted, c.a), Chaso::TextAlign::Right);
   }
 
 private:
@@ -1130,7 +1108,7 @@ public:
 protected:
   /// @brief 項目名を行の中央に描く
   void DrawContents(const PauseMenuScript &owner, const DrawContext &c) const override {
-    owner.Text(owner.itemFont_, Label(), owner.X((c.l + c.r) * 0.5f), c.textY, c.ink, TextAlign::Center);
+    owner.Text(owner.itemFont_, Label(), owner.X((c.l + c.r) * 0.5f), c.textY, c.ink, Chaso::TextAlign::Center);
   }
 };
 
@@ -1169,8 +1147,8 @@ protected:
     DrawLabelLeft(owner, c);
     const float lh = owner.LineH(owner.labelFont_);
     const float y = owner.Y((c.t + c.b) * 0.5f) - lh * 0.5f;
-    owner.Text(owner.labelFont_, BindText(true), owner.X(c.l + kKeyColumnX), y, c.ink, TextAlign::Left);
-    owner.Text(owner.labelFont_, BindText(false), owner.X(c.r - 18.0f), y, WithAlpha(kMuted, c.a), TextAlign::Right);
+    owner.Text(owner.labelFont_, BindText(true), owner.X(c.l + kKeyColumnX), y, c.ink, Chaso::TextAlign::Left);
+    owner.Text(owner.labelFont_, BindText(false), owner.X(c.r - 18.0f), y, UiLayout::WithAlpha(kMuted, c.a), Chaso::TextAlign::Right);
   }
 
 private:
@@ -1205,7 +1183,7 @@ public:
     owner.pulse_ += deltaTime;
     owner.anim_ = (std::min)(owner.anim_ + deltaTime / kFadeTime, 1.0f);
     if (owner.bump_ > 0.0f) owner.bump_ = (std::max)(0.0f, owner.bump_ - deltaTime / kBumpTime);
-    if (Input *in = owner.CurrentInput()) owner.HandleInput(in, *this, machine);
+    if (Chaso::Input *in = owner.CurrentInput()) owner.HandleInput(in, *this, machine);
   }
 
   /// @brief 背後を沈め、パネル・見出し・行・操作説明を描く（行の中身は DrawRows）
@@ -1215,7 +1193,7 @@ public:
     owner.BeginLayout(screenW, screenH);
     const float a = Chaso::Ease::Evaluate(Chaso::EaseType::OutCubic, owner.anim_);
     // 背後の画面を沈める
-    RC::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {0.02f, 0.03f, 0.06f, owner.dimAlpha_ * a});
+    Chaso::DrawBox({0.0f, 0.0f}, {screenW, screenH}, {0.02f, 0.03f, 0.06f, owner.dimAlpha_ * a});
     owner.DrawPanel(a);
     owner.DrawHeading(Heading(), SubHeading(), a);
     DrawRows(owner, a);
@@ -1460,7 +1438,7 @@ void PauseMenuScript::OnImGui() {
 
 void PauseMenuScript::OnCreate() {
   GameSettings::Get().EnsureLoaded();
-  if (SceneContext *ctx = GetSceneContext()) ctx->gamePaused = false;
+  if (Chaso::SceneContext *ctx = GetSceneContext()) ctx->gamePaused = false;
   settingsDirty_ = false;
   shoreWait_ = 0.0f;
   // 閉じた状態から始める
@@ -1469,7 +1447,7 @@ void PauseMenuScript::OnCreate() {
 
   // フォントは基準解像度（1280x720）のサイズ × 実解像度のスケールでロードする（Result と同じ）
   float w = 1280.0f, h = 720.0f;
-  if (SceneContext *ctx = GetSceneContext()) {
+  if (Chaso::SceneContext *ctx = GetSceneContext()) {
     if (ctx->app && ctx->app->width > 0 && ctx->app->height > 0) {
       w = static_cast<float>(ctx->app->width);
       h = static_cast<float>(ctx->app->height);
@@ -1479,15 +1457,15 @@ void PauseMenuScript::OnCreate() {
   if (fontScale_ <= 0.0f) fontScale_ = 1.0f;
 
   auto load = [&](float designPx, uint32_t atlas) {
-    const int handle = RC::LoadFont(fontPath_, std::round(designPx * fontScale_), atlas);
-    if (handle < 0) Log::Print("[PauseMenuScript] failed to load font: " + fontPath_);
+    const int handle = Chaso::LoadFont(fontPath_, std::round(designPx * fontScale_), atlas);
+    if (handle < 0) Chaso::Log::Print("[PauseMenuScript] failed to load font: " + fontPath_);
     return handle;
   };
   headingFont_ = load(kHeadingPx, 1024);
   itemFont_ = load(kItemPx, 1024);
   labelFont_ = load(kLabelPx, 1024);
 
-  if (Input *in = Input::GetInstance()) in->GetGameMousePosition(lastMouseX_, lastMouseY_);
+  if (Chaso::Input *in = Chaso::Input::GetInstance()) in->GetGameMousePosition(lastMouseX_, lastMouseY_);
 }
 
 void PauseMenuScript::OnOverlayRender() {
@@ -1511,7 +1489,7 @@ float PauseMenuScript::RowGap() const { return CurrentPage().RowGap(); }
 void PauseMenuScript::OpenMenu(StateMachine<PauseMenuScript> &machine) {
   // 浜辺モードはシーンそのものがメニューなので、ポーズを掛けずに波や波紋を動かしたままにする
   if (!shoreMode_) {
-    if (SceneContext *ctx = GetSceneContext()) ctx->gamePaused = true;
+    if (Chaso::SceneContext *ctx = GetSceneContext()) ctx->gamePaused = true;
   }
   selected_ = 0;
   anim_ = 0.0f;
@@ -1519,16 +1497,16 @@ void PauseMenuScript::OpenMenu(StateMachine<PauseMenuScript> &machine) {
   bump_ = 0.0f;
   holdDir_ = 0;
   holdTime_ = 0.0f;
-  if (Input *in = Input::GetInstance()) in->GetGameMousePosition(lastMouseX_, lastMouseY_);
+  if (Chaso::Input *in = Chaso::Input::GetInstance()) in->GetGameMousePosition(lastMouseX_, lastMouseY_);
   machine.ChangeState<MainPageState>(shoreMode_);
-  Log::Print("[PauseMenuScript] pause");
+  Chaso::Log::Print("[PauseMenuScript] pause");
 }
 
 void PauseMenuScript::CloseMenu(StateMachine<PauseMenuScript> &machine) {
   SaveSettingsIfDirty(false);
-  if (SceneContext *ctx = GetSceneContext()) ctx->gamePaused = false;
+  if (Chaso::SceneContext *ctx = GetSceneContext()) ctx->gamePaused = false;
   machine.ChangeState<ClosedState>();
-  Log::Print("[PauseMenuScript] resume");
+  Chaso::Log::Print("[PauseMenuScript] resume");
 }
 
 void PauseMenuScript::BackToMain(StateMachine<PauseMenuScript> &machine, int index) {
@@ -1541,7 +1519,7 @@ void PauseMenuScript::BackToMain(StateMachine<PauseMenuScript> &machine, int ind
   machine.ChangeState<MainPageState>(shoreMode_);
 }
 
-void PauseMenuScript::HandleInput(Input *in, PageState &page, StateMachine<PauseMenuScript> &machine) {
+void PauseMenuScript::HandleInput(Chaso::Input *in, PageState &page, StateMachine<PauseMenuScript> &machine) {
   // --- 決定 / 戻る（アクション。割り当ては GameInput::DefineDefaults / キーコンフィグ） ---
   const bool confirm = GameInput::Triggered(GameInput::kConfirm);
   const bool back = GameInput::Triggered(GameInput::kBack) || GameInput::Triggered(GameInput::kPause);
@@ -1555,7 +1533,7 @@ void PauseMenuScript::HandleInput(Input *in, PageState &page, StateMachine<Pause
   // 同じ向きを kRepeatDelay 秒押し続けたら、以後 kRepeatInterval 秒ごとに 1 刻み動かす
   const int heldDir = GameInput::PressedAxis(GameInput::kMenuLeft, GameInput::kMenuRight);
   if (heldDir != 0 && heldDir == holdDir_) {
-    SceneContext *ctx = GetSceneContext();
+    Chaso::SceneContext *ctx = GetSceneContext();
     holdTime_ += ctx ? (std::max)(ctx->deltaTime, 0.0f) : 0.0f;
     if (holdTime_ >= kRepeatDelay) {
       holdTime_ -= kRepeatInterval;
@@ -1612,9 +1590,9 @@ void PauseMenuScript::RequestChange(const char *trigger, StateMachine<PauseMenuS
   std::string target;
   std::string transition;
   if (LookupTransition(trigger, target, transition) && !target.empty() &&
-      transition == SceneTransitions::kDive) {
+      transition == Chaso::SceneTransitions::kDive) {
     machine.ChangeState<SinkingState>(target);
-    Log::Print(std::string("[PauseMenuScript] ") + trigger + " -> sink -> " + target);
+    Chaso::Log::Print(std::string("[PauseMenuScript] ") + trigger + " -> sink -> " + target);
     return;
   }
 
@@ -1622,9 +1600,9 @@ void PauseMenuScript::RequestChange(const char *trigger, StateMachine<PauseMenuS
     // メニューはポストプロセスの後に描いているのでディゾルブに巻き込まれない。
     // 出しっぱなしだと画面が黒くなってもメニューだけ残るので、遷移待ち（何も描かない状態）へ移る。
     machine.ChangeState<DecidedState>();
-    Log::Print(std::string("[PauseMenuScript] ") + trigger);
+    Chaso::Log::Print(std::string("[PauseMenuScript] ") + trigger);
   } else {
-    Log::Print(std::string("[PauseMenuScript] scene change refused: ") + trigger);
+    Chaso::Log::Print(std::string("[PauseMenuScript] scene change refused: ") + trigger);
   }
 }
 
@@ -1638,7 +1616,7 @@ void PauseMenuScript::ClosedState::OnUpdate(PauseMenuScript &owner, StateMachine
     if (owner.shoreWait_ >= owner.shoreOpenDelay_) owner.OpenMenu(machine);
     return;
   }
-  Input *in = owner.CurrentInput();
+  Chaso::Input *in = owner.CurrentInput();
   if (in && owner.WantOpen(in) && owner.CanOpen()) owner.OpenMenu(machine);
 }
 
@@ -1648,9 +1626,9 @@ void PauseMenuScript::SinkingState::OnUpdate(PauseMenuScript &owner, StateMachin
   if (time_ < kSinkTime || requested_) return;
   // SceneManager の Dive 遷移は同じ深海色へ抜けるので、継ぎ目なく切り替わる。
   // 遷移先は深海から浮上して始まる（ステージ: DeepRiseIntroScript ／ セレクト: StageSelectScript）
-  requested_ = owner.RequestSceneChange(target_, SceneTransitions::kDive);
+  requested_ = owner.RequestSceneChange(target_, Chaso::SceneTransitions::kDive);
   if (!requested_ && time_ > kSinkTime + kSinkRetrySeconds) {
-    Log::Print("[PauseMenuScript] dive transition refused, falling back: " + target_);
+    Chaso::Log::Print("[PauseMenuScript] dive transition refused, falling back: " + target_);
     requested_ = owner.RequestSceneChange(target_);
     if (!requested_) {
       // 諦めてメニューへ戻す（画面が沈んだまま操作できなくなるのを避ける）
@@ -1705,7 +1683,7 @@ void PauseMenuScript::MainPageState::DrawRows(const PauseMenuScript &owner, floa
     const bool sel = (i == owner.selected_);
     const float lh = owner.LineH(owner.itemFont_);
     owner.Text(owner.itemFont_, commands_[static_cast<size_t>(i)]->Label(owner), owner.X((l + r) * 0.5f),
-               owner.Y((t + b) * 0.5f) - lh * 0.5f, WithAlpha(sel ? kInk : kMuted, a), TextAlign::Center);
+               owner.Y((t + b) * 0.5f) - lh * 0.5f, UiLayout::WithAlpha(sel ? kInk : kMuted, a), Chaso::TextAlign::Center);
   }
 }
 
@@ -1767,7 +1745,7 @@ void PauseMenuScript::KeyConfigPageState::OnUpdate(PauseMenuScript &owner, State
 
   // 入力待ち：ESC / パッドの BACK で取り消し、それ以外に押されたキー・マウスボタン・パッドのボタン／トリガーを割り当てる
   owner.pulse_ += deltaTime;
-  Input *in = owner.CurrentInput();
+  Chaso::Input *in = owner.CurrentInput();
   if (in && (in->IsKeyTrigger(DIK_ESCAPE) || in->IsXInputButtonTrigger(XINPUT_GAMEPAD_BACK))) {
     owner.capturingRow_ = -1;
     return;
@@ -1789,7 +1767,7 @@ void PauseMenuScript::KeyConfigPageState::OnUpdate(PauseMenuScript &owner, State
   owner.waitReleaseAction_ = action;
   owner.waitReleaseBinding_ = binding;
   owner.bump_ = 1.0f;
-  Log::Print(std::string("[PauseMenuScript] rebind ") + action + " -> " + binding.ToString());
+  Chaso::Log::Print(std::string("[PauseMenuScript] rebind ") + action + " -> " + binding.ToString());
 }
 
 void PauseMenuScript::KeyConfigPageState::HandlePageInput(PauseMenuScript &owner,
@@ -1914,28 +1892,28 @@ void PauseMenuScript::SliderRow::DrawContents(const PauseMenuScript &owner, cons
   // 中：スライダー
   float sl, st, sr, sb;
   owner.SliderRect(c.index, sl, st, sr, sb);
-  const RC::Vector2 stl = {owner.X(sl), owner.Y(st)};
-  const RC::Vector2 sbr = {owner.X(sr), owner.Y(sb)};
-  RC::DrawBox(stl, sbr, WithAlpha(kDim, 0.45f * c.a));
-  RC::DrawBox(stl, {stl.x + (sbr.x - stl.x) * u, sbr.y}, WithAlpha(c.selected ? owner.accentColor_ : kMuted, 0.9f * c.a));
-  RC::DrawBox(stl, sbr, WithAlpha(kInk, 0.35f * c.a), kWire);
+  const Chaso::Vector2 stl = {owner.X(sl), owner.Y(st)};
+  const Chaso::Vector2 sbr = {owner.X(sr), owner.Y(sb)};
+  Chaso::DrawBox(stl, sbr, UiLayout::WithAlpha(kDim, 0.45f * c.a));
+  Chaso::DrawBox(stl, {stl.x + (sbr.x - stl.x) * u, sbr.y}, UiLayout::WithAlpha(c.selected ? owner.accentColor_ : kMuted, 0.9f * c.a));
+  Chaso::DrawBox(stl, sbr, UiLayout::WithAlpha(kInk, 0.35f * c.a), Chaso::kWire);
   // つまみ
   const float kx = stl.x + (sbr.x - stl.x) * u;
   const float ky = (stl.y + sbr.y) * 0.5f;
-  RC::DrawCircle({kx, ky}, owner.S(8.0f), WithAlpha(c.selected ? kInk : kMuted, c.a));
+  Chaso::DrawCircle({kx, ky}, owner.S(8.0f), UiLayout::WithAlpha(c.selected ? kInk : kMuted, c.a));
   // 選択中は両端に ◀ ▶
   if (c.selected) {
     const float ay = ky;
     const float ax = stl.x - owner.S(16.0f);
-    RC::DrawTriangle({ax + owner.S(5.0f), ay - owner.S(6.0f)}, {ax - owner.S(5.0f), ay},
-                     {ax + owner.S(5.0f), ay + owner.S(6.0f)}, WithAlpha(owner.accentColor_, c.a));
+    Chaso::DrawTriangle({ax + owner.S(5.0f), ay - owner.S(6.0f)}, {ax - owner.S(5.0f), ay},
+                     {ax + owner.S(5.0f), ay + owner.S(6.0f)}, UiLayout::WithAlpha(owner.accentColor_, c.a));
     const float bx = sbr.x + owner.S(16.0f);
-    RC::DrawTriangle({bx - owner.S(5.0f), ay - owner.S(6.0f)}, {bx + owner.S(5.0f), ay},
-                     {bx - owner.S(5.0f), ay + owner.S(6.0f)}, WithAlpha(owner.accentColor_, c.a));
+    Chaso::DrawTriangle({bx - owner.S(5.0f), ay - owner.S(6.0f)}, {bx + owner.S(5.0f), ay},
+                     {bx - owner.S(5.0f), ay + owner.S(6.0f)}, UiLayout::WithAlpha(owner.accentColor_, c.a));
   }
 
   // 右：数値（書式は派生クラスが決める）
-  owner.Text(owner.itemFont_, FormatValue(v), owner.X(c.r - 18.0f), c.textY, c.ink, TextAlign::Right);
+  owner.Text(owner.itemFont_, FormatValue(v), owner.X(c.r - 18.0f), c.textY, c.ink, Chaso::TextAlign::Right);
 }
 
 REGISTER_SCRIPT(PauseMenuScript)

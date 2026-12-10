@@ -1,6 +1,7 @@
 #include "Keyboard.h"
 #include <cassert>
 
+namespace Chaso {
 Keyboard::Keyboard(IDirectInput8* directInput, HWND hwnd) {
     HRESULT hr = directInput->CreateDevice(GUID_SysKeyboard, device_.GetAddressOf(), NULL);
     assert(SUCCEEDED(hr));
@@ -44,3 +45,5 @@ bool Keyboard::IsTrigger(uint8_t keyCode) const {
 bool Keyboard::IsRelease(uint8_t keyCode) const {
     return !(key_[keyCode] & 0x80) && (preKey_[keyCode] & 0x80);
 }
+
+} // namespace Chaso

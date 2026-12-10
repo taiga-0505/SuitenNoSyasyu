@@ -5,6 +5,7 @@
 #include <format>
 #include <Windows.h>
 
+namespace Chaso {
 using Microsoft::WRL::ComPtr;
 
 namespace {
@@ -124,3 +125,5 @@ CompiledShader ShaderCompiler::Compile(const ShaderDesc &desc) const {
   result->GetOutput(DXC_OUT_OBJECT, IID_PPV_ARGS(&obj), nullptr);
   return CompiledShader(obj, errors);
 }
+
+} // namespace Chaso

@@ -4,8 +4,7 @@
 #include "MainCamera/MainCamera.h"
 #include "Math/Math.h"
 
-namespace RC {
-
+namespace Chaso {
 /// @class CameraController
 /// @brief メインカメラとデバッグカメラを切り替えて管理するコントローラ
 class CameraController {
@@ -59,7 +58,7 @@ public:
 
   /// @brief 現在のカメラのワールド座標を取得する
   /// @return ワールド座標
-  RC::Vector3 GetWorldPos() const { return worldPos_; }
+  Chaso::Vector3 GetWorldPos() const { return worldPos_; }
 
   /// @brief メインカメラの射影パラメータを実行時に変更する
   /// @param fovY 垂直画角（ラジアン）
@@ -79,7 +78,7 @@ private:
   bool showGuide_ = false; ///< ガイドライン表示フラグ
   bool isDraggingCamera_ = false; ///< カメラのドラッグ操作中フラグ
 
-  RC::Vector3 worldPos_{0, 0, 0}; ///< 現在のワールド座標
+  Chaso::Vector3 worldPos_{0, 0, 0}; ///< 現在のワールド座標
 };
 
-} // namespace RC
+} // namespace Chaso

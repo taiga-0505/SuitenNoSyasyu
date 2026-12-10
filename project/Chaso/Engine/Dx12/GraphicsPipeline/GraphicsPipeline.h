@@ -5,6 +5,7 @@
 #include <wrl/client.h>
 #include <vector>
 
+namespace Chaso {
 /// @enum BlendMode
 /// @brief ブレンドモードの定義
 enum BlendMode {
@@ -157,7 +158,7 @@ private:
   /// @brief ルートシグネチャを構築する内部関数
   /// @param type ルートシグネチャの種類（Compute 用の種類は非対応）
   void
-  buildRootSignature_(RootSignatureType type = RootSignatureType::Object3D);
+  BuildRootSignature_(RootSignatureType type = RootSignatureType::Object3D);
 
 private:
   Microsoft::WRL::ComPtr<ID3D12Device> device_;      ///< デバイス
@@ -166,3 +167,5 @@ private:
   bool isCacheFallback_ = false;                     ///< キャッシュフォールバック発生フラグ
   bool allowBuildFailure_ = false;                   ///< BuildEx の失敗を許すか（ホットリロード用）
 };
+
+} // namespace Chaso

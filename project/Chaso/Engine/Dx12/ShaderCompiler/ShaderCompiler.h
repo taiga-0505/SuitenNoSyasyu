@@ -6,6 +6,7 @@
 #include <d3d12.h>
 #pragma comment(lib, "dxcompiler.lib")
 
+namespace Chaso {
 /// @struct ShaderDesc
 /// @brief シェーダーコンパイルの設定構造体
 struct ShaderDesc {
@@ -91,3 +92,5 @@ private:
     Microsoft::WRL::ComPtr<IDxcCompiler3> compiler_; ///< DXC コンパイラインスタンス
     Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler_; ///< インクルードハンドラ
 };
+
+} // namespace Chaso

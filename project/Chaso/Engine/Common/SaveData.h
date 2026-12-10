@@ -43,7 +43,6 @@
 #include <vector>
 
 namespace Chaso {
-
 /// @class SaveData
 /// @brief スロット単位のセーブデータ（シングルトン）
 class SaveData {

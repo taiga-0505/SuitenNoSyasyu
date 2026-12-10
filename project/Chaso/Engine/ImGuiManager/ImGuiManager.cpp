@@ -5,7 +5,8 @@
 #include <cassert>
 #include <string>
 
-void ImGuiManager::reserveSrvSlotForImGui_(Dx12Core &core) {
+namespace Chaso {
+void ImGuiManager::ReserveSrvSlotForImGui_(Dx12Core &core) {
   core.SRV().AllocateCPU(1); // スロット 0 を確保（以降は 1〜）
 }
 
@@ -79,7 +80,7 @@ void ImGuiManager::Init(HWND hwnd, Dx12Core &core, bool enableDocking, float jpF
 #endif
 
   // ImGui の有無に関わらずスロット 0 は予約して並びを固定
-  reserveSrvSlotForImGui_(core);
+  ReserveSrvSlotForImGui_(core);
 
   initialized_ = true;
 }
@@ -124,3 +125,5 @@ void ImGuiManager::Shutdown() {
 #endif
   initialized_ = false;
 }
+
+} // namespace Chaso

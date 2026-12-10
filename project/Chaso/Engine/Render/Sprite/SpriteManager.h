@@ -16,9 +16,9 @@
 
 #include "Sprite/Sprite2D.h"
 
+namespace Chaso {
 class TextureManager; // 前方宣言
 
-namespace RC {
 
 /// @class SpriteManager
 /// @brief スプライトリソースを管理するマネージャクラス
@@ -171,4 +171,4 @@ private:
   std::shared_ptr<SpriteMesh2D> quad_; ///< 全スプライト共通の Quad メッシュ
 };
 
-} // namespace RC
+} // namespace Chaso

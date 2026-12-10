@@ -9,15 +9,16 @@
 #include <algorithm>
 #include <cmath>
 
+namespace Chaso {
 // ============================================================================
 // 形状 → AABB
 // ============================================================================
 
 bool ColliderBroadphase::ComputeBounds(const TransformComponent &tr,
                                        const ColliderComponent &col,
-                                       RC::BoundingBox &out) {
+                                       Chaso::BoundingBox &out) {
   // Scene::BuildColliderVolume / ResolveCollisions と同じ式（位置は TransformComponent::position）
-  const RC::Vector3 center = {
+  const Chaso::Vector3 center = {
       tr.position.x + col.center.x * tr.scale.x,
       tr.position.y + col.center.y * tr.scale.y,
       tr.position.z + col.center.z * tr.scale.z};
@@ -25,10 +26,10 @@ bool ColliderBroadphase::ComputeBounds(const TransformComponent &tr,
   if (col.shape == ColliderComponent::Shape::Sphere) {
     const float maxScale = (std::max)({std::abs(tr.scale.x), std::abs(tr.scale.y), std::abs(tr.scale.z)});
     const float r = std::abs(col.radius * maxScale);
-    out = RC::BoundingBox::FromCenterHalf(center, {r, r, r});
+    out = Chaso::BoundingBox::FromCenterHalf(center, {r, r, r});
   } else {
     // Capsule は未実装のため AABB として扱う（Scene 側と同じ）
-    out = RC::BoundingBox::FromCenterHalf(
+    out = Chaso::BoundingBox::FromCenterHalf(
         center, {std::abs(col.size.x * tr.scale.x * 0.5f),
                  std::abs(col.size.y * tr.scale.y * 0.5f),
                  std::abs(col.size.z * tr.scale.z * 0.5f)});
@@ -57,7 +58,7 @@ int32_t ColliderBroadphase::AcquireEntry_() {
 
 void ColliderBroadphase::ReleaseEntry_(int32_t idx) {
   Entry &en = entries_[idx];
-  if (en.proxy != RC::DynamicBVH::kNullNode) {
+  if (en.proxy != Chaso::DynamicBVH::kNullNode) {
     bvh_.DestroyProxy(en.proxy);
   }
   en = Entry{};
@@ -91,7 +92,7 @@ void ColliderBroadphase::Sync(const std::vector<std::shared_ptr<Entity>> &entiti
     auto *tr = e->GetComponent<TransformComponent>();
     if (!tr) continue;
 
-    RC::BoundingBox box;
+    Chaso::BoundingBox box;
     if (!ComputeBounds(*tr, *col, box)) continue;
 
     // コンポーネントに覚えている番号が本当にこのエンティティのものか照合する
@@ -101,10 +102,10 @@ void ColliderBroadphase::Sync(const std::vector<std::shared_ptr<Entity>> &entiti
                        entries_[idx].inUse && entries_[idx].entity == e &&
                        entries_[idx].entityId == e->Id() && entries_[idx].stamp != stamp_;
 
-    const RC::Vector3 center = box.Center();
+    const Chaso::Vector3 center = box.Center();
     if (valid) {
       Entry &en = entries_[idx];
-      const RC::Vector3 disp = {center.x - en.lastCenter.x, center.y - en.lastCenter.y,
+      const Chaso::Vector3 disp = {center.x - en.lastCenter.x, center.y - en.lastCenter.y,
                                 center.z - en.lastCenter.z};
       bvh_.MoveProxy(en.proxy, box, disp);
     } else {
@@ -150,10 +151,10 @@ void ColliderBroadphase::Refresh(Entity *e) {
   auto *tr = e->GetComponent<TransformComponent>();
   if (!tr) return;
 
-  RC::BoundingBox box;
+  Chaso::BoundingBox box;
   if (!ComputeBounds(*tr, *col, box)) return;
-  const RC::Vector3 center = box.Center();
-  const RC::Vector3 disp = {center.x - en.lastCenter.x, center.y - en.lastCenter.y,
+  const Chaso::Vector3 center = box.Center();
+  const Chaso::Vector3 disp = {center.x - en.lastCenter.x, center.y - en.lastCenter.y,
                             center.z - en.lastCenter.z};
   bvh_.MoveProxy(en.proxy, box, disp);
   en.lastCenter = center;
@@ -167,7 +168,7 @@ void ColliderBroadphase::CollectPairs(bool includeAll,
                                       std::vector<std::pair<uint32_t, uint32_t>> &out) const {
   out.clear();
   for (const Entry &a : entries_) {
-    if (!a.inUse || a.proxy == RC::DynamicBVH::kNullNode) continue;
+    if (!a.inUse || a.proxy == Chaso::DynamicBVH::kNullNode) continue;
     if (!includeAll && !a.interesting) continue;
 
     bvh_.Query(bvh_.GetFatAABB(a.proxy), [&](int32_t proxy) {
@@ -184,3 +185,5 @@ void ColliderBroadphase::CollectPairs(bool includeAll,
   // 以前の二重ループ（i 昇順 → j 昇順）と同じ順番で処理されるよう並べる
   std::sort(out.begin(), out.end());
 }
+
+} // namespace Chaso

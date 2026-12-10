@@ -17,8 +17,9 @@
 #include <mutex>
 #include <future>
 
-#include "struct.h"
+#include "EngineTypes.h"
 
+namespace Chaso {
 class ModelObject;
 class ModelMesh;
 
@@ -26,7 +27,6 @@ class TextureManager;   // 前方宣言
 class SRVManager;       // 前方宣言
 class PipelineManager;  // 前方宣言
 
-namespace RC {
 
 class FrameResource; // 前方宣言
 
@@ -73,12 +73,12 @@ public:
   /// @brief ハンドルからモデルオブジェクトの実体を取得する
   /// @param handle モデルハンドル
   /// @return ModelObject へのポインタ。無効なハンドルの場合は nullptr
-  ::ModelObject *Get(int handle);
+  ::Chaso::ModelObject *Get(int handle);
 
   /// @brief ハンドルからモデルオブジェクトの実体を取得する（const 版）
   /// @param handle モデルハンドル
   /// @return ModelObject への const ポインタ。無効なハンドルの場合は nullptr
-  const ::ModelObject *Get(int handle) const;
+  const ::Chaso::ModelObject *Get(int handle) const;
 
   /// @brief ハンドルからモデルのトランスフォーム情報へのポインタを取得する
   /// @param handle モデルハンドル
@@ -161,13 +161,13 @@ public:
   /// @brief 管理している全モデルのうち、CS スキニングが有効かつ未実行のものをまとめて Dispatch する
   /// @param cl    コマンドリスト
   /// @param frame フレームリソース
-  void DispatchAllSkinning(ID3D12GraphicsCommandList* cl, RC::FrameResource& frame);
+  void DispatchAllSkinning(ID3D12GraphicsCommandList* cl, Chaso::FrameResource& frame);
 
 private:
   /// @struct Slot
   /// @brief モデルオブジェクト保持用スロット
   struct Slot {
-    std::unique_ptr<::ModelObject> ptr; ///< モデルオブジェクト実体
+    std::unique_ptr<::Chaso::ModelObject> ptr; ///< モデルオブジェクト実体
     bool inUse = false;                ///< 使用中フラグ
   };
 
@@ -180,16 +180,16 @@ private:
   /// @param path メッシュファイルのパス
   /// @return 共有メッシュオブジェクト（ロードに失敗したら nullptr）
   /// @note ロード中はロックを外すので、別スレッドから同時に呼んでもよい。
-  std::shared_ptr<::ModelMesh> GetOrLoadMesh_(const std::string &path);
+  std::shared_ptr<::Chaso::ModelMesh> GetOrLoadMesh_(const std::string &path);
 
 private:
   ID3D12Device *device_ = nullptr;     ///< デバイス
   TextureManager *texman_ = nullptr;   ///< テクスチャマネージャ
 
   std::vector<Slot> models_;           ///< モデルオブジェクトのリスト
-  std::unordered_map<std::string, std::shared_ptr<::ModelMesh>> meshCache_; ///< メッシュの共有キャッシュ
+  std::unordered_map<std::string, std::shared_ptr<::Chaso::ModelMesh>> meshCache_; ///< メッシュの共有キャッシュ
   /// @brief ロード中のメッシュ（同じパスを同時に要求したタスクは、最初のタスクの結果を待って共有する）
-  std::unordered_map<std::string, std::shared_future<std::shared_ptr<::ModelMesh>>> meshLoading_;
+  std::unordered_map<std::string, std::shared_future<std::shared_ptr<::Chaso::ModelMesh>>> meshLoading_;
 
   mutable std::recursive_mutex mtx_;   ///< 排他制御用ミューテックス
   std::unordered_map<std::string, std::shared_future<void>> loadingTasks_; ///< ロードタスクの管理
@@ -199,4 +199,4 @@ private:
   SRVManager *srvMgr_ = nullptr;           ///< SRV マネージャ（SetSkinningCS で設定）
 };
 
-} // namespace RC
+} // namespace Chaso
