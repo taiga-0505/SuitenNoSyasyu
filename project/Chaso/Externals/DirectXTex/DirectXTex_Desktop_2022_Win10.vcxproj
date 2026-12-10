@@ -108,6 +108,8 @@
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <ExternalWarningLevel>Level4</ExternalWarningLevel>
+      <!-- C4865: VS2026 既定の /Zc:enumTypes で Windows SDK ヘッダに出る警告（外部ライブラリなので抑制） -->
+      <DisableSpecificWarnings>4865;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <SupportJustMyCode>false</SupportJustMyCode>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -135,6 +137,8 @@
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <ExternalWarningLevel>Level4</ExternalWarningLevel>
+      <!-- C4865: VS2026 既定の /Zc:enumTypes で Windows SDK ヘッダに出る警告（外部ライブラリなので抑制） -->
+      <DisableSpecificWarnings>4865;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <GuardEHContMetadata>true</GuardEHContMetadata>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -164,6 +168,8 @@
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <ExternalWarningLevel>Level4</ExternalWarningLevel>
+      <!-- C4865: VS2026 既定の /Zc:enumTypes で Windows SDK ヘッダに出る警告（外部ライブラリなので抑制） -->
+      <DisableSpecificWarnings>4865;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <GuardEHContMetadata>true</GuardEHContMetadata>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -193,6 +199,8 @@
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <ExternalWarningLevel>Level4</ExternalWarningLevel>
+      <!-- C4865: VS2026 既定の /Zc:enumTypes で Windows SDK ヘッダに出る警告（外部ライブラリなので抑制） -->
+      <DisableSpecificWarnings>4865;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <GuardEHContMetadata>true</GuardEHContMetadata>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
