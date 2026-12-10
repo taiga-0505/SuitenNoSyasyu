@@ -188,11 +188,10 @@ inline std::string DisplayName(const Chaso::InputBinding &b) {
   using Device = Chaso::InputBinding::Device;
   if (b.device == Device::MouseWheel) return (b.code > 0) ? "ホイール奥" : "ホイール手前";
   if (b.device == Device::Mouse) {
-    switch (b.code) {
-    case 0: return "左クリック";
-    case 1: return "右クリック";
-    case 2: return "中クリック";
-    default: break;
+    // マウスボタン番号（0 = 左 / 1 = 右 / 2 = 中）→ 表示名
+    static constexpr const char *kMouseButtonNames[] = {"左クリック", "右クリック", "中クリック"};
+    if (b.code >= 0 && b.code < static_cast<int>(std::size(kMouseButtonNames))) {
+      return kMouseButtonNames[b.code];
     }
   }
   std::string s = b.ToString();

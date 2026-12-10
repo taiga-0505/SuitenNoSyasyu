@@ -598,34 +598,11 @@ std::string PipelineManager::MakeKey(std::string_view prefix, BlendMode mode) {
   // ====================
   // キー
   // ====================
-  // ブレンドモード別キー生成
-  const char *suffix = "normal";
-  switch (mode) {
-  case kBlendModeNone:
-    suffix = "none";
-    break;
-  case kBlendModeNormal:
-    suffix = "normal";
-    break;
-  case kBlendModeAdd:
-    suffix = "add";
-    break;
-  case kBlendModeSubtract:
-    suffix = "sub";
-    break;
-  case kBlendModeMultiply:
-    suffix = "mul";
-    break;
-  case kBlendModeScreen:
-    suffix = "screen";
-    break;
-  case kBlendModePremultiplied:
-    suffix = "premul";
-    break;
-  default:
-    suffix = "normal";
-    break;
-  }
+  // ブレンドモード別キー生成（BlendMode の並びと同じ。範囲外は normal）
+  static constexpr const char *kSuffixes[] = {"none", "normal", "add", "sub", "mul", "screen", "premul"};
+  static_assert(std::size(kSuffixes) == kBlendModePremultiplied + 1, "kSuffixes は BlendMode と同じ数だけ並べる");
+  const int mi = static_cast<int>(mode);
+  const char *suffix = (mi >= 0 && mi < static_cast<int>(std::size(kSuffixes))) ? kSuffixes[mi] : kSuffixes[kBlendModeNormal];
 
   std::string key;
   key.reserve(prefix.size() + 1 + 8);

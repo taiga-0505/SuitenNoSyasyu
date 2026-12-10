@@ -124,12 +124,8 @@ struct InputBinding {
 
   /// @brief マウスボタン名
   static const char *MouseName(int button) {
-    switch (button) {
-    case 0: return "Left";
-    case 1: return "Right";
-    case 2: return "Middle";
-    default: return nullptr;
-    }
+    static constexpr const char *kNames[] = {"Left", "Right", "Middle"}; // ボタン番号 0 / 1 / 2
+    return (button >= 0 && button < static_cast<int>(std::size(kNames))) ? kNames[button] : nullptr;
   }
 
   /// @brief "Key:SPACE" などの文字列から作る

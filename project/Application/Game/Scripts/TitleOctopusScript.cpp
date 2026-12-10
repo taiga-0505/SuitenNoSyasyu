@@ -387,6 +387,32 @@ private:
   static constexpr int kTentacles = 8;
   static constexpr int kSegments = 6;
   static constexpr int kPartCount = kTentacleStart + kTentacles * kSegments;
+
+  /// @brief 頭まわりの部位が使う色
+  enum class PartColor { Body, Eye, Pupil };
+
+  /// @brief 頭まわりの部位 1 つ分のデータ（parts_ の添字 kMantle 〜 kPupilR と同じ並び）
+  /// @details 大きさは scale 1 のとき（球の半径）。+Z が顔の前、+Y が上。
+  ///          joint / restPitch は octopus.glb の骨（scripts/modelgen/models.py の build_octopus と対応）。
+  struct HeadPartSpec {
+    const char *entityName; ///< プリミティブで描くときのエンティティ名
+    const char *joint;      ///< モデルの骨の名前
+    RC::Vector3 size;       ///< scale 1 のときの大きさ
+    PartColor color;        ///< 色
+    float restPitch;        ///< rest の X 軸回転（ラジアン。0 なら回さない）
+  };
+
+  /// @brief 頭まわりの部位のデータ表
+  static constexpr HeadPartSpec kHeadParts[kTentacleStart] = {
+      // 外套膜はモデルで後ろを持ち上げた形で作ってある
+      {"TitleOctopus_Mantle", "mantle", {0.46f, 0.40f, 0.58f}, PartColor::Body, 0.55f},
+      {"TitleOctopus_Face", "head", {0.42f, 0.36f, 0.40f}, PartColor::Body, 0.0f},
+      {"TitleOctopus_Eye", "eye_L", {0.12f, 0.11f, 0.12f}, PartColor::Eye, 0.0f},
+      {"TitleOctopus_Eye", "eye_R", {0.12f, 0.11f, 0.12f}, PartColor::Eye, 0.0f},
+      {"TitleOctopus_Pupil", "pupil_L", {0.06f, 0.05f, 0.07f}, PartColor::Pupil, 0.0f},
+      {"TitleOctopus_Pupil", "pupil_R", {0.06f, 0.05f, 0.07f}, PartColor::Pupil, 0.0f},
+  };
+
   static constexpr int kBuildPerFrame = 3;     ///< 1 フレームに作る部位の数
   static constexpr float kRiseDeepTime = 0.9f; ///< 深い所から泡の帯の手前まで上がってくる秒数（影が濃くなる）
   static constexpr float kRisePopTime = 0.22f; ///< 泡の帯を抜けて水面へ顔を出す秒数
@@ -523,35 +549,15 @@ private:
       if (i >= kPartCount) return;
       Part p;
       std::shared_ptr<Entity> e;
-      // 大きさは scale 1 のとき（球は半径、円柱は半径 × 高さ）。+Z が顔の前、+Y が上
-      // joint / restRot は octopus.glb の骨（scripts/modelgen/models.py の build_octopus と対応）
-      // ※ この switch は部位ごとの「データ（大きさ・骨の名前・色）」を埋めるだけで、振る舞いは分岐しない。
-      //   作った後の部位はすべて同じ PlacePart で扱うので、部位ごとの派生クラスにはせずデータで表す。
-      switch (i) {
-      case kMantle:
-        if (!useModel) e = MakePrimitive(scene, "TitleOctopus_Mantle", PrimitiveType::Sphere, bodyColor);
-        p.size = {0.46f, 0.40f, 0.58f};
-        p.joint = "mantle";
-        p.restRot = PartPose::RotX(0.55f); // モデルの外套膜は後ろを持ち上げた形で作ってある
-        break;
-      case kFace:
-        if (!useModel) e = MakePrimitive(scene, "TitleOctopus_Face", PrimitiveType::Sphere, bodyColor);
-        p.size = {0.42f, 0.36f, 0.40f};
-        p.joint = "head";
-        break;
-      case kEyeL:
-      case kEyeR:
-        if (!useModel) e = MakePrimitive(scene, "TitleOctopus_Eye", PrimitiveType::Sphere, eyeColor);
-        p.size = {0.12f, 0.11f, 0.12f};
-        p.joint = (i == kEyeL) ? "eye_L" : "eye_R";
-        break;
-      case kPupilL:
-      case kPupilR:
-        if (!useModel) e = MakePrimitive(scene, "TitleOctopus_Pupil", PrimitiveType::Sphere, pupilColor);
-        p.size = {0.06f, 0.05f, 0.07f};
-        p.joint = (i == kPupilL) ? "pupil_L" : "pupil_R";
-        break;
-      default: {
+      // 作った後の部位はすべて同じ PlacePart で扱うので、部位ごとの違いはデータ（大きさ・骨の名前・色）で表す。
+      if (i < kTentacleStart) {
+        // 頭まわり：データ表から引く
+        const HeadPartSpec &spec = kHeadParts[i];
+        if (!useModel) e = MakePrimitive(scene, spec.entityName, PrimitiveType::Sphere, ColorOf(spec.color));
+        p.size = spec.size;
+        p.joint = spec.joint;
+        if (spec.restPitch != 0.0f) p.restRot = PartPose::RotX(spec.restPitch);
+      } else {
         // 足：根元から先へ細くなる球。1 本おきに少し色を変えて足の区切りを見せる
         const int k = (i - kTentacleStart) % kSegments;
         const int t = (i - kTentacleStart) / kSegments;
@@ -564,12 +570,18 @@ private:
         // rest の足 t は +Z から (t + 0.5) × 45° 回した向きへ水平に伸びている
         p.restRot = PartPose::RotY((static_cast<float>(t) + 0.5f) * (PartPose::kTwoPi / static_cast<float>(kTentacles)));
         p.leg = true;
-        break;
-      }
       }
       p.entity = e;
       parts_.push_back(p);
     }
+  }
+
+  /// @brief 部位の色の種類から実際の色を返す
+  /// @param c 色の種類
+  /// @return Inspector で設定された色
+  const RC::Vector4 &ColorOf(PartColor c) const {
+    const RC::Vector4 *colors[] = {&bodyColor, &eyeColor, &pupilColor}; // PartColor と同じ並び
+    return *colors[static_cast<int>(c)];
   }
 
   /// @brief プリミティブのエンティティを 1 つ作る（非アクティブ・画面外で作る）

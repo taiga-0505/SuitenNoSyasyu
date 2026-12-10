@@ -151,12 +151,10 @@ inline const InkFadeStyle &InkFadeStyle::FromKind(int kind) {
   static const InkSplashFade splash{};
   static const InkSmokeFade smoke{};
   static const InkFlashFade flash{};
-  // タグ（int）→ クラスの対応はここ 1 か所だけ。粒の更新側はもう種類を知らない
-  switch (kind) {
-  case 0: return splash;
-  case 1: return smoke;
-  default: return flash;
-  }
+  // タグ（int）→ クラスの対応はここ 1 か所だけ（この表の並び）。粒の更新側はもう種類を知らない
+  static const InkFadeStyle *const kStyles[] = {&splash, &smoke, &flash};
+  constexpr int kLast = static_cast<int>(std::size(kStyles)) - 1;
+  return *kStyles[(kind >= 0 && kind < kLast) ? kind : kLast]; // 範囲外は最後（flash）
 }
 
 } // namespace OctopusDetail

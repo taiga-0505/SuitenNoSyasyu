@@ -188,21 +188,21 @@ constexpr uint32_t kSpkBackCenter = 0x100;
 /// @param channels 出力のチャンネル数
 /// @return チャンネルマスク（未知のチャンネル数ならステレオ）
 uint32_t DefaultChannelMask_(uint32_t channels) {
-  switch (channels) {
-  case 1: return kSpkFrontCenter;
-  case 2: return kSpkFrontLeft | kSpkFrontRight;
-  case 3: return kSpkFrontLeft | kSpkFrontRight | kSpkLowFrequency;
-  case 4: return kSpkFrontLeft | kSpkFrontRight | kSpkBackLeft | kSpkBackRight;
-  case 5: return kSpkFrontLeft | kSpkFrontRight | kSpkLowFrequency | kSpkBackLeft | kSpkBackRight;
-  case 6: return kSpkFrontLeft | kSpkFrontRight | kSpkFrontCenter | kSpkLowFrequency | kSpkBackLeft | kSpkBackRight;
-  case 7:
-    return kSpkFrontLeft | kSpkFrontRight | kSpkFrontCenter | kSpkLowFrequency | kSpkBackLeft | kSpkBackRight |
-           kSpkBackCenter;
-  case 8:
-    return kSpkFrontLeft | kSpkFrontRight | kSpkFrontCenter | kSpkLowFrequency | kSpkBackLeft | kSpkBackRight |
-           kSpkFrontLeftOfCenter | kSpkFrontRightOfCenter;
-  default: return kSpkFrontLeft | kSpkFrontRight;
-  }
+  constexpr uint32_t kStereo = kSpkFrontLeft | kSpkFrontRight;
+  constexpr uint32_t k5_1 = kSpkFrontLeft | kSpkFrontRight | kSpkFrontCenter | kSpkLowFrequency | kSpkBackLeft | kSpkBackRight;
+  // 添字 = チャンネル数（0 は使わない）
+  static constexpr uint32_t kMasks[] = {
+      kStereo,                                                                    // 0（未使用）
+      kSpkFrontCenter,                                                            // 1: モノラル
+      kStereo,                                                                    // 2: ステレオ
+      kStereo | kSpkLowFrequency,                                                 // 3: 2.1
+      kStereo | kSpkBackLeft | kSpkBackRight,                                     // 4: クアッド
+      kStereo | kSpkLowFrequency | kSpkBackLeft | kSpkBackRight,                  // 5: 4.1
+      k5_1,                                                                       // 6: 5.1
+      k5_1 | kSpkBackCenter,                                                      // 7: 6.1
+      k5_1 | kSpkFrontLeftOfCenter | kSpkFrontRightOfCenter,                      // 8: 7.1
+  };
+  return (channels >= 1 && channels < std::size(kMasks)) ? kMasks[channels] : kStereo;
 }
 
 } // namespace

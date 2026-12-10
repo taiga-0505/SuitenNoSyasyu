@@ -67,56 +67,41 @@ void GraphicsPipeline::BuildEx(const D3D12_INPUT_ELEMENT_DESC *inputElems,
   if (opt.enableAlphaBlend && m == kBlendModeNone)
     m = kBlendModeNormal;
 
-  if (m == kBlendModeNone) {
-    rt.BlendEnable = FALSE;
-    rt.SrcBlend = D3D12_BLEND_ONE;
-    rt.DestBlend = D3D12_BLEND_ZERO;
-    rt.BlendOp = D3D12_BLEND_OP_ADD;
-    rt.SrcBlendAlpha = D3D12_BLEND_ONE;
-    rt.DestBlendAlpha = D3D12_BLEND_ZERO;
-    rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-  } else {
-    rt.BlendEnable = TRUE;
-    switch (m) {
-    case kBlendModeNormal: // Src * SrcA + Dest * (1 - SrcA)
-      rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-      rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-      rt.BlendOp = D3D12_BLEND_OP_ADD;
-      break;
-    case kBlendModeAdd: // Src * SrcA + Dest * 1
-      rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-      rt.DestBlend = D3D12_BLEND_ONE;
-      rt.BlendOp = D3D12_BLEND_OP_ADD;
-      break;
-    case kBlendModeSubtract: // Dest * 1 - Src * SrcA
-      rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-      rt.DestBlend = D3D12_BLEND_ONE;
-      rt.BlendOp = D3D12_BLEND_OP_REV_SUBTRACT; // D - S
-      break;
-    case kBlendModeMultiply: // Src * 0 + Dest * Src
-      rt.SrcBlend = D3D12_BLEND_ZERO;
-      rt.DestBlend = D3D12_BLEND_SRC_COLOR;
-      rt.BlendOp = D3D12_BLEND_OP_ADD;
-      break;
-    case kBlendModeScreen: // Src * (1 - Dest) + Dest * 1
-      rt.SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-      rt.DestBlend = D3D12_BLEND_ONE;
-      rt.BlendOp = D3D12_BLEND_OP_ADD;
-      break;
-    case kBlendModePremultiplied: // Src * 1 + Dest * (1 - SrcA)
-      rt.SrcBlend = D3D12_BLEND_ONE;
-      rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-      rt.BlendOp = D3D12_BLEND_OP_ADD;
-      break;
-    default:
-      break;
-    }
-    // アルファのブレンドは基本「保持」寄りに
-    rt.SrcBlendAlpha = D3D12_BLEND_ONE;
-    rt.DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
-    rt.BlendOpAlpha = (m == kBlendModeSubtract) ? D3D12_BLEND_OP_REV_SUBTRACT
-                                                : D3D12_BLEND_OP_ADD;
-  }
+  // ブレンドモードごとの設定表（BlendMode の並びと同じ）。アルファのブレンドは基本「保持」寄りにする
+  struct BlendSpec {
+    BOOL enable;
+    D3D12_BLEND src, dest;
+    D3D12_BLEND_OP op;
+    D3D12_BLEND srcAlpha, destAlpha;
+    D3D12_BLEND_OP opAlpha;
+  };
+  static constexpr BlendSpec kBlendSpecs[] = {
+      // None: ブレンド無し
+      {FALSE, D3D12_BLEND_ONE, D3D12_BLEND_ZERO, D3D12_BLEND_OP_ADD, D3D12_BLEND_ONE, D3D12_BLEND_ZERO, D3D12_BLEND_OP_ADD},
+      // Normal: Src * SrcA + Dest * (1 - SrcA)
+      {TRUE, D3D12_BLEND_SRC_ALPHA, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD, D3D12_BLEND_ONE, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD},
+      // Add: Src * SrcA + Dest * 1
+      {TRUE, D3D12_BLEND_SRC_ALPHA, D3D12_BLEND_ONE, D3D12_BLEND_OP_ADD, D3D12_BLEND_ONE, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD},
+      // Subtract: Dest * 1 - Src * SrcA
+      {TRUE, D3D12_BLEND_SRC_ALPHA, D3D12_BLEND_ONE, D3D12_BLEND_OP_REV_SUBTRACT, D3D12_BLEND_ONE, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_REV_SUBTRACT},
+      // Multiply: Src * 0 + Dest * Src
+      {TRUE, D3D12_BLEND_ZERO, D3D12_BLEND_SRC_COLOR, D3D12_BLEND_OP_ADD, D3D12_BLEND_ONE, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD},
+      // Screen: Src * (1 - Dest) + Dest * 1
+      {TRUE, D3D12_BLEND_INV_DEST_COLOR, D3D12_BLEND_ONE, D3D12_BLEND_OP_ADD, D3D12_BLEND_ONE, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD},
+      // Premultiplied: Src * 1 + Dest * (1 - SrcA)
+      {TRUE, D3D12_BLEND_ONE, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD, D3D12_BLEND_ONE, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD},
+  };
+  static_assert(std::size(kBlendSpecs) == kBlendModePremultiplied + 1, "kBlendSpecs は BlendMode と同じ数だけ並べる");
+
+  const int mi = static_cast<int>(m);
+  const BlendSpec &spec = kBlendSpecs[(mi >= 0 && mi < static_cast<int>(std::size(kBlendSpecs))) ? mi : kBlendModeNormal];
+  rt.BlendEnable = spec.enable;
+  rt.SrcBlend = spec.src;
+  rt.DestBlend = spec.dest;
+  rt.BlendOp = spec.op;
+  rt.SrcBlendAlpha = spec.srcAlpha;
+  rt.DestBlendAlpha = spec.destAlpha;
+  rt.BlendOpAlpha = spec.opAlpha;
   d.BlendState = b;
 
   // 深度ステンシル

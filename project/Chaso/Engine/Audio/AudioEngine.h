@@ -38,14 +38,11 @@ enum class AudioBus : int {
 /// @param bus バス
 /// @return 英語の短い名前
 inline const char *AudioBusName(AudioBus bus) {
-  switch (bus) {
-  case AudioBus::BGM: return "BGM";
-  case AudioBus::SE: return "SE";
-  case AudioBus::Voice: return "Voice";
-  case AudioBus::Ambience: return "Ambience";
-  case AudioBus::Foley: return "Foley";
-  default: return "?";
-  }
+  // AudioBus の並びと同じ
+  static constexpr const char *kNames[] = {"BGM", "SE", "Voice", "Ambience", "Foley"};
+  static_assert(std::size(kNames) == static_cast<size_t>(AudioBus::Count), "kNames は AudioBus と同じ数だけ並べる");
+  const int i = static_cast<int>(bus);
+  return (i >= 0 && i < static_cast<int>(AudioBus::Count)) ? kNames[i] : "?";
 }
 
 /// @brief バスのビットマスク（ダッキング対象の指定などに使う）
