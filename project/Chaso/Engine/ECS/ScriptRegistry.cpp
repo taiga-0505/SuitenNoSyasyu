@@ -13,12 +13,12 @@ std::vector<std::string>& ScriptRegistry::GetNames() {
 void ScriptRegistry::Register(const std::string& name, InstantiateFn func) {
     auto& registry = GetRegistry();
     if (registry.find(name) == registry.end()) {
-        registry[name] = func;
+        registry[name] = std::move(func);
         GetNames().push_back(name);
     }
 }
 
-ScriptableEntity* ScriptRegistry::Instantiate(const std::string& name) {
+std::unique_ptr<ScriptableEntity> ScriptRegistry::Instantiate(const std::string& name) {
     auto& registry = GetRegistry();
     auto it = registry.find(name);
     if (it != registry.end()) {

@@ -2,6 +2,7 @@
 #include <string>
 #include <unordered_map>
 #include <functional>
+#include <memory>
 #include <vector>
 #include "ScriptableEntity.h"
 
@@ -10,7 +11,7 @@
 /// @details エディタ UI などから、C++ スクリプトを名前だけで動的に生成できるようにする。
 class ScriptRegistry {
 public:
-    using InstantiateFn = std::function<ScriptableEntity*()>; ///< スクリプトを new して返す生成関数
+    using InstantiateFn = std::function<std::unique_ptr<ScriptableEntity>()>; ///< スクリプトを生成して返す生成関数
 
     /// @brief スクリプトの型を名前で登録する
     /// @param name 登録名（通常は型名）
@@ -21,7 +22,7 @@ public:
     /// @brief 名前からスクリプトを生成する
     /// @param name 登録名
     /// @return 生成したスクリプト（未登録の名前なら nullptr）。所有権は呼び出し側に移る
-    static ScriptableEntity* Instantiate(const std::string& name);
+    static std::unique_ptr<ScriptableEntity> Instantiate(const std::string& name);
 
     /// @brief 登録済みのスクリプト名一覧を取得する
     /// @return 登録順に並んだスクリプト名の配列
@@ -43,7 +44,7 @@ private:
     namespace { \
         struct ScriptRegisterer_##Type { \
             ScriptRegisterer_##Type() { \
-                ScriptRegistry::Register(#Type, []() { return new Type(); }); \
+                ScriptRegistry::Register(#Type, []() -> std::unique_ptr<ScriptableEntity> { return std::make_unique<Type>(); }); \
             } \
         }; \
         static ScriptRegisterer_##Type g_ScriptRegisterer_##Type; \

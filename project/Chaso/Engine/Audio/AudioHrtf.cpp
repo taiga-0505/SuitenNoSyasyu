@@ -12,6 +12,7 @@
 #include <windows.h>
 #include <mmreg.h> // WAVE_FORMAT_IEEE_FLOAT / WAVEFORMATEXTENSIBLE
 #include <xapo.h>  // IXAPO（基底クラスは使わず自前で実装するので xapobase.lib は不要）
+#include <wrl/implements.h> // RuntimeClass / Make（COM オブジェクトの参照カウントと生成）
 
 #include "steamaudio/include/phonon.h"
 
@@ -47,8 +48,14 @@ struct State {
 
 /// @brief 状態（静的破棄順の問題を避けるため解放しない）
 State &S() {
-  static State *s = new State();
-  return *s;
+  // デストラクタを呼ばない共用体に置くことで、new を使わずに「破棄されない static」を作る
+  union Holder {
+    State state;
+    Holder() : state() {}
+    ~Holder() {} // state のデストラクタは呼ばない
+  };
+  static Holder holder;
+  return holder.state;
 }
 
 /// @brief ブロック長（Steam Audio の frameSize）。XAudio2 の処理単位（10ms）に合わせる
@@ -151,7 +158,8 @@ namespace AudioHrtf {
 ///          それ以外のフレーム数が来たら FIFO 方式に切り替え、入力をため、blockFrames_ 単位で
 ///          Steam Audio に渡し、結果を出力 FIFO から同じフレーム数だけ取り出す。
 ///          切り替え時に出力 FIFO へ 1 ブロック分の無音を入れるので、取り出し不足は起きない（以後 遅延 1 ブロック）。
-class Effect final : public IXAPO {
+/// @note IUnknown（参照カウント・QueryInterface）は WRL の RuntimeClass に任せ、生成は Make で行う。
+class Effect final : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>, IXAPO> {
 public:
   Effect() = default;
 
@@ -161,28 +169,6 @@ public:
     dirY_.store(y, std::memory_order_relaxed);
     dirZ_.store(z, std::memory_order_relaxed);
     blend_.store(blend, std::memory_order_relaxed);
-  }
-
-  // --- IUnknown ---
-  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void **ppv) override {
-    if (!ppv) {
-      return E_POINTER;
-    }
-    if (riid == __uuidof(IUnknown) || riid == __uuidof(IXAPO)) {
-      *ppv = static_cast<IXAPO *>(this);
-      AddRef();
-      return S_OK;
-    }
-    *ppv = nullptr;
-    return E_NOINTERFACE;
-  }
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++ref_; }
-  ULONG STDMETHODCALLTYPE Release() override {
-    const ULONG r = --ref_;
-    if (r == 0) {
-      delete this;
-    }
-    return r;
   }
 
   // --- IXAPO ---
@@ -429,7 +415,6 @@ private:
     hrtf_ = nullptr; // HRTF はキャッシュが持つ
   }
 
-  std::atomic<ULONG> ref_{1};
   std::atomic<float> dirX_{0.0f};
   std::atomic<float> dirY_{0.0f};
   std::atomic<float> dirZ_{1.0f};
@@ -460,7 +445,7 @@ EffectPtr CreateEffect() {
   if (!IsAvailable()) {
     return nullptr;
   }
-  return EffectPtr(new Effect()); // 参照 1
+  return EffectPtr(Microsoft::WRL::Make<Effect>().Detach()); // 参照 1 の状態で EffectPtr（Release で破棄）に渡す
 }
 
 IUnknown *AsXapo(Effect *e) { return e ? static_cast<IXAPO *>(e) : nullptr; }

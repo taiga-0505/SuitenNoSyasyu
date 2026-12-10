@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <format>
 #include <mmdeviceapi.h> // 出力デバイスの変更通知（IMMNotificationClient）と種類の判定
+#include <wrl/implements.h> // RuntimeClass / Make（COM オブジェクトの参照カウントと生成）
 #include <x3daudio.h>    // 3D 音響（定位・ドップラーの計算）。xaudio2.lib に含まれる
 #include <xapofx.h>      // CreateFX（マスターのリミッター）。xaudio2.lib に含まれる
 #include <xaudio2fx.h>   // XAudio2CreateReverb / I3DL2 プリセット（部屋の響き）
@@ -260,34 +261,14 @@ struct AudioEngine::StreamState {
 // ================================================================
 /// @details IMMNotificationClient（既定デバイスの変更）と IXAudio2EngineCallback（致命的エラー = デバイス喪失）を
 ///          受け取り、フラグを立てるだけ。実際の作り直しはメインスレッドの Update() で行う。
-struct AudioEngine::DeviceWatcher final : public IMMNotificationClient, public IXAudio2EngineCallback {
-  std::atomic<ULONG> ref{1};                ///< 参照カウント
+///          IUnknown（参照カウント・QueryInterface）は WRL の RuntimeClass に任せ、生成は Make で行う。
+struct AudioEngine::DeviceWatcher final
+    : public Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>, IMMNotificationClient>,
+      public IXAudio2EngineCallback {
   std::atomic<bool> deviceChanged{false};   ///< 既定の出力デバイスが変わった
   std::atomic<bool> criticalError{false};   ///< XAudio2 が致命的エラーを報告した（デバイス喪失など）
   Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator; ///< デバイス列挙（種類の判定にも使う）
   bool registered = false;                  ///< 通知を登録できたか
-
-  // --- IUnknown ---
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++ref; }
-  ULONG STDMETHODCALLTYPE Release() override {
-    const ULONG r = --ref;
-    if (r == 0) {
-      delete this;
-    }
-    return r;
-  }
-  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void **ppv) override {
-    if (!ppv) {
-      return E_POINTER;
-    }
-    if (riid == __uuidof(IUnknown) || riid == __uuidof(IMMNotificationClient)) {
-      *ppv = static_cast<IMMNotificationClient *>(this);
-      AddRef();
-      return S_OK;
-    }
-    *ppv = nullptr;
-    return E_NOINTERFACE;
-  }
 
   // --- IMMNotificationClient（別スレッドから呼ばれる。フラグを立てるだけ）---
   HRESULT STDMETHODCALLTYPE OnDeviceStateChanged(LPCWSTR, DWORD) override { return S_OK; }
@@ -305,9 +286,6 @@ struct AudioEngine::DeviceWatcher final : public IMMNotificationClient, public I
   void STDMETHODCALLTYPE OnProcessingPassStart() override {}
   void STDMETHODCALLTYPE OnProcessingPassEnd() override {}
   void STDMETHODCALLTYPE OnCriticalError(HRESULT) override { criticalError = true; }
-
-private:
-  ~DeviceWatcher() = default; // Release() 経由でのみ破棄する
 };
 
 void AudioEngine::DeviceWatcherDeleter::operator()(DeviceWatcher *w) const noexcept {
@@ -329,8 +307,14 @@ AudioEngine &AudioEngine::Get() {
   // 関数ローカル static だと、エンティティ（コンポーネント）の破棄より先に
   // エンジンが破棄される順序になり得る。コンポーネントのデストラクタから
   // UnloadClip() を呼ぶため、意図的に解放しないインスタンスにしておく。
-  static AudioEngine *instance = new AudioEngine();
-  return *instance;
+  // （デストラクタを呼ばない共用体に置くことで、new を使わずに「破棄されない static」を作る）
+  union Holder {
+    AudioEngine engine;
+    Holder() : engine() {}
+    ~Holder() {} // engine のデストラクタは呼ばない
+  };
+  static Holder holder;
+  return holder.engine;
 }
 
 AudioEngine::~AudioEngine() = default; // 不完全型（DeviceWatcher）を持つため .cpp で定義する
@@ -352,18 +336,20 @@ bool AudioEngine::Init() {
 
   // デバイス変更の監視（失敗しても再生には影響しない。追従しなくなるだけ）
   if (!watcher_) {
-    auto *w = new DeviceWatcher();
-    HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&w->enumerator));
-    if (SUCCEEDED(hr) && w->enumerator) {
-      hr = w->enumerator->RegisterEndpointNotificationCallback(w);
-      w->registered = SUCCEEDED(hr);
+    // 参照 1 の状態で受け取り、watcher_ のデリータ（Release）に持たせる
+    watcher_.reset(Microsoft::WRL::Make<DeviceWatcher>().Detach());
+    if (DeviceWatcher *w = watcher_.get()) {
+      HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&w->enumerator));
+      if (SUCCEEDED(hr) && w->enumerator) {
+        hr = w->enumerator->RegisterEndpointNotificationCallback(w);
+        w->registered = SUCCEEDED(hr);
+      }
+      if (!w->registered) {
+        Log::Print(std::format("[Audio] Device change notification unavailable (hr=0x{:08X})。"
+                               "ヘッドホンの抜き差しには XAudio2 の既定動作でのみ追従します",
+                               static_cast<unsigned>(hr)));
+      }
     }
-    if (!w->registered) {
-      Log::Print(std::format("[Audio] Device change notification unavailable (hr=0x{:08X})。"
-                             "ヘッドホンの抜き差しには XAudio2 の既定動作でのみ追従します",
-                             static_cast<unsigned>(hr)));
-    }
-    watcher_.reset(w);
   }
 
   // HRTF（Steam Audio）。phonon.dll が無ければ X3DAudio のパンニングで鳴らす

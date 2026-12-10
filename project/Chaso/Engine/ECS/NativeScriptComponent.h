@@ -4,6 +4,7 @@
 #include "ScriptRegistry.h"
 #include "Common/FrameProfiler.h"
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -14,10 +15,9 @@ public:
   /// @struct ScriptEntry
   /// @brief スクリプト 1 本分の登録情報
   struct ScriptEntry {
-    ScriptableEntity* instance = nullptr;                  ///< 生成済みのインスタンス（未生成なら nullptr）
+    std::unique_ptr<ScriptableEntity> instance;            ///< 生成済みのインスタンス（未生成なら nullptr）
     std::string scriptTypeName;                            ///< スクリプトの型名（シリアライズ用）
-    std::function<ScriptableEntity*()> InstantiateScript;  ///< インスタンスの生成関数（生成に失敗したら nullptr にする）
-    std::function<void(ScriptEntry&)> DestroyScript;       ///< インスタンスの破棄関数
+    ScriptRegistry::InstantiateFn InstantiateScript;       ///< インスタンスの生成関数（生成に失敗したら nullptr にする）
     nlohmann::json pendingData;                            ///< 生成時に Deserialize へ渡すデータ
     const char* profileName = nullptr; ///< FrameProfiler の区間名（Intern 済み。ランタイム専用）
   };
@@ -42,10 +42,7 @@ public:
   /// @note instance を nullptr に戻すので二度呼んでも二重解放にならない。
   void DestroyAllScripts() {
     for (auto& entry : scripts) {
-      if (entry.instance && entry.DestroyScript) {
-        entry.instance->OnDestroy();
-        entry.DestroyScript(entry);
-      }
+      DestroyEntry_(entry);
     }
     scripts.clear();
   }
@@ -55,13 +52,9 @@ public:
   /// @note インスタンスは次の Update で生成される。
   template <typename T> void AddScript() {
     ScriptEntry entry;
-    entry.InstantiateScript = []() { return static_cast<ScriptableEntity*>(new T()); };
-    entry.DestroyScript = [](ScriptEntry& se) {
-      delete se.instance;
-      se.instance = nullptr;
-    };
+    entry.InstantiateScript = []() -> std::unique_ptr<ScriptableEntity> { return std::make_unique<T>(); };
     entry.scriptTypeName = typeid(T).name();
-    scripts.push_back(entry);
+    scripts.push_back(std::move(entry));
   }
 
   /// @brief ScriptRegistry に登録された名前でスクリプトを追加する
@@ -73,11 +66,7 @@ public:
     ScriptEntry entry;
     entry.scriptTypeName = name;
     entry.InstantiateScript = [name]() { return ScriptRegistry::Instantiate(name); };
-    entry.DestroyScript = [](ScriptEntry& se) {
-      delete se.instance;
-      se.instance = nullptr;
-    };
-    scripts.push_back(entry);
+    scripts.push_back(std::move(entry));
   }
 
   /// @brief scripts の添え字を指定してスクリプトを取り除く
@@ -85,11 +74,7 @@ public:
   /// @note 生成済みなら OnDestroy() を呼んでから破棄する。
   void RemoveScriptAtIndex(size_t index) {
     if (index < scripts.size()) {
-      auto& entry = scripts[index];
-      if (entry.instance && entry.DestroyScript) {
-        entry.instance->OnDestroy();
-        entry.DestroyScript(entry);
-      }
+      DestroyEntry_(scripts[index]);
       scripts.erase(scripts.begin() + index);
     }
   }
@@ -178,13 +163,7 @@ public:
   /// @note 既存のスクリプトはすべて OnDestroy() してから破棄する。各スクリプトのデータは
   ///       pendingData に入れ、次の Update で生成するときに渡す。
   void Deserialize(const nlohmann::json& j) override {
-    for (auto& entry : scripts) {
-      if (entry.instance && entry.DestroyScript) {
-        entry.instance->OnDestroy();
-        entry.DestroyScript(entry);
-      }
-    }
-    scripts.clear();
+    DestroyAllScripts();
 
     if (j.contains("scriptTypeNames") && j["scriptTypeNames"].is_array()) {
       auto names = j["scriptTypeNames"].get<std::vector<std::string>>();
@@ -204,6 +183,16 @@ public:
   }
 
 private:
+  /// @brief 生成済みのスクリプトに OnDestroy() を通知して破棄する
+  /// @param entry 対象のスクリプト（未生成なら何もしない）
+  /// @note instance を空に戻すので二度呼んでも二重解放にならない。
+  static void DestroyEntry_(ScriptEntry& entry) {
+    if (entry.instance) {
+      entry.instance->OnDestroy();
+      entry.instance.reset();
+    }
+  }
+
   /// @brief 1 つのスクリプトを未生成なら生成し、pendingData の Deserialize と OnCreate を行う
   /// @param entry 対象のスクリプト
   /// @details 生成に失敗したスクリプトは、以後生成を試みない。
