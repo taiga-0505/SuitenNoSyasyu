@@ -122,7 +122,7 @@ public:
   /// @param cachedPSO  キャッシュされた PSO データ（任意）
   /// @note キャッシュ付きで生成に失敗した場合はキャッシュ無しで作り直し、IsCacheFallback が true になる。
   void BuildEx(const D3D12_INPUT_ELEMENT_DESC *inputElems, UINT elemCount,
-                D3D12_SHADER_BYTECODE vs, D3D12_SHADER_BYTECODE ps,
+                const D3D12_SHADER_BYTECODE &vs, const D3D12_SHADER_BYTECODE &ps,
                 DXGI_FORMAT rtvFmt, DXGI_FORMAT dsvFmt,
                 const GPipelineOptions &opt,
                 const D3D12_CACHED_PIPELINE_STATE &cachedPSO);

@@ -44,7 +44,7 @@ void Term();
 /// @param camWorldPos カメラのワールド座標
 /// @note View / Proj は各オブジェクトの Update に渡され、camWorldPos はシェーダー側で使える。
 void SetCamera(const Matrix4x4 &view, const Matrix4x4 &proj,
-               const RC::Vector3 camWorldPos);
+               const RC::Vector3 &camWorldPos);
 
 // ==============================
 // ライト用

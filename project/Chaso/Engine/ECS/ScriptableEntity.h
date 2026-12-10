@@ -137,7 +137,7 @@ public:
   /// @return 当たれば true（シーン未設定なら false）
   /// @note 実体は Scene.cpp
   bool Raycast(const RC::Vector3& origin, const RC::Vector3& direction, float maxDistance,
-               RaycastHit& outHit, QueryFilter filter = {});
+               RaycastHit& outHit, const QueryFilter& filter = {});
 
   /// @brief 球を飛ばして最も近い当たりを返す（Scene::SphereCast の省略形）
   /// @param origin      球の中心の起点
@@ -149,7 +149,7 @@ public:
   /// @return 当たれば true（シーン未設定なら false）
   /// @note 実体は Scene.cpp
   bool SphereCast(const RC::Vector3& origin, float radius, const RC::Vector3& direction,
-                  float maxDistance, RaycastHit& outHit, QueryFilter filter = {});
+                  float maxDistance, RaycastHit& outHit, const QueryFilter& filter = {});
 
   /// @brief プレハブを生成してシーンに追加する（Scene::InstantiatePrefab の省略形）
   /// @param path     プレハブのパス（"Prefabs/Bullet" など）

@@ -17,8 +17,8 @@ void GraphicsPipeline::Term() {
 }
 
 void GraphicsPipeline::BuildEx(const D3D12_INPUT_ELEMENT_DESC *inputElems,
-                               UINT elemCount, D3D12_SHADER_BYTECODE vs,
-                               D3D12_SHADER_BYTECODE ps, DXGI_FORMAT rtvFmt,
+                               UINT elemCount, const D3D12_SHADER_BYTECODE &vs,
+                               const D3D12_SHADER_BYTECODE &ps, DXGI_FORMAT rtvFmt,
                                DXGI_FORMAT dsvFmt,
                                const GPipelineOptions &opt,
                                const D3D12_CACHED_PIPELINE_STATE &cachedPSO) {

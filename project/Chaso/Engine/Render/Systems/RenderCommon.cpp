@@ -66,7 +66,7 @@ void Term() {
 // ============================================================================
 
 void SetCamera(const Matrix4x4 &view, const Matrix4x4 &proj,
-               const RC::Vector3 camWorldPos) {
+               const RC::Vector3 &camWorldPos) {
   RenderContext::GetInstance().SetCamera(view, proj, camWorldPos);
 }
 

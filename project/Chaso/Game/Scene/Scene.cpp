@@ -864,19 +864,21 @@ size_t Scene::OverlapBox(const RC::Vector3& center, const RC::Vector3& halfExten
 
 // ScriptableEntity::Raycast / SphereCast の実体（MoveAndSlide と同じ理由でこの翻訳単位に置く）
 bool ScriptableEntity::Raycast(const RC::Vector3& origin, const RC::Vector3& direction,
-                               float maxDistance, RaycastHit& outHit, QueryFilter filter) {
+                               float maxDistance, RaycastHit& outHit, const QueryFilter& filter) {
     Scene* scene = GetScene();
     if (!scene) return false;
-    if (!filter.ignore) filter.ignore = GetEntity(); // 自分自身には当てない
-    return scene->Raycast(origin, direction, maxDistance, outHit, filter);
+    QueryFilter f = filter;
+    if (!f.ignore) f.ignore = GetEntity(); // 自分自身には当てない
+    return scene->Raycast(origin, direction, maxDistance, outHit, f);
 }
 
 bool ScriptableEntity::SphereCast(const RC::Vector3& origin, float radius, const RC::Vector3& direction,
-                                  float maxDistance, RaycastHit& outHit, QueryFilter filter) {
+                                  float maxDistance, RaycastHit& outHit, const QueryFilter& filter) {
     Scene* scene = GetScene();
     if (!scene) return false;
-    if (!filter.ignore) filter.ignore = GetEntity();
-    return scene->SphereCast(origin, radius, direction, maxDistance, outHit, filter);
+    QueryFilter f = filter;
+    if (!f.ignore) f.ignore = GetEntity(); // 自分自身には当てない
+    return scene->SphereCast(origin, radius, direction, maxDistance, outHit, f);
 }
 
 // ============================================================

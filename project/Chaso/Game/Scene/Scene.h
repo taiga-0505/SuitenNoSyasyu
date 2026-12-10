@@ -522,7 +522,7 @@ public:
   /// @brief エンティティとその子孫すべてに再帰的に破棄マークを付ける
   /// @param entity 破棄するエンティティ（nullptr なら何もしない）
   /// @note 子は ParentGuid が entity の GUID と一致するものを entities_ から探す
-  void DestroyEntityRecursive(std::shared_ptr<Entity> entity) {
+  void DestroyEntityRecursive(const std::shared_ptr<Entity>& entity) {
     if (!entity) return;
     entity->Destroy();
     for (auto& child : entities_) {

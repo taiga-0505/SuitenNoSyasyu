@@ -34,7 +34,7 @@ public:
   /// @param core         Dx12Core インスタンスへのポインタ
   /// @param onMenuAppend メニューバー追加用コールバック
   /// @param currentScene 現在のシーン
-  void Update(Dx12Core* core = nullptr, std::function<void()> onMenuAppend = nullptr, Scene* currentScene = nullptr);
+  void Update(Dx12Core* core = nullptr, const std::function<void()>& onMenuAppend = nullptr, Scene* currentScene = nullptr);
 
   /// @brief 各種パネルの描画
   /// @param viewportSrv  ゲーム画面（Viewport）に表示するテクスチャの SRV ハンドル
@@ -113,7 +113,7 @@ private:
   /// @param e            描画するエンティティ
   /// @param currentScene 現在のシーン
   /// @param childrenMap  親 GUID から子エンティティ一覧を引くマップ
-  void DrawEntityNode(std::shared_ptr<Entity> e, Scene* currentScene, const std::unordered_map<uint64_t, std::vector<std::shared_ptr<Entity>>>& childrenMap);
+  void DrawEntityNode(const std::shared_ptr<Entity>& e, Scene* currentScene, const std::unordered_map<uint64_t, std::vector<std::shared_ptr<Entity>>>& childrenMap);
 
   /// @brief 空のオブジェクト（Transform のみ）を生成して選択状態にする
   /// @param currentScene 現在のシーン

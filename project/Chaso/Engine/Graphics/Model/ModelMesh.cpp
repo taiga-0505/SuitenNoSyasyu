@@ -30,9 +30,10 @@ ModelMesh::~ModelMesh() {
 bool ModelMesh::LoadModel(ID3D12Device *device, const std::string &modelPath) {
   device_ = device;
 
-  auto IsSupported = [](std::string ext) {
-    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-    return ext == ".obj" || ext == ".gltf" || ext == ".glb";
+  auto IsSupported = [](const std::string &ext) {
+    std::string lower = ext;
+    std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+    return lower == ".obj" || lower == ".gltf" || lower == ".glb";
   };
 
   // ゲーム側 Resources → エンジン側 (Chaso/Resources) の順で探す

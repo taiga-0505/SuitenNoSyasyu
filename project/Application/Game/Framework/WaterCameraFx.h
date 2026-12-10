@@ -592,7 +592,7 @@ public:
   /// @param look    水中の見た目（演出中は参照を保持するので寿命に注意）
   /// @param bubbles 泡のエミッタ（nullptr なら泡なし）
   /// @return 開始できた（または既に動作中）なら true。カメラが不正なら false
-  bool Begin(std::shared_ptr<Entity> cam, float waterY, const DiveParams &p,
+  bool Begin(const std::shared_ptr<Entity> &cam, float waterY, const DiveParams &p,
              const UnderwaterLook::Params &look, Bubbles *bubbles);
 
   /// @brief 飛び込みを終える（水中エフェクト・レンズ演出・泡を止めて状態をリセットする）
@@ -770,7 +770,7 @@ public:
 
 // ---- DiveSequence のうち、状態クラスを使う関数（状態クラスが完全型になってから定義する）----
 
-inline bool DiveSequence::Begin(std::shared_ptr<Entity> cam, float waterY, const DiveParams &p,
+inline bool DiveSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY, const DiveParams &p,
                                 const UnderwaterLook::Params &look, Bubbles *bubbles) {
   if (fsm_.HasState()) return true;
   if (!cam) return false;
@@ -913,7 +913,7 @@ public:
   /// @param look    水中の見た目（演出中は参照を保持するので寿命に注意）
   /// @param bubbles 泡のエミッタ（nullptr なら泡なし）
   /// @return 開始できたら true。カメラが不正なら false
-  bool Begin(std::shared_ptr<Entity> cam, float waterY, const RiseParams &p,
+  bool Begin(const std::shared_ptr<Entity> &cam, float waterY, const RiseParams &p,
              const UnderwaterLook::Params &look, Bubbles *bubbles);
 
   /// @brief 途中で止める。カメラは最終位置へ置き、画面効果は外す
@@ -1044,7 +1044,7 @@ public:
 
 // ---- RiseSequence のうち、状態クラスを使う関数（状態クラスが完全型になってから定義する）----
 
-inline bool RiseSequence::Begin(std::shared_ptr<Entity> cam, float waterY, const RiseParams &p,
+inline bool RiseSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY, const RiseParams &p,
                                 const UnderwaterLook::Params &look, Bubbles *bubbles) {
   if (!cam) return false;
   auto *tr = cam->GetComponent<TransformComponent>();
@@ -1187,7 +1187,7 @@ public:
   /// @param cam 動かすカメラ（Transform が必要。現在の位置・向きが最終位置になる）
   /// @param p   降下の調整値（演出中は参照を保持するので寿命に注意）
   /// @return 開始できたら true。カメラが不正なら false
-  bool Begin(std::shared_ptr<Entity> cam, const DescendParams &p) {
+  bool Begin(const std::shared_ptr<Entity> &cam, const DescendParams &p) {
     if (!cam) return false;
     auto *tr = cam->GetComponent<TransformComponent>();
     if (!tr) return false;
@@ -1300,7 +1300,7 @@ public:
   /// @param waterY 水面のワールド Y（水中から始まったときに上昇量へ深さを足すのに使う）
   /// @param p      跳ね上がりの調整値（演出中は参照を保持するので寿命に注意）
   /// @return 開始できたら true。カメラが不正なら false
-  bool Begin(std::shared_ptr<Entity> cam, float waterY, const AscendParams &p);
+  bool Begin(const std::shared_ptr<Entity> &cam, float waterY, const AscendParams &p);
 
   /// @brief 途中で止める（露出を戻し、自分で積んだ ColorGrade を外す）
   /// @param restoreCamera カメラの位置・向き・画角を開始時へ戻すか
@@ -1429,7 +1429,7 @@ public:
 
 // ---- AscendSequence のうち、状態クラスを使う関数（状態クラスが完全型になってから定義する）----
 
-inline bool AscendSequence::Begin(std::shared_ptr<Entity> cam, float waterY, const AscendParams &p) {
+inline bool AscendSequence::Begin(const std::shared_ptr<Entity> &cam, float waterY, const AscendParams &p) {
   if (!cam) return false;
   auto *tr = cam->GetComponent<TransformComponent>();
   auto *cc = cam->GetComponent<CameraComponent>();

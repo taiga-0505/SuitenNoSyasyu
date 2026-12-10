@@ -242,7 +242,8 @@ struct InputBinding {
   }
 
 private:
-  static std::string Upper_(std::string s) {
+  static std::string Upper_(const std::string &src) {
+    std::string s = src;
     for (char &c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     return s;
   }

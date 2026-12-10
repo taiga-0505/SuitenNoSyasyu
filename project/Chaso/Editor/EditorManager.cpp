@@ -605,7 +605,7 @@ void EditorManager::ApplyDarkTheme() {
 #endif
 }
 
-void EditorManager::Update(Dx12Core* core, std::function<void()> onMenuAppend, Scene* currentScene) {
+void EditorManager::Update(Dx12Core* core, const std::function<void()>& onMenuAppend, Scene* currentScene) {
 #if RC_ENABLE_IMGUI
   // ============================
   // 撮影モード（F11）
@@ -1069,13 +1069,13 @@ void EditorManager::SetupDockingLayout() {
 #endif
 }
 
-void EditorManager::DrawEntityNode(std::shared_ptr<Entity> e, Scene* currentScene, const std::unordered_map<uint64_t, std::vector<std::shared_ptr<Entity>>>& childrenMap) {
+void EditorManager::DrawEntityNode(const std::shared_ptr<Entity>& e, Scene* currentScene, const std::unordered_map<uint64_t, std::vector<std::shared_ptr<Entity>>>& childrenMap) {
 #if RC_ENABLE_IMGUI
     if (!e || e->IsPendingDestroy()) return;
 
     // 再帰的に子エンティティへ処理を適用するヘルパー
-    auto applyToChildren = [&](std::shared_ptr<Entity> parent, bool state, auto func) {
-        auto applyRecursive = [&](std::shared_ptr<Entity> node, auto& self) -> void {
+    auto applyToChildren = [&](const std::shared_ptr<Entity>& parent, bool state, auto func) {
+        auto applyRecursive = [&](const std::shared_ptr<Entity>& node, auto& self) -> void {
             if (!node) return;
             func(node, state);
             auto it = childrenMap.find(node->Guid());
@@ -1101,7 +1101,7 @@ void EditorManager::DrawEntityNode(std::shared_ptr<Entity> e, Scene* currentScen
       if (ImGui::Checkbox("##active", &active)) {
         e->SetActive(active);
         if (e->IsFolder()) {
-            applyToChildren(e, active, [](std::shared_ptr<Entity> node, bool s) { node->SetActive(s); });
+            applyToChildren(e, active, [](const std::shared_ptr<Entity>& node, bool s) { node->SetActive(s); });
         }
       }
     }
@@ -1120,7 +1120,7 @@ void EditorManager::DrawEntityNode(std::shared_ptr<Entity> e, Scene* currentScen
           bool newState = !e->IsVisible();
           e->SetVisible(newState);
           if (e->IsFolder()) {
-              applyToChildren(e, newState, [](std::shared_ptr<Entity> node, bool s) { node->SetVisible(s); });
+              applyToChildren(e, newState, [](const std::shared_ptr<Entity>& node, bool s) { node->SetVisible(s); });
           }
         }
       } else {
@@ -1128,7 +1128,7 @@ void EditorManager::DrawEntityNode(std::shared_ptr<Entity> e, Scene* currentScen
           bool newState = !e->IsVisible();
           e->SetVisible(newState);
           if (e->IsFolder()) {
-              applyToChildren(e, newState, [](std::shared_ptr<Entity> node, bool s) { node->SetVisible(s); });
+              applyToChildren(e, newState, [](const std::shared_ptr<Entity>& node, bool s) { node->SetVisible(s); });
           }
         }
       }
